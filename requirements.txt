@@ -1,0 +1,21 @@
+# Veri işleme
+pandas
+pyarrow
+numpy
+
+# Görselleştirme
+matplotlib
+seaborn
+
+# Makine öğrenmesi
+scikit-learn
+lightgbm
+
+# Yardımcılar
+requests
+tqdm
+tabulate
+jupyter
+ipykernel
+
+# Sonraki haftalarda eklenecek: torch, shap, optuna, plotly, streamlit

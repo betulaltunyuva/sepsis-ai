@@ -1,0 +1,14 @@
+# Veri GitHub'a yüklenmez (lisans + boyut), indirme script'iyle yeniden oluşturulur
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Editör / sistem
+.vscode/
+.DS_Store
+Thumbs.db
