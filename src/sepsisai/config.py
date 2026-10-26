@@ -11,6 +11,10 @@ FIGURES_DIR = REPORTS_DIR / "figures"
 
 DATASET_PARQUET = PROCESSED_DIR / "sepsis.parquet"
 
+# Hasta bazlı bölmeler git'te tutulur ki her deney aynı hastalarla yapılsın
+SPLITS_CSV = ROOT / "splits" / "patient_splits.csv"
+SEED = 42
+
 # İndirme önbelleği: on binlerce küçük dosya OneDrive dışında tutulur
 CACHE_DIR = Path.home() / ".cache" / "sepsisai"
 

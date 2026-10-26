@@ -1,0 +1,80 @@
+"""Vektörel utility hesabının resmi PhysioNet koduyla birebir aynı sonucu verdiğini doğrular."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from sepsisai.metrics import normalized_utility, patient_utility
+
+
+def reference_utility(labels, predictions, dt_early=-12, dt_optimal=-6, dt_late=3.0,
+                      max_u_tp=1, min_u_fn=-2, u_fp=-0.05, u_tn=0):
+    """Resmi evaluate_sepsis_score.py içindeki compute_prediction_utility'nin döngülü hali."""
+    if np.any(labels):
+        is_septic = True
+        t_sepsis = np.argmax(labels) - dt_optimal
+    else:
+        is_septic = False
+        t_sepsis = float("inf")
+
+    m_1 = float(max_u_tp) / float(dt_optimal - dt_early)
+    b_1 = -m_1 * dt_early
+    m_2 = float(-max_u_tp) / float(dt_late - dt_optimal)
+    b_2 = -m_2 * dt_late
+    m_3 = float(min_u_fn) / float(dt_late - dt_optimal)
+    b_3 = -m_3 * dt_optimal
+
+    u = np.zeros(len(labels))
+    for t in range(len(labels)):
+        if t <= t_sepsis + dt_late:
+            if is_septic and predictions[t]:
+                if t <= t_sepsis + dt_optimal:
+                    u[t] = max(m_1 * (t - t_sepsis) + b_1, u_fp)
+                elif t <= t_sepsis + dt_late:
+                    u[t] = m_2 * (t - t_sepsis) + b_2
+            elif not is_septic and predictions[t]:
+                u[t] = u_fp
+            elif is_septic and not predictions[t]:
+                if t <= t_sepsis + dt_optimal:
+                    u[t] = 0
+                elif t <= t_sepsis + dt_late:
+                    u[t] = m_3 * (t - t_sepsis) + b_3
+            elif not is_septic and not predictions[t]:
+                u[t] = u_tn
+    return np.sum(u)
+
+
+def random_patient(rng):
+    n = int(rng.integers(1, 120))
+    labels = np.zeros(n, dtype=int)
+    if rng.random() < 0.5:
+        labels[int(rng.integers(0, n)):] = 1  # SepsisLabel bir kez 1 olunca 1 kalır
+    predictions = rng.random(n) < rng.random()
+    return labels, predictions
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_patient_utility_matches_reference(seed):
+    rng = np.random.default_rng(seed)
+    for _ in range(1000):
+        labels, predictions = random_patient(rng)
+        assert patient_utility(labels, predictions) == pytest.approx(reference_utility(labels, predictions))
+
+
+def test_normalized_utility_bounds():
+    rng = np.random.default_rng(42)
+    rows = []
+    for pid in range(200):
+        labels, _ = random_patient(rng)
+        rows += [{"patient_id": pid, "SepsisLabel": lab} for lab in labels]
+    df = pd.DataFrame(rows)
+
+    # Hiç alarm vermemek tanım gereği 0
+    assert normalized_utility(df.assign(p=False), "p") == pytest.approx(0.0)
+
+    # Kusursuz tahmin tanım gereği 1: t_sepsis'ten 12 saat önce ile 3 saat sonrası arası alarm
+    df["hour"] = df.groupby("patient_id").cumcount()
+    first = df[df["SepsisLabel"] == 1].groupby("patient_id")["hour"].min() + 6
+    t_sep = df["patient_id"].map(first)
+    df["best"] = (df["hour"] >= t_sep - 12) & (df["hour"] <= t_sep + 3)
+    assert normalized_utility(df, "best") == pytest.approx(1.0)

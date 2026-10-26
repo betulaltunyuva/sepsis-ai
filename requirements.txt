@@ -15,6 +15,7 @@ lightgbm
 requests
 tqdm
 tabulate
+pytest
 jupyter
 ipykernel
 
