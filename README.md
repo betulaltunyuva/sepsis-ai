@@ -28,11 +28,15 @@ pip install -e .
 | 1 | `python scripts/01_download_data.py` | ~40.000 hasta dosyasını indirip hastane başına bir zip'e koyar (yarıda kalırsa tekrar çalıştırın, kaldığı yerden devam eder; ~1 saat sürebilir) |
 | 2 | `python scripts/02_build_parquet.py` | Hepsini `data/processed/sepsis.parquet` tablosunda birleştirir |
 | 3 | `python scripts/03_eda.py` | Keşif analizini `reports/01_kesif_analizi.md` olarak üretir |
+| 4 | `python scripts/04_make_splits.py` | Hasta bazlı train/val/test ve A→B bölmelerini `splits/` altına yazar |
+| 5 | `python scripts/05_baselines.py` | Klinik kural referans skorlarını `reports/02_degerlendirme.md` olarak üretir |
+
+Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini doğrular)
 
 ## Yol haritası
 
 - [x] 1. Veriyi tanımak (indirme, birleştirme, keşif analizi)
-- [ ] 2. Değerlendirme kurgusu (hasta bazlı bölme, A→B testi, resmi utility skoru)
+- [x] 2. Değerlendirme kurgusu (hasta bazlı bölme, A→B testi, resmi utility skoru)
 - [ ] 3. Özellik mühendisliği (eksiklik göstergeleri, trendler, klinik skorlar)
 - [ ] 4. İlk modeller (lojistik regresyon, LightGBM)
 - [ ] 5. Derin öğrenme (GRU / Transformer)
@@ -47,5 +51,7 @@ data/raw/          indirilen zip arşivleri (git'e girmez)
 data/processed/    birleştirilmiş Parquet tablo (git'e girmez)
 reports/           analiz raporları ve grafikler
 scripts/           sırayla çalıştırılan adımlar
-src/sepsisai/      ortak kod (ayarlar, yardımcı fonksiyonlar)
+splits/            hasta bazlı veri bölmeleri (git'e girer, her deney aynı bölmeyi kullanır)
+src/sepsisai/      ortak kod (ayarlar, metrikler)
+tests/             testler
 ```
