@@ -30,14 +30,16 @@ pip install -e .
 | 3 | `python scripts/03_eda.py` | Keşif analizini `reports/01_kesif_analizi.md` olarak üretir |
 | 4 | `python scripts/04_make_splits.py` | Hasta bazlı train/val/test ve A→B bölmelerini `splits/` altına yazar |
 | 5 | `python scripts/05_baselines.py` | Klinik kural referans skorlarını `reports/02_degerlendirme.md` olarak üretir |
+| 6 | `python scripts/06_build_features.py` | 194 saatlik özelliği `data/processed/features.parquet` olarak üretir |
+| 7 | `python scripts/07_feature_signal.py` | Özelliklerin tek başına sinyalini `reports/03_ozellikler.md` olarak raporlar |
 
-Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini doğrular)
+Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini ve özelliklerin gelecekten/başka hastalardan bilgi sızdırmadığını doğrular)
 
 ## Yol haritası
 
 - [x] 1. Veriyi tanımak (indirme, birleştirme, keşif analizi)
 - [x] 2. Değerlendirme kurgusu (hasta bazlı bölme, A→B testi, resmi utility skoru)
-- [ ] 3. Özellik mühendisliği (eksiklik göstergeleri, trendler, klinik skorlar)
+- [x] 3. Özellik mühendisliği (eksiklik göstergeleri, trendler, klinik skorlar)
 - [ ] 4. İlk modeller (lojistik regresyon, LightGBM)
 - [ ] 5. Derin öğrenme (GRU / Transformer)
 - [ ] 6. Açıklanabilirlik (SHAP) ve alarm eşiği

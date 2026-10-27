@@ -10,6 +10,7 @@ REPORTS_DIR = ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 
 DATASET_PARQUET = PROCESSED_DIR / "sepsis.parquet"
+FEATURES_PARQUET = PROCESSED_DIR / "features.parquet"
 
 # Hasta bazlı bölmeler git'te tutulur ki her deney aynı hastalarla yapılsın
 SPLITS_CSV = ROOT / "splits" / "patient_splits.csv"
