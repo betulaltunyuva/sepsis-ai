@@ -10,6 +10,7 @@ seaborn
 # Makine öğrenmesi
 scikit-learn
 lightgbm
+torch  # CPU sürümü yeterli: pip install torch --index-url https://download.pytorch.org/whl/cpu
 
 # Panel
 streamlit
@@ -25,4 +26,4 @@ ipykernel
 
 joblib
 
-# Sonraki haftalarda eklenecek: torch, shap, optuna
+# Sonraki haftalarda eklenecek: shap

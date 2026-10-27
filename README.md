@@ -34,6 +34,8 @@ pip install -e .
 | 7 | `python scripts/07_feature_signal.py` | Özelliklerin tek başına sinyalini `reports/03_ozellikler.md` olarak raporlar |
 | 8 | `python scripts/08_train_models.py` | Lojistik regresyon ve LightGBM'i üç düzende eğitir (~7 dk) |
 | 9 | `python scripts/09_report_models.py` | Model sonuçlarını `reports/04_modeller.md` olarak raporlar |
+| 10 | `python scripts/10_train_deep.py` | GRU ve nedensel Transformer'ı eğitir (CPU'da ~35 dk) |
+| 11 | `python scripts/11_report_deep.py` | Derin öğrenme sonuçlarını `reports/05_derin_ogrenme.md` olarak raporlar |
 
 ## Panel
 
@@ -49,7 +51,9 @@ streamlit run app/panel.py
 |---|---|---|---|
 | SIRS (klinik kural) | 0,083 | | -0,014 |
 | Lojistik regresyon | 0,322 | 0,357 | 0,238 |
-| **LightGBM** | **0,451** | **0,422** | **0,262** |
+| **LightGBM** | **0,451** | **0,422** | 0,262 |
+| GRU | 0,369 | 0,325 | 0,164 |
+| Nedensel Transformer | 0,365 | 0,380 | **0,272** |
 
 Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini ve özelliklerin gelecekten/başka hastalardan bilgi sızdırmadığını doğrular)
 
@@ -59,7 +63,7 @@ Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini ve
 - [x] 2. Değerlendirme kurgusu (hasta bazlı bölme, A→B testi, resmi utility skoru)
 - [x] 3. Özellik mühendisliği (eksiklik göstergeleri, trendler, klinik skorlar)
 - [x] 4. İlk modeller (lojistik regresyon, LightGBM)
-- [ ] 5. Derin öğrenme (GRU / Transformer)
+- [x] 5. Derin öğrenme (GRU / Transformer)
 - [ ] 6. Açıklanabilirlik (SHAP) ve alarm eşiği
 - [ ] 7. Streamlit yoğun bakım paneli
 - [ ] 8. Sonuçlar ve sınırlılıklar

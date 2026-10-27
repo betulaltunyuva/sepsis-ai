@@ -1,0 +1,134 @@
+[
+  {
+    "setup": "internal",
+    "model": "gru",
+    "threshold": 0.11825971414785277,
+    "val_utility": 0.36306124214516583,
+    "utility": 0.36893546702418717,
+    "auroc": 0.8097170787672707,
+    "auprc": 0.10440540773536792,
+    "alarm_orani_%": 14.824193096914499,
+    "hasta_gunu_basina_alarm_saati": 3.5578063432594793
+  },
+  {
+    "setup": "internal",
+    "model": "transformer",
+    "threshold": 0.26828964123654,
+    "val_utility": 0.3781401640569086,
+    "utility": 0.36488919721570484,
+    "auroc": 0.8059194102673359,
+    "auprc": 0.11323334926764217,
+    "alarm_orani_%": 14.738066016407208,
+    "hasta_gunu_basina_alarm_saati": 3.53713584393773
+  },
+  {
+    "setup": "internal",
+    "model": "lgbm",
+    "threshold": 0.027945896016454516,
+    "val_utility": 0.445003185189263,
+    "utility": 0.4508897740293551,
+    "auroc": 0.8518192186720086,
+    "auprc": 0.12546167299205135,
+    "alarm_orani_%": 14.031393320844906,
+    "hasta_gunu_basina_alarm_saati": 3.367534397002778
+  },
+  {
+    "setup": "internal",
+    "model": "lgbm+gru",
+    "threshold": -2.818766872337441,
+    "val_utility": 0.41837185708331026,
+    "utility": 0.42203895830572674,
+    "auroc": 0.8451899254301658,
+    "auprc": 0.13179373475731532,
+    "alarm_orani_%": 13.92201192860065,
+    "hasta_gunu_basina_alarm_saati": 3.341282862864156
+  },
+  {
+    "setup": "same_hospital",
+    "model": "gru",
+    "threshold": 0.08898531410412575,
+    "val_utility": 0.3563150625367675,
+    "utility": 0.3245464436628628,
+    "auroc": 0.7731107860759318,
+    "auprc": 0.0846843809700828,
+    "alarm_orani_%": 19.988390581228074,
+    "hasta_gunu_basina_alarm_saati": 4.797213739494738
+  },
+  {
+    "setup": "external",
+    "model": "gru",
+    "threshold": 0.08898531410412575,
+    "val_utility": 0.3563150625367675,
+    "utility": 0.16426250114970758,
+    "auroc": 0.717094656316631,
+    "auprc": 0.04890511055133295,
+    "alarm_orani_%": 10.316865596230947,
+    "hasta_gunu_basina_alarm_saati": 2.476047743095427
+  },
+  {
+    "setup": "same_hospital",
+    "model": "transformer",
+    "threshold": 0.12134724587351833,
+    "val_utility": 0.4050502596107117,
+    "utility": 0.38003466511474915,
+    "auroc": 0.8003009007967192,
+    "auprc": 0.10102627701432998,
+    "alarm_orani_%": 20.23488041457403,
+    "hasta_gunu_basina_alarm_saati": 4.856371299497766
+  },
+  {
+    "setup": "external",
+    "model": "transformer",
+    "threshold": 0.12134724587351833,
+    "val_utility": 0.4050502596107117,
+    "utility": 0.2717438758929395,
+    "auroc": 0.7757994189178529,
+    "auprc": 0.07008064976783773,
+    "alarm_orani_%": 12.043386111457425,
+    "hasta_gunu_basina_alarm_saati": 2.8904126667497816
+  },
+  {
+    "setup": "same_hospital",
+    "model": "lgbm",
+    "threshold": 0.01812132064105656,
+    "val_utility": 0.4435391462260531,
+    "utility": 0.42167961337010706,
+    "auroc": 0.8216055656721954,
+    "auprc": 0.1087058652978989,
+    "alarm_orani_%": 22.408702016505565,
+    "hasta_gunu_basina_alarm_saati": 5.378088483961336
+  },
+  {
+    "setup": "external",
+    "model": "lgbm",
+    "threshold": 0.01812132064105656,
+    "val_utility": 0.4435391462260531,
+    "utility": 0.26224392188122786,
+    "auroc": 0.7617102423943342,
+    "auprc": 0.06362232948959946,
+    "alarm_orani_%": 12.400606303190965,
+    "hasta_gunu_basina_alarm_saati": 2.976145512765832
+  },
+  {
+    "setup": "same_hospital",
+    "model": "lgbm+gru",
+    "threshold": -2.9830940456035377,
+    "val_utility": 0.43998644397268327,
+    "utility": 0.3997798638698413,
+    "auroc": 0.8179325994067814,
+    "auprc": 0.10986077614879677,
+    "alarm_orani_%": 16.34404260151932,
+    "hasta_gunu_basina_alarm_saati": 3.9225702243646365
+  },
+  {
+    "setup": "external",
+    "model": "lgbm+gru",
+    "threshold": -2.9830940456035377,
+    "val_utility": 0.43998644397268327,
+    "utility": 0.26552135389520815,
+    "auroc": 0.7681184497193706,
+    "auprc": 0.06561021695102778,
+    "alarm_orani_%": 7.663173642871672,
+    "hasta_gunu_basina_alarm_saati": 1.8391616742892014
+  }
+]
