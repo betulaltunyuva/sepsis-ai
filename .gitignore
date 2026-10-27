@@ -1,6 +1,10 @@
 # Veri GitHub'a yüklenmez (lisans + boyut), indirme script'iyle yeniden oluşturulur
 data/
 
+# Eğitilmiş modeller ve saatlik tahminler script'lerle yeniden üretilebilir
+models/
+reports/results/*.parquet
+
 # Python
 __pycache__/
 *.pyc

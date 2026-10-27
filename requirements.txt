@@ -11,6 +11,10 @@ seaborn
 scikit-learn
 lightgbm
 
+# Panel
+streamlit
+plotly
+
 # Yardımcılar
 requests
 tqdm
@@ -19,4 +23,6 @@ pytest
 jupyter
 ipykernel
 
-# Sonraki haftalarda eklenecek: torch, shap, optuna, plotly, streamlit
+joblib
+
+# Sonraki haftalarda eklenecek: torch, shap, optuna
