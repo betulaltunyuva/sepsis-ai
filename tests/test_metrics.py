@@ -61,6 +61,33 @@ def test_patient_utility_matches_reference(seed):
         assert patient_utility(labels, predictions) == pytest.approx(reference_utility(labels, predictions))
 
 
+def reference_normalized(patients):
+    """Resmi evaluate_sepsis_score.py'deki normalizasyon, hasta hasta döngüyle."""
+    observed = best = inaction = 0.0
+    for labels, predictions in patients:
+        n = len(labels)
+        best_pred = np.zeros(n)
+        if labels.any():
+            t_sepsis = np.argmax(labels) + 6
+            best_pred[max(0, t_sepsis - 12): min(t_sepsis + 3 + 1, n)] = 1
+        observed += reference_utility(labels, predictions)
+        best += reference_utility(labels, best_pred)
+        inaction += reference_utility(labels, np.zeros(n))
+    return (observed - inaction) / (best - inaction)
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_vectorized_normalized_matches_reference(seed):
+    rng = np.random.default_rng(100 + seed)
+    patients = [random_patient(rng) for _ in range(300)]
+    df = pd.DataFrame({
+        "patient_id": np.concatenate([[i] * len(lab) for i, (lab, _) in enumerate(patients)]),
+        "SepsisLabel": np.concatenate([lab for lab, _ in patients]),
+        "pred": np.concatenate([p for _, p in patients]),
+    })
+    assert normalized_utility(df, "pred") == pytest.approx(reference_normalized(patients))
+
+
 def test_normalized_utility_bounds():
     rng = np.random.default_rng(42)
     rows = []

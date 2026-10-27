@@ -49,34 +49,57 @@ def patient_utility(labels: np.ndarray, predictions: np.ndarray) -> float:
     return float(u.sum())
 
 
-def _best_predictions(labels: np.ndarray) -> np.ndarray:
-    best = np.zeros(len(labels), dtype=bool)
-    if labels.any():
-        t_sepsis = int(np.argmax(labels)) - DT_OPTIMAL
-        best[max(0, t_sepsis + DT_EARLY): min(t_sepsis + DT_LATE + 1, len(labels))] = True
-    return best
+class UtilityScorer:
+    """Bir veri seti için normalize utility'yi hızlı hesaplar (tüm satırlar tek seferde).
+
+    Hasta bilgileri (sepsis mi, t_sepsis'e uzaklık) bir kez hesaplanır; sonra her tahmin
+    vektörü için skor tek bir numpy işlemiyle bulunur. Eşik ararken yüzlerce kez çağrılabilir.
+    df satırları hasta içinde saat sırasında olmalı.
+    """
+
+    def __init__(self, df: pd.DataFrame, label_col: str = "SepsisLabel", patient_col: str = "patient_id"):
+        pid = df[patient_col].to_numpy()
+        labels = df[label_col].to_numpy(dtype=bool)
+        t = df.groupby(patient_col, sort=False).cumcount().to_numpy()
+        first_pos = pd.Series(np.where(labels, t, np.inf)).groupby(pid, sort=False).transform("min").to_numpy()
+        self.septic = np.isfinite(first_pos)
+        self.dt = np.where(self.septic, t - (first_pos - DT_OPTIMAL), 0.0)
+
+        m1 = MAX_U_TP / (DT_OPTIMAL - DT_EARLY)
+        m2 = -MAX_U_TP / (DT_LATE - DT_OPTIMAL)
+        m3 = MIN_U_FN / (DT_LATE - DT_OPTIMAL)
+        dt, counted = self.dt, self.dt <= DT_LATE
+        tp = np.where(dt <= DT_OPTIMAL, np.maximum(m1 * (dt - DT_EARLY), U_FP), m2 * (dt - DT_LATE))
+        fn = np.where(dt <= DT_OPTIMAL, 0.0, m3 * (dt - DT_OPTIMAL))
+        # Satır başına "alarm verilirse" ve "verilmezse" kazanılacak utility
+        self.u_alarm = np.where(self.septic, np.where(counted, tp, 0.0), U_FP)
+        self.u_silent = np.where(self.septic, np.where(counted, fn, 0.0), U_TN)
+
+        self.inaction = self.u_silent.sum()
+        best = self.septic & (dt >= DT_EARLY) & (dt <= DT_LATE)
+        self.best = self.score_raw(best)
+
+    def score_raw(self, predictions) -> float:
+        predictions = np.asarray(predictions, dtype=bool)
+        return float(np.where(predictions, self.u_alarm, self.u_silent).sum())
+
+    def __call__(self, predictions) -> float:
+        return (self.score_raw(predictions) - self.inaction) / (self.best - self.inaction)
 
 
 def normalized_utility(df: pd.DataFrame, pred_col: str, label_col: str = "SepsisLabel",
                        patient_col: str = "patient_id") -> float:
     """Tüm hastalar üzerinde normalize utility. df satırları hasta içinde saat sırasında olmalı."""
-    observed = best = inaction = 0.0
-    for _, g in df.groupby(patient_col, sort=False):
-        labels = g[label_col].to_numpy(dtype=bool)
-        observed += patient_utility(labels, g[pred_col].to_numpy())
-        best += patient_utility(labels, _best_predictions(labels))
-        inaction += patient_utility(labels, np.zeros(len(labels), dtype=bool))
-    return (observed - inaction) / (best - inaction)
+    return UtilityScorer(df, label_col, patient_col)(df[pred_col].to_numpy())
 
 
 def best_threshold(df: pd.DataFrame, score_col: str, thresholds=None, **kwargs) -> tuple[float, float]:
     """Utility'yi en yüksek yapan eşiği bulur. Sadece doğrulama setinde kullanılmalı!"""
     if thresholds is None:
-        thresholds = np.quantile(df[score_col], np.linspace(0.80, 0.995, 40))
-    results = []
-    for th in np.unique(thresholds):
-        tmp = df.assign(_pred=df[score_col] >= th)
-        results.append((float(th), normalized_utility(tmp, "_pred", **kwargs)))
+        thresholds = np.quantile(df[score_col], np.linspace(0.50, 0.999, 200))
+    scorer = UtilityScorer(df, **kwargs)
+    scores = df[score_col].to_numpy()
+    results = [(float(th), scorer(scores >= th)) for th in np.unique(thresholds)]
     return max(results, key=lambda r: r[1])
 
 

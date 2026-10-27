@@ -32,6 +32,24 @@ pip install -e .
 | 5 | `python scripts/05_baselines.py` | Klinik kural referans skorlarını `reports/02_degerlendirme.md` olarak üretir |
 | 6 | `python scripts/06_build_features.py` | 194 saatlik özelliği `data/processed/features.parquet` olarak üretir |
 | 7 | `python scripts/07_feature_signal.py` | Özelliklerin tek başına sinyalini `reports/03_ozellikler.md` olarak raporlar |
+| 8 | `python scripts/08_train_models.py` | Lojistik regresyon ve LightGBM'i üç düzende eğitir (~7 dk) |
+| 9 | `python scripts/09_report_models.py` | Model sonuçlarını `reports/04_modeller.md` olarak raporlar |
+
+## Panel
+
+Test setindeki bir hastayı seçip yoğun bakım sürecini saat saat oynatır: vital bulgular, risk skoru, alarm anı ve gerçek sepsis anı. (Önce 8. adım çalıştırılmış olmalı.)
+
+```bash
+streamlit run app/panel.py
+```
+
+## Güncel sonuçlar (test setleri, normalize utility)
+
+| Model | İç test | A → A | A → B (dış doğrulama) |
+|---|---|---|---|
+| SIRS (klinik kural) | 0,083 | | -0,014 |
+| Lojistik regresyon | 0,322 | 0,357 | 0,238 |
+| **LightGBM** | **0,451** | **0,422** | **0,262** |
 
 Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini ve özelliklerin gelecekten/başka hastalardan bilgi sızdırmadığını doğrular)
 
@@ -40,7 +58,7 @@ Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini ve
 - [x] 1. Veriyi tanımak (indirme, birleştirme, keşif analizi)
 - [x] 2. Değerlendirme kurgusu (hasta bazlı bölme, A→B testi, resmi utility skoru)
 - [x] 3. Özellik mühendisliği (eksiklik göstergeleri, trendler, klinik skorlar)
-- [ ] 4. İlk modeller (lojistik regresyon, LightGBM)
+- [x] 4. İlk modeller (lojistik regresyon, LightGBM)
 - [ ] 5. Derin öğrenme (GRU / Transformer)
 - [ ] 6. Açıklanabilirlik (SHAP) ve alarm eşiği
 - [ ] 7. Streamlit yoğun bakım paneli
