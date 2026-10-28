@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sepsisai.metrics import normalized_utility, patient_utility
+from sepsisai.metrics import alarm_summary, normalized_utility, patient_utility
 
 
 def reference_utility(labels, predictions, dt_early=-12, dt_optimal=-6, dt_late=3.0,
@@ -86,6 +86,26 @@ def test_vectorized_normalized_matches_reference(seed):
         "pred": np.concatenate([p for _, p in patients]),
     })
     assert normalized_utility(df, "pred") == pytest.approx(reference_normalized(patients))
+
+
+def test_alarm_summary_counts():
+    # Hasta s: etiket 10. saatte 1 olur -> t_sepsis = 16, ideal pencere 4..19
+    # Hasta n: sepsis değil
+    s_pred = np.zeros(30, dtype=bool)
+    s_pred[[1, 2, 10, 11, 12]] = True   # 1-2: çok erken; 10-12: pencerede
+    n_pred = np.zeros(24, dtype=bool)
+    n_pred[[5, 7]] = True                # iki ayrı yanlış alarm
+    df = pd.DataFrame({
+        "patient_id": ["s"] * 30 + ["n"] * 24,
+        "SepsisLabel": [0] * 10 + [1] * 20 + [0] * 24,
+        "pred": np.r_[s_pred, n_pred],
+    })
+    m = alarm_summary(df, "pred")
+    assert m["zamaninda_yakalanan_%"] == 100
+    assert m["cok_erken_ilk_alarm_%"] == 100     # ilk alarm 1. saatte, t_sepsis-15
+    assert m["yanlis_alarm_hasta_%"] == 100
+    assert m["alarm_saati_gunluk"] == pytest.approx(7 / (54 / 24))
+    assert m["yeni_alarm_gunluk"] == pytest.approx(4 / (54 / 24))  # 1-2, 10-12, 5, 7
 
 
 def test_normalized_utility_bounds():

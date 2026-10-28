@@ -21,6 +21,56 @@ from sepsisai.config import DEMOGRAPHICS, LABS, VITALS
 WINDOW = 6
 SOFA_WINDOW = 24
 LAB_DELTAS = ["Lactate", "Creatinine", "Platelets", "WBC", "Bilirubin_total"]
+CLINICAL = ["shock_index", "pulse_pressure", "bun_creatinine", "sirs", "qsofa", "sofa_lite", "sofa_rise24"]
+
+# Raporlar ve panel için okunur Türkçe adlar
+VAR_LABELS = {
+    "HR": "Nabız", "O2Sat": "O₂ satürasyonu", "Temp": "Ateş", "SBP": "Sistolik tansiyon",
+    "MAP": "Ortalama tansiyon", "DBP": "Diyastolik tansiyon", "Resp": "Solunum sayısı", "EtCO2": "EtCO2",
+    "BaseExcess": "Baz açığı", "HCO3": "Bikarbonat", "FiO2": "FiO2 (verilen oksijen)", "pH": "pH",
+    "PaCO2": "PaCO2", "SaO2": "SaO2", "AST": "AST", "BUN": "BUN (üre)", "Alkalinephos": "ALP",
+    "Calcium": "Kalsiyum", "Chloride": "Klor", "Creatinine": "Kreatinin", "Bilirubin_direct": "Direkt bilirubin",
+    "Glucose": "Glukoz", "Lactate": "Laktat", "Magnesium": "Magnezyum", "Phosphate": "Fosfat",
+    "Potassium": "Potasyum", "Bilirubin_total": "Total bilirubin", "TroponinI": "Troponin I",
+    "Hct": "Hematokrit", "Hgb": "Hemoglobin", "PTT": "PTT", "WBC": "Lökosit (WBC)", "Fibrinogen": "Fibrinojen",
+    "Platelets": "Trombosit", "Age": "Yaş", "Gender": "Cinsiyet", "Unit1": "Dahili YB ünitesi (MICU)",
+    "Unit2": "Cerrahi YB ünitesi (SICU)", "HospAdmTime": "Hastane yatışından YB'ye geçen süre",
+    "ICULOS": "Yoğun bakımdaki saat",
+    "shock_index": "Şok indeksi (nabız/tansiyon)", "pulse_pressure": "Nabız basıncı",
+    "bun_creatinine": "BUN/kreatinin oranı", "sirs": "SIRS puanı", "qsofa": "qSOFA puanı",
+    "sofa_lite": "SOFA-lite puanı", "sofa_rise24": "SOFA artışı (son 24 sa)",
+}
+SUFFIX_LABELS = {
+    "_hs": "son ölçümden beri geçen saat", "_n": "ölçüm sayısı", "_rate": "ölçüm sıklığı",
+    "_mean6": "son 6 sa ortalaması", "_std6": "son 6 sa dalgalanması", "_min6": "son 6 sa en düşük",
+    "_max6": "son 6 sa en yüksek", "_diff6": "6 saatlik değişim", "_dev": "kişisel ortalamadan sapma",
+    "_delta": "son iki ölçüm farkı",
+}
+
+
+def feature_label(name: str) -> str:
+    """'Temp_max6' -> 'Ateş · son 6 sa en yüksek'"""
+    if name in VAR_LABELS:
+        return VAR_LABELS[name]
+    for suffix, text in SUFFIX_LABELS.items():
+        if name.endswith(suffix):
+            base = name[: -len(suffix)]
+            return f"{VAR_LABELS.get(base, base)} · {text}"
+    return name
+
+
+def feature_group(name: str) -> str:
+    if name in VITALS or name in LABS:
+        return "Değer"
+    if name.endswith(("_hs", "_n", "_rate")):
+        return "Ölçüm geçmişi"
+    if name.endswith("_delta"):
+        return "Lab farkı"
+    if name in CLINICAL:
+        return "Klinik skor"
+    if name in DEMOGRAPHICS:
+        return "Yatış"
+    return "Vital trendi"
 
 
 def _points(x: pd.Series, bins: list[float], increasing: bool = True) -> pd.Series:

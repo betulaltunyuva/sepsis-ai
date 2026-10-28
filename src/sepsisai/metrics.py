@@ -103,6 +103,44 @@ def best_threshold(df: pd.DataFrame, score_col: str, thresholds=None, **kwargs) 
     return max(results, key=lambda r: r[1])
 
 
+def alarm_summary(df: pd.DataFrame, pred_col: str, label_col: str = "SepsisLabel",
+                  patient_col: str = "patient_id") -> dict:
+    """Klinik açıdan alarm yükü: utility'nin saat saat hesabının göstermediği hasta bazlı tablo.
+
+    zamaninda_yakalanan_%   sepsis hastalarından, ideal pencerede (t_sepsis -12 .. +3 sa) en az bir alarm alanlar
+    cok_erken_ilk_alarm_%   sepsis hastalarından, ilk alarmı t_sepsis'ten 12 saatten fazla önce gelenler
+    yanlis_alarm_hasta_%    sepsis olmayan hastalardan en az bir alarm alanlar
+    yeni_alarm_gunluk       hasta-günü başına yeni başlayan alarm sayısı (0 -> 1 geçişi; hemşirenin duyduğu alarm)
+    """
+    pid = df[patient_col].to_numpy()
+    pred = df[pred_col].to_numpy(dtype=bool)
+    labels = df[label_col].to_numpy(dtype=bool)
+    t = df.groupby(patient_col, sort=False).cumcount().to_numpy()
+    first_pos = pd.Series(np.where(labels, t, np.inf)).groupby(pid, sort=False).transform("min").to_numpy()
+    septic = np.isfinite(first_pos)
+    dt = np.where(septic, t - (first_pos - DT_OPTIMAL), np.nan)
+
+    new_patient = np.r_[True, pid[1:] != pid[:-1]]
+    prev = np.r_[False, pred[:-1]] & ~new_patient
+    onsets = pred & ~prev
+
+    per = pd.DataFrame({
+        "pid": pid, "septic": septic, "alarm": pred,
+        "in_window": pred & septic & (dt >= DT_EARLY) & (dt <= DT_LATE),
+        "alarm_dt": np.where(pred, dt, np.nan),
+    }).groupby("pid", sort=False).agg(septic=("septic", "first"), any_alarm=("alarm", "any"),
+                                     in_window=("in_window", "any"), first_dt=("alarm_dt", "min"))
+    s, n = per[per["septic"]], per[~per["septic"]]
+    patient_days = len(df) / 24
+    return {
+        "zamaninda_yakalanan_%": 100 * s["in_window"].mean(),
+        "cok_erken_ilk_alarm_%": 100 * (s["first_dt"] < DT_EARLY).mean(),
+        "yanlis_alarm_hasta_%": 100 * n["any_alarm"].mean(),
+        "alarm_saati_gunluk": pred.sum() / patient_days,
+        "yeni_alarm_gunluk": onsets.sum() / patient_days,
+    }
+
+
 def evaluate(df: pd.DataFrame, score_col: str, threshold: float, label_col: str = "SepsisLabel") -> dict:
     """Bir skor sütunu için tüm metrikleri döndürür."""
     y = df[label_col].to_numpy()
