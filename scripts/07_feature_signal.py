@@ -14,23 +14,8 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from sepsisai.config import DEMOGRAPHICS, FEATURES_PARQUET, FIGURES_DIR, LABEL, LABS, REPORTS_DIR, SPLITS_CSV, VITALS
-
-CLINICAL = ["shock_index", "pulse_pressure", "bun_creatinine", "sirs", "qsofa", "sofa_lite", "sofa_rise24"]
-
-
-def feature_group(name: str) -> str:
-    if name in VITALS or name in LABS:
-        return "Değer"
-    if name.endswith(("_hs", "_n", "_rate")):
-        return "Ölçüm geçmişi"
-    if name.endswith("_delta"):
-        return "Lab farkı"
-    if name in CLINICAL:
-        return "Klinik skor"
-    if name in DEMOGRAPHICS:
-        return "Yatış"
-    return "Vital trendi"
+from sepsisai.config import FEATURES_PARQUET, FIGURES_DIR, LABEL, LABS, REPORTS_DIR, SPLITS_CSV
+from sepsisai.features import feature_group
 
 
 def main() -> None:

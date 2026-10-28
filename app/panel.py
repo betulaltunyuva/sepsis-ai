@@ -1,10 +1,11 @@
-﻿"""SepsisAI yoğun bakım paneli (ilk sürüm).
+﻿"""SepsisAI yoğun bakım paneli.
 
 Test setindeki bir hastayı seçip yoğun bakım sürecini saat saat oynatır:
-vital bulgular, modelin risk skoru, alarm anı ve gerçek sepsis anı.
+vital bulgular, modelin risk skoru, alarm anı, gerçek sepsis anı ve
+seçilen saatte modelin neden o riski verdiği (SHAP).
 
 Çalıştırma:  streamlit run app/panel.py
-Gereken: scripts/08_train_models.py çalıştırılmış olmalı (test tahminleri).
+Gereken: scripts/13_alarm_policy.py çalıştırılmış olmalı (iki modelin test tahminleri).
 
 ⚠️ Eğitim ve araştırma amaçlıdır; klinik karar için kullanılamaz.
 """
@@ -15,13 +16,20 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from sepsisai.config import DATASET_PARQUET, LABEL, REPORTS_DIR
+from sepsisai.config import DATASET_PARQUET, FEATURES_PARQUET, LABEL, REPORTS_DIR
+from sepsisai.features import feature_label
+from sepsisai.modeling import load_lgbm, shap_values
 
 RESULTS_DIR = REPORTS_DIR / "results"
 SETUPS = {
     "İç test seti (iki hastane karışık)": "internal",
     "B hastanesi (model sadece A'da eğitildi)": "external",
 }
+MODELS = {
+    "LightGBM (tüm özellikler)": "lgbm",
+    "LightGBM (zaman bilgisi yok)": "lgbm_no_time",
+}
+N_REASONS = 6
 VITAL_ROWS = [
     ("Nabız", ["HR"]),
     ("Tansiyon", ["SBP", "MAP", "DBP"]),
@@ -43,15 +51,16 @@ st.set_page_config(page_title="SepsisAI Paneli", page_icon="🩺", layout="wide"
 
 
 @st.cache_data
-def load_predictions(setup: str) -> pd.DataFrame:
-    df = pd.read_parquet(RESULTS_DIR / f"04_predictions_{setup}.parquet")
+def load_predictions(setup: str, model: str) -> pd.DataFrame:
+    df = pd.read_parquet(RESULTS_DIR / f"06_predictions_{setup}.parquet")
+    df = df[["patient_id", "hour", LABEL]].assign(score=df[f"score_{model}"], threshold=df[f"threshold_{model}"])
     df["alarm"] = df["score"] >= df["threshold"]
     return df
 
 
 @st.cache_data
-def patient_summary(setup: str) -> pd.DataFrame:
-    df = load_predictions(setup)
+def patient_summary(setup: str, model: str) -> pd.DataFrame:
+    df = load_predictions(setup, model)
     g = df.groupby("patient_id", sort=False)
     s = pd.DataFrame({"saat": g.size(), "sepsis": g[LABEL].max().astype(bool), "en_yuksek_risk": g["score"].max()})
     s["t_sepsis"] = df[df[LABEL] == 1].groupby("patient_id")["hour"].min() + 6
@@ -76,6 +85,37 @@ def patient_summary(setup: str) -> pd.DataFrame:
 @st.cache_data
 def load_patient(pid: str) -> pd.DataFrame:
     return pd.read_parquet(DATASET_PARQUET, filters=[("patient_id", "==", pid)]).sort_values("hour")
+
+
+@st.cache_resource
+def get_model(name: str):
+    return load_lgbm(name)
+
+
+@st.cache_data
+def patient_shap(model_name: str, pid: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Hastanın her saati için SHAP değerleri ve özellik değerleri."""
+    booster = get_model(model_name)
+    X = pd.read_parquet(FEATURES_PARQUET, columns=["hour"] + booster.feature_name(),
+                        filters=[("patient_id", "==", pid)]).sort_values("hour").set_index("hour")
+    shap, _ = shap_values(booster, X)
+    return shap, X
+
+
+def reasons_figure(shap_row: pd.Series, x_row: pd.Series) -> go.Figure:
+    """Seçilen saatte riski en çok artıran ve azaltan özellikler."""
+    top = shap_row.reindex(shap_row.abs().sort_values(ascending=False).index[:N_REASONS])[::-1]
+    fmt = lambda v: "ölçülmedi" if pd.isna(v) else f"{v:.3g}"  # noqa: E731
+    labels = [f"{feature_label(f)} = {fmt(x_row[f])}" for f in top.index]
+    fig = go.Figure(go.Bar(
+        x=top.values, y=labels, orientation="h",
+        marker_color=["#c0392b" if v > 0 else "#2980b9" for v in top.values],
+        hovertemplate="%{y}<br>katkı: %{x:+.2f}<extra></extra>",
+    ))
+    fig.add_vline(x=0, line=dict(color="#555555", width=1))
+    fig.update_layout(height=60 + 38 * len(top), margin=dict(l=10, r=10, t=10, b=30),
+                      xaxis_title="← riski azaltır · riski artırır →")
+    return fig
 
 
 def overview(summary: pd.DataFrame) -> None:
@@ -138,7 +178,11 @@ def main() -> None:
     with st.sidebar:
         st.header("Hasta seçimi")
         setup = SETUPS[st.radio("Veri seti", list(SETUPS))]
-        summary = patient_summary(setup)
+        model = MODELS[st.radio(
+            "Model", list(MODELS),
+            help="Zaman bilgisi olmayan model, yoğun bakımda geçen süreyi ve ölçüm sayılarını görmez. "
+                 "Tam model alarmlarının çoğunu bu kısayola dayandırıyor (bkz. reports/06_aciklanabilirlik.md).")]
+        summary = patient_summary(setup, model)
         counts = summary["kategori"].value_counts()
         options = [c for c in CATEGORIES if c in counts]
         category = st.selectbox("Durum", options, format_func=lambda c: f"{c} ({counts[c]})")
@@ -162,7 +206,7 @@ def main() -> None:
 
     info = summary.loc[pid]
     raw = load_patient(pid)
-    pred = load_predictions(setup)
+    pred = load_predictions(setup, model)
     pred = pred[pred["patient_id"] == pid]
     n = int(info["saat"])
 
@@ -195,6 +239,11 @@ def main() -> None:
 
     with left:
         st.plotly_chart(patient_figure(raw, pred, info, upto), width="stretch")
+        st.subheader(f"{upto}. saatte model neden bu riski verdi?")
+        st.caption("SHAP: her çubuk, o özelliğin bu saatteki tahmini ne kadar yukarı (kırmızı) ya da aşağı "
+                   "(mavi) ittiğini gösterir. En etkili özellikler gösteriliyor.")
+        shap, X = patient_shap(f"{model}_{setup}", pid)
+        st.plotly_chart(reasons_figure(shap.loc[upto], X.loc[upto]), width="stretch")
 
 
 main()

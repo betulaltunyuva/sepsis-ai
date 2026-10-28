@@ -36,10 +36,12 @@ pip install -e .
 | 9 | `python scripts/09_report_models.py` | Model sonuçlarını `reports/04_modeller.md` olarak raporlar |
 | 10 | `python scripts/10_train_deep.py` | GRU ve nedensel Transformer'ı eğitir (CPU'da ~35 dk) |
 | 11 | `python scripts/11_report_deep.py` | Derin öğrenme sonuçlarını `reports/05_derin_ogrenme.md` olarak raporlar |
+| 12 | `python scripts/12_explain_shap.py` | SHAP açıklamaları: `reports/06_aciklanabilirlik.md` (~3 dk) |
+| 13 | `python scripts/13_alarm_policy.py` | Alarm kuralları ve çalışma noktaları: `reports/06_alarm_dengesi.md` (~3 dk) |
 
 ## Panel
 
-Test setindeki bir hastayı seçip yoğun bakım sürecini saat saat oynatır: vital bulgular, risk skoru, alarm anı ve gerçek sepsis anı. (Önce 8. adım çalıştırılmış olmalı.)
+Test setindeki bir hastayı seçip yoğun bakım sürecini saat saat oynatır: vital bulgular, risk skoru, alarm anı, gerçek sepsis anı ve seçilen saatte modelin neden o riski verdiği (SHAP). Tam model ile zaman bilgisi olmayan model arasında geçiş yapılabilir. (Önce 13. adım çalıştırılmış olmalı.)
 
 ```bash
 streamlit run app/panel.py
@@ -57,6 +59,10 @@ streamlit run app/panel.py
 
 Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini ve özelliklerin gelecekten/başka hastalardan bilgi sızdırmadığını doğrular)
 
+## Önemli bulgu: veri setine özgü bir kısayol
+
+Sepsis hastalarının kayıtları klinik sepsis anından en fazla ~3 saat sonra kesiliyor; sepsis olmayan hastaların kayıtları ise çoğunlukla 2 günden kısa. Bu yüzden 72. saatte hâlâ kayıtta olan hastaların ~%83'ü sepsis hastası ve model "yoğun bakımdaki saat" özelliğini güçlü bir kısayol olarak kullanıyor (alarmların ~%40'ında en büyük gerekçe). Bu bir sızıntı değil, ama gerçek kullanımda aynı şekilde çalışmaz; ayrıntı ve zaman bilgisi olmayan modelle karşılaştırma: `reports/06_aciklanabilirlik.md`.
+
 ## Yol haritası
 
 - [x] 1. Veriyi tanımak (indirme, birleştirme, keşif analizi)
@@ -64,7 +70,7 @@ Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini ve
 - [x] 3. Özellik mühendisliği (eksiklik göstergeleri, trendler, klinik skorlar)
 - [x] 4. İlk modeller (lojistik regresyon, LightGBM)
 - [x] 5. Derin öğrenme (GRU / Transformer)
-- [ ] 6. Açıklanabilirlik (SHAP) ve alarm eşiği
+- [x] 6. Açıklanabilirlik (SHAP) ve alarm eşiği
 - [ ] 7. Streamlit yoğun bakım paneli
 - [ ] 8. Sonuçlar ve sınırlılıklar
 
