@@ -41,7 +41,11 @@ pip install -e .
 
 ## Panel
 
-Test setindeki bir hastayı seçip yoğun bakım sürecini saat saat oynatır: vital bulgular, risk skoru, alarm anı, gerçek sepsis anı ve seçilen saatte modelin neden o riski verdiği (SHAP). Tam model ile zaman bilgisi olmayan model arasında geçiş yapılabilir. (Önce 13. adım çalıştırılmış olmalı.)
+Üç sekme (önce 8, 10 ve 13. adımlar çalıştırılmış olmalı; eksik dosya varsa panel hangi script'in çalıştırılacağını söyler):
+
+- **Hasta takibi:** test setindeki bir hastanın yoğun bakım sürecini saat saat oynatır: vital bulgular, risk skoru, alarm anı, gerçek sepsis anı ve seçilen saatte modelin neden o riski verdiği (SHAP). Model (tam / zaman bilgisi yok) ve alarm kuralı (ham / 3 saatlik ortalama) seçilebilir.
+- **Model karşılaştırması:** tüm modellerin skorları ve alarm kuralları.
+- **Proje hakkında:** veri, yöntem, bulgular ve sınırlılıklar.
 
 ```bash
 streamlit run app/panel.py
@@ -57,7 +61,7 @@ streamlit run app/panel.py
 | GRU | 0,369 | 0,325 | 0,164 |
 | Nedensel Transformer | 0,365 | 0,380 | **0,272** |
 
-Testler: `pytest tests` (utility skorunun resmi kodla aynı sonucu verdiğini ve özelliklerin gelecekten/başka hastalardan bilgi sızdırmadığını doğrular)
+Testler: `pytest tests` (26 test: utility skorunun resmi kodla aynı sonucu verdiği, özelliklerin ve dizi modellerinin gelecekten/başka hastalardan bilgi sızdırmadığı, panelin hatasız açıldığı)
 
 ## Önemli bulgu: veri setine özgü bir kısayol
 
@@ -71,7 +75,7 @@ Sepsis hastalarının kayıtları klinik sepsis anından en fazla ~3 saat sonra 
 - [x] 4. İlk modeller (lojistik regresyon, LightGBM)
 - [x] 5. Derin öğrenme (GRU / Transformer)
 - [x] 6. Açıklanabilirlik (SHAP) ve alarm eşiği
-- [ ] 7. Streamlit yoğun bakım paneli
+- [x] 7. Streamlit yoğun bakım paneli
 - [ ] 8. Sonuçlar ve sınırlılıklar
 
 ## Klasör yapısı
