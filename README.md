@@ -14,6 +14,8 @@ Yoğun bakım hastalarının saatlik vital bulgu ve laboratuvar verilerinden **s
 
 Tüm sonuçlar, güven aralıkları ve sınırlılıklar: **[reports/08_sonuclar.md](reports/08_sonuclar.md)**
 
+Projenin geçmişi, alınan kararlar ve sonraki adımlar: **[PROJE_DURUMU.md](PROJE_DURUMU.md)**
+
 ## Sonuçlar
 
 Normalize utility (PhysioNet 2019 resmi skoru; 1 = kusursuz zamanlama, 0 = hiç alarm vermemek), köşeli parantezde %95 hasta bazlı bootstrap güven aralığı:
