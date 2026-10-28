@@ -4,90 +4,32 @@ Değerlendirme 4. haftayla aynı: val'de erken durdurma + eşik, test'te rapor.
   internal                -> iki hastane karışık
   same_hospital/external  -> A'da eğitilen aynı model, A test ve B hastanesinde
 
-Kayıp fonksiyonu: saatlik ikili çapraz entropi (sepsis saatlerine pos_weight ile ağırlık).
-Erken durdurma: val setinde AUPRC 3 epoch üst üste iyileşmezse durur, en iyi ağırlıklar kullanılır.
+Eğitim ayrıntıları (kayıp, erken durdurma): src/sepsisai/deep_training.py
 
 Çıktı: reports/results/05_metrics.json, models/{gru,transformer}_{internal,external}.pt
 Çalıştırma:  python scripts/10_train_deep.py   (CPU'da ~30-60 dk)
 """
 
 import json
-import os
 import time
 
-import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import torch
-from sklearn.metrics import average_precision_score
 
-from sepsisai.config import DATASET_PARQUET, FEATURES_PARQUET, LABEL, MODELS_DIR, REPORTS_DIR, SEED, SPLITS_CSV
-from sepsisai.deep import MODELS
+from sepsisai.config import DATASET_PARQUET, FEATURES_PARQUET, LABEL, MODELS_DIR, REPORTS_DIR, SPLITS_CSV
+from sepsisai.deep_training import predict, train
 from sepsisai.metrics import best_threshold, evaluate
-from sepsisai.sequences import Normalizer, build_inputs, collate, make_batches, patient_slices
+from sepsisai.modeling import load_lgbm
+from sepsisai.sequences import Normalizer, build_inputs, patient_slices
 
 RESULTS_DIR = REPORTS_DIR / "results"
-BATCH_SIZE = 64
-MAX_EPOCHS = 20
-PATIENCE = 3
-POS_WEIGHT = 5.0
-LR = 1e-3
-
-torch.set_num_threads(os.cpu_count())
-
-
-def predict(model, X, slices) -> np.ndarray:
-    """Her satır için olasılık; çıktı sırası satır sırasıyla aynı."""
-    model.eval()
-    out = np.empty(len(X), dtype=np.float32)
-    with torch.no_grad():
-        for batch in make_batches(slices, 256, shuffle=False):
-            xb, _, mb = collate(X, None, batch)
-            prob = torch.sigmoid(model(xb)).numpy()
-            for i, s in enumerate(batch):
-                out[s] = prob[i, : s.stop - s.start]
-    return out
-
-
-def train(name, X_tr, y_tr, sl_tr, X_va, y_va, sl_va):
-    torch.manual_seed(SEED)
-    rng = np.random.default_rng(SEED)
-    model = MODELS[name](d_in=X_tr.shape[1])
-    opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
-    loss_fn = torch.nn.BCEWithLogitsLoss(pos_weight=torch.tensor(POS_WEIGHT), reduction="none")
-
-    best, best_state, bad = -1.0, None, 0
-    for epoch in range(1, MAX_EPOCHS + 1):
-        start = time.time()
-        model.train()
-        total = 0.0
-        for batch in make_batches(sl_tr, BATCH_SIZE, shuffle=True, rng=rng):
-            xb, yb, mb = collate(X_tr, y_tr, batch)
-            loss = (loss_fn(model(xb), yb) * mb).sum() / mb.sum()
-            opt.zero_grad()
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            opt.step()
-            total += loss.item()
-        val_ap = average_precision_score(y_va, predict(model, X_va, sl_va))
-        print(f"  {name} epoch {epoch:2d}  kayıp={total:8.1f}  val AUPRC={val_ap:.4f}  ({time.time() - start:.0f} sn)",
-              flush=True)
-        if val_ap > best:
-            best, bad = val_ap, 0
-            best_state = {k: v.clone() for k, v in model.state_dict().items()}
-        else:
-            bad += 1
-            if bad >= PATIENCE:
-                break
-    model.load_state_dict(best_state)
-    return model, epoch
 
 
 def lgbm_scores(setup: str, rows: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     """4. haftada kaydedilen LightGBM modelinin val/test tahminleri (ortalama modeli için).
     Özellik tablosu büyük olduğu için sadece burada okunur ve iş bitince bellekten çıkar."""
-    text = (MODELS_DIR / f"lgbm_{setup}.txt").read_text(encoding="utf-8")
-    booster = lgb.Booster(model_str=text)
+    booster = load_lgbm(f"lgbm_{setup}")
     features = pd.read_parquet(FEATURES_PARQUET, columns=booster.feature_name())
     return {k: booster.predict(features.loc[r]) for k, r in rows.items()}
 

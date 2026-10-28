@@ -24,7 +24,6 @@ import json
 import time
 
 import joblib
-import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from sklearn.impute import SimpleImputer
@@ -34,23 +33,10 @@ from sklearn.preprocessing import StandardScaler
 
 from sepsisai.config import FEATURES_PARQUET, LABEL, MODELS_DIR, REPORTS_DIR, SEED, SPLITS_CSV
 from sepsisai.metrics import best_threshold, evaluate
+from sepsisai.modeling import fit_lgbm
 
 ID_COLS = ["patient_id", "hospital", "hour", LABEL]
 RESULTS_DIR = REPORTS_DIR / "results"
-
-LGBM_PARAMS = {
-    "objective": "binary",
-    "metric": "average_precision",
-    "learning_rate": 0.05,
-    "num_leaves": 63,
-    "min_child_samples": 200,
-    "feature_fraction": 0.7,
-    "bagging_fraction": 0.8,
-    "bagging_freq": 1,
-    "lambda_l2": 1.0,
-    "seed": SEED,
-    "verbose": -1,
-}
 
 
 def setups(data: pd.DataFrame, splits: pd.DataFrame) -> dict:
@@ -64,15 +50,6 @@ def setups(data: pd.DataFrame, splits: pd.DataFrame) -> dict:
         "same_hospital": (a_train, a_val, (hosp == "A") & (split == "test")),
         "external": (a_train, a_val, hosp == "B"),
     }
-
-
-def fit_lgbm(X_tr, y_tr, X_val, y_val) -> lgb.Booster:
-    train_set = lgb.Dataset(X_tr, y_tr)
-    val_set = lgb.Dataset(X_val, y_val, reference=train_set)
-    return lgb.train(
-        LGBM_PARAMS, train_set, num_boost_round=3000, valid_sets=[val_set],
-        callbacks=[lgb.early_stopping(100, verbose=False), lgb.log_evaluation(250)],
-    )
 
 
 def fit_logreg(X_tr, y_tr):

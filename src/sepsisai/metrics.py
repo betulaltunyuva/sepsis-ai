@@ -79,9 +79,19 @@ class UtilityScorer:
         best = self.septic & (dt >= DT_EARLY) & (dt <= DT_LATE)
         self.best = self.score_raw(best)
 
+        # Hasta bazlı parçalar (bootstrap güven aralıkları için)
+        self.codes, self.patient_ids = pd.factorize(pid)
+        self.inaction_pp = self.patient_raw(np.zeros(len(pid), dtype=bool))
+        self.best_pp = self.patient_raw(best)
+
     def score_raw(self, predictions) -> float:
         predictions = np.asarray(predictions, dtype=bool)
         return float(np.where(predictions, self.u_alarm, self.u_silent).sum())
+
+    def patient_raw(self, predictions) -> np.ndarray:
+        """Her hastanın ham utility toplamı (sıra: self.patient_ids)."""
+        u = np.where(np.asarray(predictions, dtype=bool), self.u_alarm, self.u_silent)
+        return np.bincount(self.codes, weights=u, minlength=len(self.patient_ids))
 
     def __call__(self, predictions) -> float:
         return (self.score_raw(predictions) - self.inaction) / (self.best - self.inaction)
