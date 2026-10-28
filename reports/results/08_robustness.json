@@ -1,0 +1,448 @@
+{
+  "seeds": [
+    {
+      "test": "internal",
+      "model": "lgbm",
+      "seed": 42,
+      "threshold": 0.027945896016454516,
+      "utility": 0.4508897740293551
+    },
+    {
+      "test": "internal",
+      "model": "lgbm_no_time",
+      "seed": 42,
+      "threshold": 0.022888476820224074,
+      "utility": 0.4191517721430185
+    },
+    {
+      "test": "internal",
+      "model": "gru",
+      "seed": 42,
+      "threshold": 0.11825971414785277,
+      "utility": 0.36893546702418717
+    },
+    {
+      "test": "internal",
+      "model": "transformer",
+      "seed": 42,
+      "threshold": 0.26828964123654,
+      "utility": 0.36488919721570484
+    },
+    {
+      "test": "same_hospital",
+      "model": "lgbm",
+      "seed": 42,
+      "threshold": 0.01812132064105656,
+      "utility": 0.42167961337010706
+    },
+    {
+      "test": "external",
+      "model": "lgbm",
+      "seed": 42,
+      "threshold": 0.01812132064105656,
+      "utility": 0.26224392188122786
+    },
+    {
+      "test": "same_hospital",
+      "model": "lgbm",
+      "seed": 7,
+      "threshold": 0.01990502625012944,
+      "utility": 0.4222615824498368
+    },
+    {
+      "test": "external",
+      "model": "lgbm",
+      "seed": 7,
+      "threshold": 0.01990502625012944,
+      "utility": 0.2575298157402585
+    },
+    {
+      "test": "same_hospital",
+      "model": "lgbm",
+      "seed": 123,
+      "threshold": 0.02331288719938531,
+      "utility": 0.4306191644948255
+    },
+    {
+      "test": "external",
+      "model": "lgbm",
+      "seed": 123,
+      "threshold": 0.02331288719938531,
+      "utility": 0.282737529509152
+    },
+    {
+      "test": "same_hospital",
+      "model": "lgbm_no_time",
+      "seed": 42,
+      "threshold": 0.02487808383163508,
+      "utility": 0.364187394043673
+    },
+    {
+      "test": "external",
+      "model": "lgbm_no_time",
+      "seed": 42,
+      "threshold": 0.02487808383163508,
+      "utility": 0.24042585154980572
+    },
+    {
+      "test": "same_hospital",
+      "model": "lgbm_no_time",
+      "seed": 7,
+      "threshold": 0.022389266497619423,
+      "utility": 0.3799663470053895
+    },
+    {
+      "test": "external",
+      "model": "lgbm_no_time",
+      "seed": 7,
+      "threshold": 0.022389266497619423,
+      "utility": 0.23081000705153779
+    },
+    {
+      "test": "same_hospital",
+      "model": "lgbm_no_time",
+      "seed": 123,
+      "threshold": 0.020843597956774245,
+      "utility": 0.35908883884517095
+    },
+    {
+      "test": "external",
+      "model": "lgbm_no_time",
+      "seed": 123,
+      "threshold": 0.020843597956774245,
+      "utility": 0.20908023423368213
+    },
+    {
+      "test": "same_hospital",
+      "model": "gru",
+      "seed": 42,
+      "threshold": 0.08898531410412575,
+      "utility": 0.3245464436628628
+    },
+    {
+      "test": "external",
+      "model": "gru",
+      "seed": 42,
+      "threshold": 0.08898531410412575,
+      "utility": 0.16426250114970758
+    },
+    {
+      "test": "same_hospital",
+      "model": "transformer",
+      "seed": 42,
+      "threshold": 0.12134724587351833,
+      "utility": 0.38003466511474915
+    },
+    {
+      "test": "external",
+      "model": "transformer",
+      "seed": 42,
+      "threshold": 0.12134724587351833,
+      "utility": 0.2717438758929395
+    },
+    {
+      "test": "same_hospital",
+      "model": "transformer",
+      "seed": 7,
+      "threshold": 0.15063994990221818,
+      "utility": 0.38410718352268414
+    },
+    {
+      "test": "external",
+      "model": "transformer",
+      "seed": 7,
+      "threshold": 0.15063994990221818,
+      "utility": 0.2700610111291661
+    },
+    {
+      "test": "same_hospital",
+      "model": "transformer",
+      "seed": 123,
+      "threshold": 0.16166536620214356,
+      "utility": 0.38043824802004
+    },
+    {
+      "test": "external",
+      "model": "transformer",
+      "seed": 123,
+      "threshold": 0.16166536620214356,
+      "utility": 0.26317687095686354
+    }
+  ],
+  "intervals": [
+    {
+      "test": "internal",
+      "model": "lgbm",
+      "utility": 0.4508897740293551,
+      "alt_%95": 0.4138377807042503,
+      "\u00fcst_%95": 0.48937859187383054
+    },
+    {
+      "test": "internal",
+      "model": "lgbm_no_time",
+      "utility": 0.4191517721430185,
+      "alt_%95": 0.37796378676890674,
+      "\u00fcst_%95": 0.45795861537099253
+    },
+    {
+      "test": "internal",
+      "model": "gru",
+      "utility": 0.36893546702418717,
+      "alt_%95": 0.3283737381946834,
+      "\u00fcst_%95": 0.407659603038341
+    },
+    {
+      "test": "internal",
+      "model": "transformer",
+      "utility": 0.36488919721570484,
+      "alt_%95": 0.32405367700446625,
+      "\u00fcst_%95": 0.400836753347813
+    },
+    {
+      "test": "same_hospital",
+      "model": "lgbm",
+      "utility": 0.42167961337010706,
+      "alt_%95": 0.3740632661347739,
+      "\u00fcst_%95": 0.46842733241465206
+    },
+    {
+      "test": "same_hospital",
+      "model": "lgbm_no_time",
+      "utility": 0.364187394043673,
+      "alt_%95": 0.3185652988259535,
+      "\u00fcst_%95": 0.4144855160155065
+    },
+    {
+      "test": "same_hospital",
+      "model": "gru",
+      "utility": 0.3245464436628628,
+      "alt_%95": 0.26920166786944866,
+      "\u00fcst_%95": 0.3733162459912831
+    },
+    {
+      "test": "same_hospital",
+      "model": "transformer",
+      "utility": 0.38003466511474915,
+      "alt_%95": 0.3289781356899367,
+      "\u00fcst_%95": 0.42608056588150145
+    },
+    {
+      "test": "external",
+      "model": "lgbm",
+      "utility": 0.26224392188122786,
+      "alt_%95": 0.23730917813808786,
+      "\u00fcst_%95": 0.2898749085004625
+    },
+    {
+      "test": "external",
+      "model": "lgbm_no_time",
+      "utility": 0.24042585154980572,
+      "alt_%95": 0.21487191754609716,
+      "\u00fcst_%95": 0.26371957227161774
+    },
+    {
+      "test": "external",
+      "model": "gru",
+      "utility": 0.16426250114970758,
+      "alt_%95": 0.13722757983404782,
+      "\u00fcst_%95": 0.19120645667641756
+    },
+    {
+      "test": "external",
+      "model": "transformer",
+      "utility": 0.2717438758929395,
+      "alt_%95": 0.24542376725742254,
+      "\u00fcst_%95": 0.2994047141889789
+    }
+  ],
+  "comparisons": [
+    {
+      "test": "internal",
+      "a": "lgbm",
+      "b": "lgbm_no_time",
+      "fark": 0.03256154325862994,
+      "alt_%95": 0.00944061535510563,
+      "\u00fcst_%95": 0.056769986295698,
+      "P(fark<=0)": 0.003
+    },
+    {
+      "test": "internal",
+      "a": "lgbm",
+      "b": "transformer",
+      "fark": 0.08644693183101285,
+      "alt_%95": 0.06017621107380023,
+      "\u00fcst_%95": 0.11324218383668821,
+      "P(fark<=0)": 0.0
+    },
+    {
+      "test": "internal",
+      "a": "transformer",
+      "b": "lgbm",
+      "fark": -0.08644693183101285,
+      "alt_%95": -0.11324218383668821,
+      "\u00fcst_%95": -0.06017621107380023,
+      "P(fark<=0)": 1.0
+    },
+    {
+      "test": "internal",
+      "a": "transformer",
+      "b": "gru",
+      "fark": -0.003916034482148537,
+      "alt_%95": -0.03391950907329631,
+      "\u00fcst_%95": 0.0262497401245439,
+      "P(fark<=0)": 0.6
+    },
+    {
+      "test": "internal",
+      "a": "lgbm_no_time",
+      "b": "transformer",
+      "fark": 0.05388538857238291,
+      "alt_%95": 0.020658721206484022,
+      "\u00fcst_%95": 0.08813788057394904,
+      "P(fark<=0)": 0.001
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm",
+      "b": "lgbm_no_time",
+      "fark": 0.057341602535800715,
+      "alt_%95": 0.0236920821219108,
+      "\u00fcst_%95": 0.09017770070638485,
+      "P(fark<=0)": 0.002
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm",
+      "b": "transformer",
+      "fark": 0.04225284020736766,
+      "alt_%95": 0.005288970635906035,
+      "\u00fcst_%95": 0.077389673746429,
+      "P(fark<=0)": 0.011
+    },
+    {
+      "test": "same_hospital",
+      "a": "transformer",
+      "b": "lgbm",
+      "fark": -0.04225284020736766,
+      "alt_%95": -0.077389673746429,
+      "\u00fcst_%95": -0.005288970635906035,
+      "P(fark<=0)": 0.989
+    },
+    {
+      "test": "same_hospital",
+      "a": "transformer",
+      "b": "gru",
+      "fark": 0.055378379890008704,
+      "alt_%95": 0.014711399992544621,
+      "\u00fcst_%95": 0.09498141128956016,
+      "P(fark<=0)": 0.004
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm_no_time",
+      "b": "transformer",
+      "fark": -0.015088762328433059,
+      "alt_%95": -0.05911587492414312,
+      "\u00fcst_%95": 0.028518282929768907,
+      "P(fark<=0)": 0.76
+    },
+    {
+      "test": "external",
+      "a": "lgbm",
+      "b": "lgbm_no_time",
+      "fark": 0.022223423594526445,
+      "alt_%95": 0.005423324935852396,
+      "\u00fcst_%95": 0.03885596082339421,
+      "P(fark<=0)": 0.005
+    },
+    {
+      "test": "external",
+      "a": "lgbm",
+      "b": "transformer",
+      "fark": -0.009506292861736019,
+      "alt_%95": -0.025630312774315843,
+      "\u00fcst_%95": 0.0074517840741384015,
+      "P(fark<=0)": 0.875
+    },
+    {
+      "test": "external",
+      "a": "transformer",
+      "b": "lgbm",
+      "fark": 0.009506292861736019,
+      "alt_%95": -0.007451784074138403,
+      "\u00fcst_%95": 0.025630312774315843,
+      "P(fark<=0)": 0.125
+    },
+    {
+      "test": "external",
+      "a": "transformer",
+      "b": "gru",
+      "fark": 0.10775029339361852,
+      "alt_%95": 0.0867818658338847,
+      "\u00fcst_%95": 0.12905100014868845,
+      "P(fark<=0)": 0.0
+    },
+    {
+      "test": "external",
+      "a": "lgbm_no_time",
+      "b": "transformer",
+      "fark": -0.03172971645626246,
+      "alt_%95": -0.052430858232278034,
+      "\u00fcst_%95": -0.011686872881573591,
+      "P(fark<=0)": 0.999
+    }
+  ],
+  "hospital_drop": [
+    {
+      "model": "lgbm",
+      "d\u00fc\u015f\u00fc\u015f": 0.159193728107629,
+      "alt_%95": 0.1059441467518857,
+      "\u00fcst_%95": 0.2129321649514451
+    },
+    {
+      "model": "lgbm_no_time",
+      "d\u00fc\u015f\u00fc\u015f": 0.12407554916635473,
+      "alt_%95": 0.0729071256271358,
+      "\u00fcst_%95": 0.17656206160507282
+    },
+    {
+      "model": "gru",
+      "d\u00fc\u015f\u00fc\u015f": 0.15980650854213513,
+      "alt_%95": 0.10056997642269926,
+      "\u00fcst_%95": 0.21792564365072858
+    },
+    {
+      "model": "transformer",
+      "d\u00fc\u015f\u00fc\u015f": 0.10743459503852533,
+      "alt_%95": 0.053182146441756485,
+      "\u00fcst_%95": 0.1601384582606999
+    }
+  ],
+  "hospital_drop_compare": [
+    {
+      "a": "lgbm",
+      "b": "transformer",
+      "fark": 0.051759133069103666,
+      "alt_%95": 0.01167951808837448,
+      "\u00fcst_%95": 0.09089537699551364,
+      "P(fark<=0)": 0.004
+    },
+    {
+      "a": "gru",
+      "b": "transformer",
+      "fark": 0.052371913503609806,
+      "alt_%95": 0.006220610843684456,
+      "\u00fcst_%95": 0.09699155058706908,
+      "P(fark<=0)": 0.013
+    },
+    {
+      "a": "lgbm",
+      "b": "lgbm_no_time",
+      "fark": 0.035118178941274274,
+      "alt_%95": -0.0032804769851783842,
+      "\u00fcst_%95": 0.07167566474473598,
+      "P(fark<=0)": 0.034
+    }
+  ],
+  "n_boot": 1000
+}
