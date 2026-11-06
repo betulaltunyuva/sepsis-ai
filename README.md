@@ -2,181 +2,303 @@
 
 # 🩺 SepsisAI
 
-### Yoğun bakım verisinden sepsisin klinik tanıdan saatler önce tahmini
+### Early prediction of sepsis in the ICU, hours before clinical diagnosis
 
-Gerçek yoğun bakım verisiyle uçtan uca bir makine öğrenmesi projesi:
-özellik mühendisliği, LightGBM ve derin öğrenme, SHAP açıklamaları, alarm dengesi ve etkileşimli bir panel.
+An end-to-end machine learning project on real intensive-care data: data engineering, causal feature engineering,
+gradient boosting and deep sequence models, honest external validation, SHAP explanations, alarm-burden analysis
+and an interactive ICU dashboard.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![LightGBM](https://img.shields.io/badge/LightGBM-4.7-2a78d6)](https://lightgbm.readthedocs.io/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-panel-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Testler](https://img.shields.io/badge/testler-29%20ge%C3%A7ti-0ca30c)](#testler)
-[![Veri](https://img.shields.io/badge/veri-PhysioNet%202019-52514e)](https://physionet.org/content/challenge-2019/1.0.0/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Tests](https://img.shields.io/badge/tests-29%20passing-0ca30c)](#tests)
+[![Data](https://img.shields.io/badge/data-PhysioNet%202019-52514e)](https://physionet.org/content/challenge-2019/1.0.0/)
 
-[Sonuçlar](#sonuçlar) · [Nasıl çalışır](#nasıl-çalışır) · [Önemli bulgular](#önemli-bulgular) · [Panel](#yoğun-bakım-paneli) · [Kurulum](#kurulum) · [Raporlar](#raporlar)
+[Results](#results) · [Key findings](#key-findings) · [What was built](#what-was-built) · [Dashboard](#icu-dashboard) · [Getting started](#getting-started) · [Roadmap](#roadmap)
+
+🇬🇧 English · **🇹🇷 [Türkçe](README.tr.md)**
 
 </div>
 
 <br>
 
-![SepsisAI yoğun bakım paneli](reports/figures/panel.png)
+![SepsisAI ICU dashboard](reports/figures/panel.png)
 
-<p align="center"><sub>Panelde bir test hastasının yoğun bakım süreci: model, klinik sepsis anından (kırmızı çizgi) 7 saat önce alarm veriyor (▲); yeşil bant ideal alarm penceresi.</sub></p>
+<p align="center"><sub>The dashboard replaying a held-out ICU patient hour by hour: the model's risk crosses the alarm threshold (▲) seven hours before clinical sepsis onset (red line); the green band is the ideal alarm window. The interface is in Turkish.</sub></p>
 
 > [!WARNING]
-> Bu proje eğitim ve araştırma amaçlıdır. Klinik karar vermek için kullanılamaz.
+> This is an educational and research project. It must not be used for clinical decision-making.
 
 ---
 
-## Neden bu proje?
+## Highlights
 
-**Sepsis**, vücudun bir enfeksiyona verdiği aşırı tepkidir ve yoğun bakımdaki en ölümcül durumlardan biridir. Tanı gecikince her saat ölüm riskini artırır. Bu proje şu soruya cevap arıyor:
-
-> *Bir hastanın sepsise gireceğini, doktorlar fark etmeden saatler önce, sadece rutin ölçümlerden (nabız, tansiyon, ateş, kan tahlilleri) tahmin edebilir miyiz? Ve bu tahmin başka bir hastanede de işe yarar mı?*
+- 🏆 **LightGBM beats the standard clinical screening rule by a wide margin:** normalized utility **0.451** vs. **0.083** for SIRS (AUROC 0.85 vs. 0.64).
+- 🏥 **Models lose a lot when moved to a new hospital:** trained on hospital A, LightGBM scores 0.422 on A's held-out patients but **0.262 on unseen hospital B**, and the drop is driven by the hospital, not by the smaller training set.
+- 🔍 **A hidden dataset shortcut, found with SHAP:** septic patients' records end ~3 hours after onset while 99.4% of non-septic stays are under 60 hours, so **83% of patients still recorded at hour 72 are septic**. "Hours in ICU" is the top reason for 40% of the full model's alarms. It isn't leakage, but it would not hold in a real ICU.
+- 🔔 **Fewer alarms at almost no cost:** averaging the risk over 3 hours cuts new alarms by **29%** while utility stays at 0.450.
+- 📏 **Claims are tested, not eyeballed:** patient-level bootstrap confidence intervals and multiple random seeds showed that an apparent "Transformer beats LightGBM on hospital B" result was noise.
 
 <div align="center">
 
-| 🏥 Hasta | ⏱️ Saatlik kayıt | 🧪 Değişken | 🤖 Model | 📄 Rapor | ✅ Test |
+| 🏥 Patients | ⏱️ Hourly records | 🧪 Inputs | 🤖 Models | 📄 Reports | ✅ Tests |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **40.336** | **1,55 milyon** | **40 → 194 özellik** | **6** | **8** | **29** |
+| **40,336** | **1.55 million** | **40 variables → 194 features** | **6** | **8** | **29** |
 
 </div>
 
 ---
 
-## Sonuçlar
+## Why this project?
 
-![Modellerin utility skorları ve güven aralıkları](reports/figures/sonuc_ozet.png)
+**Sepsis** is a life-threatening organ dysfunction caused by a dysregulated response to infection, and one of the leading causes of death in intensive care. Every hour of delayed treatment increases mortality, yet the early signs are buried in dozens of noisy, irregularly measured signals.
 
-Skor, [PhysioNet 2019 yarışmasının](https://physionet.org/content/challenge-2019/1.0.0/) resmi **normalize utility** ölçütü: sepsisten 12–6 saat önce verilen alarm tam puan alır, geç kalan alarm daha az puan alır, kaçırılan sepsis ve gereksiz alarm cezalandırılır. **1** kusursuz zamanlama, **0** hiç alarm vermemek demektir.
+The project asks two questions:
 
-| Model | İç test | A → A | A → B (dış doğrulama) |
-|---|:---:|:---:|:---:|
-| **LightGBM** (194 özellik) | **0,451** <sub>[0,414–0,489]</sub> | **0,422** <sub>[0,374–0,468]</sub> | 0,262 <sub>[0,237–0,290]</sub> |
-| LightGBM (zaman bilgisi yok) | 0,419 <sub>[0,378–0,458]</sub> | 0,364 <sub>[0,319–0,414]</sub> | 0,240 <sub>[0,215–0,264]</sub> |
-| Nedensel Transformer | 0,365 <sub>[0,324–0,401]</sub> | 0,380 <sub>[0,329–0,426]</sub> | **0,272** <sub>[0,245–0,299]</sub> |
-| GRU | 0,369 <sub>[0,328–0,408]</sub> | 0,325 <sub>[0,269–0,373]</sub> | 0,164 <sub>[0,137–0,191]</sub> |
-| Lojistik regresyon | 0,322 | 0,357 | 0,238 |
-| SIRS (klinik kural) | 0,083 | 0,053 | −0,014 |
-
-<sub>Köşeli parantez: %95 hasta bazlı bootstrap güven aralığı (1.000 çekiliş). **İç test:** iki hastane karışık, hasta bazlı %70/%15/%15 bölme. **A → A / A → B:** model sadece A hastanesinde eğitildi; A'nın test hastalarında ve hiç görmediği B hastanesinde ölçüldü. Yarışmanın kazanan skoru (~0,36) eğitimde bulunmayan üçüncü bir hastaneyi de içeren gizli bir test setinden geldiği için doğrudan karşılaştırılamaz.</sub>
+> 1. *Can we predict that a patient will develop sepsis **hours before** clinicians recognize it, using only routine hourly measurements (heart rate, blood pressure, temperature, lab tests)?*
+> 2. *Does such a model still work in a **hospital it has never seen**, and can we explain **why** it raises an alarm?*
 
 ---
 
-## Nasıl çalışır?
+## Results
+
+![Normalized utility of all models with 95% confidence intervals](reports/figures/readme/results.png)
+
+The metric is the official **normalized utility** of the [PhysioNet/CinC Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/). It rewards alarms raised 12 to 6 hours before sepsis onset, gives less credit to late alarms, penalizes missed sepsis heavily and false alarms lightly. **1** means perfect timing; **0** is what you get by never raising an alarm.
+
+| Model | Internal test | A → A | A → B (external) |
+|---|:---:|:---:|:---:|
+| **LightGBM** (194 features) | **0.451** <sub>[0.414–0.489]</sub> | **0.422** <sub>[0.374–0.468]</sub> | 0.262 <sub>[0.237–0.290]</sub> |
+| LightGBM (no time features) | 0.419 <sub>[0.378–0.458]</sub> | 0.364 <sub>[0.319–0.414]</sub> | 0.240 <sub>[0.215–0.264]</sub> |
+| Causal Transformer | 0.365 <sub>[0.324–0.401]</sub> | 0.380 <sub>[0.329–0.426]</sub> | **0.272** <sub>[0.245–0.299]</sub> |
+| GRU | 0.369 <sub>[0.328–0.408]</sub> | 0.325 <sub>[0.269–0.373]</sub> | 0.164 <sub>[0.137–0.191]</sub> |
+| Logistic regression | 0.322 | 0.357 | 0.238 |
+| SIRS (clinical rule) | 0.083 | 0.053 | −0.014 |
+
+<sub>Brackets: 95% patient-level bootstrap confidence interval (1,000 resamples). **Internal test:** both hospitals mixed, patient-level 70/15/15 split. **A → A / A → B:** model trained on hospital A only, evaluated on A's held-out patients and on all of hospital B. The challenge's winning score (~0.36) came from a hidden test set that included a third hospital absent from training, so it is not directly comparable.</sub>
+
+---
+
+## Key findings
+
+| # | Finding | Evidence |
+|:---:|---|---|
+| 1 | Machine learning clearly beats the clinical rule | LightGBM 0.451 vs. SIRS 0.083 (internal); AUROC 0.852 vs. 0.642 |
+| 2 | Hand-crafted features still win on this dataset | LightGBM − Transformer = −0.086 [−0.113, −0.060] (internal) |
+| 3 | Moving to a new hospital costs 0.11–0.16 utility | Same A model: 0.422 on A vs. 0.262 on B; EtCO2 is never measured in hospital A |
+| 4 | Transformer and LightGBM are **tied** on the unseen hospital | Difference +0.010 [−0.007, +0.026]; mean over 3 seeds 0.268 for both |
+| 5 | The Transformer transfers more robustly and is more stable | Drop 0.107 vs. 0.159 (difference +0.052 [+0.012, +0.091]); seed std 0.005 vs. 0.013 |
+| 6 | The dataset contains a length-of-stay shortcut | 83% of patients recorded at hour 72 are septic; "hours in ICU" drives 40% of alarms |
+| 7 | Smoothing the risk score reduces alarm fatigue | 3-hour average: −29% new alarms, utility 0.451 → 0.450 |
+| 8 | Many first alarms come too early | 57% of septic patients get their first alarm more than 12 h before onset |
+
+---
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A["📥 PhysioNet 2019<br/>40.336 hasta"] --> B["🧱 Tek tablo<br/>1,55 milyon saat"]
-    B --> C["✂️ Hasta bazlı bölme<br/>iç test · A→A · A→B"]
-    B --> D["🧮 194 nedensel özellik"]
-    B --> E["📈 Ham saatlik diziler<br/>109 girdi"]
+    A["📥 PhysioNet 2019<br/>40,336 patients"] --> B["🧱 One table<br/>1.55 M hours"]
+    B --> C["✂️ Patient-level splits<br/>internal · A→A · A→B"]
+    B --> D["🧮 194 causal features"]
+    B --> E["📈 Raw hourly sequences<br/>109 inputs"]
     D --> F["🌳 LightGBM"]
     E --> G["🧠 GRU · Transformer"]
-    F --> H["📏 Değerlendirme<br/>utility · bootstrap · 3 tohum"]
+    F --> H["📏 Evaluation<br/>utility · bootstrap · 3 seeds"]
     G --> H
     C --> H
-    H --> I["🔍 SHAP açıklamaları"]
-    H --> J["🔔 Alarm dengesi"]
-    I --> K["🩺 Yoğun bakım paneli"]
+    H --> I["🔍 SHAP explanations"]
+    H --> J["🔔 Alarm burden"]
+    I --> K["🩺 ICU dashboard"]
     J --> K
 ```
 
-| Adım | Ne yapılıyor | Neden önemli |
-|---|---|---|
-| **Veri** | 40.336 hastanın saatlik vital ve tahlil verisi indirilip tek tabloda birleştiriliyor | Laboratuvar değerlerinin %83–99'u eksik; sepsis saatleri tüm saatlerin sadece %1,8'i |
-| **Değerlendirme** | Hasta bazlı bölme, resmi utility skoru, A'da eğit / B'de test et | Aynı hastanın saatleri hem eğitimde hem testte olursa skor sahte şekilde yükselir |
-| **Özellikler** | Son değer, ölçüm sıklığı, 6 saatlik trendler, SIRS / qSOFA / SOFA-lite | Hepsi sadece geçmişi kullanır; testler modelin geleceği göremediğini doğrular |
-| **Modeller** | Klinik kurallar, lojistik regresyon, LightGBM, GRU, nedensel Transformer | Basit referanslardan derin öğrenmeye adil bir karşılaştırma |
-| **Açıklama** | Her tahmin için SHAP değerleri | Skor tek başına modelin *neden* iyi olduğunu söylemez |
-| **Sağlamlık** | 1.000 çekilişlik bootstrap ve 3 farklı rastgele tohum | 0,01'lik farkların gerçek mi gürültü mü olduğunu ayırmak için |
-
 ---
 
-## Önemli bulgular
+## What was built
 
-### 1. Model klinik kuralları açık ara geçiyor, ama başka hastanede zorlanıyor
+The project was developed in eight stages. Each stage has its own script(s), a written report and, where relevant, tests.
 
-LightGBM iç testte **0,451** alırken yaygın klinik tarama kuralı SIRS **0,083**'te kalıyor. Ancak sadece A hastanesinde eğitilen aynı model, A'nın test hastalarında **0,422**, hiç görmediği B hastanesinde **0,262** alıyor. Hastaneler farklı ölçüm alışkanlıklarına sahip; örneğin EtCO2 A hastanesinde hiç ölçülmemiş.
+### 1. Data pipeline
 
-### 2. Veri setinde gizli bir kısayol var
+- **Resumable downloader** (`scripts/01`) for the ~40,000 individual patient files on PhysioNet. Each file is cached on disk, so an interrupted download continues where it stopped; requests use short timeouts and several retry rounds. Files are then packed into one zip per hospital.
+- **One analysis table** (`scripts/02`): all patients merged into a single Parquet file (1,552,210 rows × 44 columns, 16.5 MB).
+- **Exploratory analysis** (`scripts/03`) of size, missingness, label balance and onset timing.
 
-![Kayıtta kalan hastalar arasında sepsis oranı](reports/figures/kisayol.png)
-
-Sepsis hastalarının kaydı klinik sepsis anından **en fazla ~3 saat sonra kesiliyor**; sepsis olmayan hastaların kayıtlarının ise **%99,4'ü 60 saatten kısa**. Grafikteki 60. saat civarındaki ani sıçrama bundan kaynaklanıyor: **72. saatte hâlâ kayıtta olan hastaların %83'ü sepsis hastası**. Model de bu yüzden "yoğun bakımdaki saat" özelliğini güçlü bir kısayol olarak kullanıyor; tam modelin alarmlarının **%40'ında** en büyük gerekçe bu.
-
-Bu bir veri sızıntısı değil, çünkü model gelecekteki kayıt bitişini göremez. Ama gerçek bir yoğun bakımda aynı şekilde çalışmaz. Bulgu, skordaki küçük bir düşüşün (zaman bilgisi çıkarılınca 0,451 → 0,419) gizlediği şeyi **SHAP ile tek tek alarmlara bakınca** ortaya çıktı.
-
-### 3. Model neye bakıyor?
-
-<table>
-<tr>
-<td width="50%"><img src="reports/figures/shap_onem.png" alt="SHAP özellik önemi"></td>
-<td width="50%">
-
-En güçlü sinyaller, **bir tahlilin ne zaman istendiği**: FiO2 (solunum desteği) ve laktat (sepsis şüphesinde istenen tahlil). Yani klinisyenin şüphesi modelin önemli bir girdisi.
-
-Zaman bilgisi olmayan modelde alarm gerekçeleri klinik olarak daha anlamlı: FiO2 ve laktat ölçümü, ateş ve SIRS puanı.
-
-Panelde her saat için riski en çok artıran (kırmızı) ve azaltan (mavi) özellikler görülebiliyor.
-
-</td>
-</tr>
-</table>
-
-### 4. Daha az alarm, aynı başarı
-
-<table>
-<tr>
-<td width="50%"><img src="reports/figures/alarm_dengesi.png" alt="Yanlış alarm ile zamanında yakalama dengesi"></td>
-<td width="50%">
-
-Çok fazla boşuna alarm veren bir sistemi hemşireler bir süre sonra duymazdan gelir (**alarm yorgunluğu**). Alarm kuralları karşılaştırıldı:
-
-| Kural | Utility | Zamanında yakalanan | Günlük yeni alarm |
+| | Hospital A | Hospital B | Total |
 |---|:---:|:---:|:---:|
-| Ham skor | 0,451 | %82 | 0,47 |
-| **3 saat ortalama** | **0,450** | %80 | **0,33** |
-| Yanlış alarm ≤ %10 | 0,321 | %56 | 0,19 |
+| Patients | 20,336 | 20,000 | **40,336** |
+| Hourly records | 790,215 | 761,995 | **1,552,210** |
+| Septic patients | 8.8% | 5.7% | **7.3%** |
 
-Risk skorunun son 3 saatlik ortalamasına bakmak, skoru neredeyse değiştirmeden yeni alarmları **%29 azaltıyor**.
+Only **1.8%** of hours carry a positive label, the median onset is at ICU hour 34, and 14.5% of septic patients develop sepsis within their first 6 hours, leaving almost no history to learn from.
+
+![Missing data by variable](reports/figures/readme/missingness.png)
+
+### 2. Evaluation design (before any model)
+
+- **Official utility metric**, re-implemented as a vectorized NumPy computation and verified against a line-by-line port of the challenge's reference code on thousands of random patients. Vectorizing made it **31× faster** (191 s → 6 s), which made threshold search practical.
+
+  | Alarm timing relative to sepsis onset | Reward |
+  |---|---|
+  | More than 12 h before | small penalty (−0.05), treated like a false alarm |
+  | 12 h → 6 h before | rises linearly to the maximum (+1) |
+  | 6 h before → 3 h after | falls back to 0 |
+  | Missed sepsis | penalty growing to −2 |
+  | False alarm on a non-septic patient | −0.05 per hour |
+
+- **Patient-level splits** (70/15/15, stratified by hospital and sepsis: 28,235 / 6,050 / 6,051 patients), stored in Git so every experiment uses the same patients.
+- **External validation:** train on hospital A, test on hospital B, which the model has never seen.
+- **Thresholds are chosen on the validation set only**, never on the test set.
+- **Clinical baselines** (SIRS, a two-component qSOFA, shock index) to set the bar. Thresholds tuned on hospital A made SIRS alarm in 26% of hospital B's hours, pushing its utility below zero: thresholds do not transfer across hospitals.
+
+### 3. Feature engineering
+
+194 hourly features (`src/sepsisai/features.py`), each computed **only from data up to that hour**:
+
+| Group | Count | Examples |
+|---|:---:|---|
+| Last observed value | 34 | heart rate, lactate, platelets (forward-filled) |
+| Measurement history | 94 | hours since last measured, number of measurements, measurement rate |
+| Vital-sign trends | 48 | 6 h mean / std / min / max, 6 h change, deviation from the patient's own mean |
+| Lab changes | 5 | change between the last two lactate, creatinine, platelet, WBC, bilirubin results |
+| Clinical scores | 7 | shock index, pulse pressure, BUN/creatinine, SIRS, qSOFA, SOFA-lite, 24 h SOFA rise (Sepsis-3) |
+| Demographics & admission | 6 | age, sex, ICU unit, time from hospital to ICU admission, hours in ICU |
+
+**Leakage tests** (`tests/test_features.py`) recompute features on records truncated at hour *t* and check that hour *t* is unchanged, and that patients never influence each other.
+
+A single-feature analysis exposed a trap: measurement **counts** looked like the strongest signals, but the hour index alone reaches AUROC 0.638, because counts grow with length of stay. Dividing by elapsed time leaves genuine signal only for **FiO2, pH, PaCO2 and lactate**: blood gases, oxygen support and the lactate test ordered when sepsis is suspected.
+
+### 4. Gradient boosting and baselines
+
+- **Logistic regression** (median imputation, standardization, L2) as a linear reference.
+- **LightGBM** (learning rate 0.05, 63 leaves, feature and row subsampling, early stopping on validation AUPRC). Trains in about 40 seconds on a laptop CPU.
+- **LightGBM without time features** (hours in ICU and measurement counts removed) to measure reliance on length of stay.
+
+Three setups (internal, A → A, A → B) separate two effects: the **hospital** change and the **smaller training set**. The same A-trained model loses 0.16 utility between A and B, while halving the data costs only about 0.03.
+
+![Same model, same hospital vs. unseen hospital](reports/figures/readme/hospital_shift.png)
+
+### 5. Deep sequence models
+
+Instead of hand-crafted features, each hour is represented by **109 raw inputs**: last value, an "observed this hour" mask, and log time since last measurement for 34 variables (in the spirit of GRU-D), plus 7 static inputs.
+
+| Model | Architecture |
+|---|---|
+| **GRU** | linear embedding (128) → 2-layer unidirectional GRU (128) → per-hour logit |
+| **Causal Transformer** | linear embedding (64) + learned positions → 2 encoder layers, 4 heads, causal attention mask → per-hour logit |
+
+Training: per-hour weighted binary cross-entropy, AdamW, length-bucketed batches, gradient clipping, early stopping on validation AUPRC. About 10 minutes per model on CPU. Tests check that both models are causal: changing future hours, or padding, never changes earlier outputs.
+
+**Result:** neither beats LightGBM on the same hospitals (0.365–0.369 vs. 0.451), and a LightGBM + GRU blend did not help (0.422). Feature engineering still matters at this data size.
+
+### 6. Explainability: finding the shortcut
+
+Exact **TreeSHAP** values (LightGBM's native implementation) for 60,000 random test hours and every alarm hour.
+
+![SHAP feature importance](reports/figures/readme/shap.png)
+
+The strongest genuine signal is **when** a test was last ordered: a recent FiO2 or lactate measurement raises the risk. In effect the model reads the clinicians' suspicion. But "hours in ICU" was the single largest reason for **40% of the full model's alarms**, which led to a closer look at the data:
+
+![Share of septic patients among those still recorded](reports/figures/readme/shortcut.png)
+
+- Septic patients' records **end at most ~3 hours after sepsis onset** (exactly 3 h for 64% of them, 2 h for 27%), which is exactly where the utility window ends.
+- **99.4% of non-septic stays are shorter than 60 hours.**
+- So **83% of patients still recorded at hour 72 are septic**, and "being in the ICU for a long time" becomes a strong signal.
+
+This is not leakage (the model cannot see when a record will end), but it is a property of how the dataset was built and would not hold in a real ICU. The model without time features alarms for clinically meaningful reasons instead (FiO2 and lactate measurement, temperature, SIRS) at a cost of 0.03 utility. The ablation's small score drop hid this; only looking at individual alarms revealed it.
+
+### 7. Alarm burden
+
+Utility counts hours, but nurses hear **alarms**. Clinically oriented metrics were added: share of septic patients alarmed in the ideal window, share of non-septic patients who get any false alarm, and new alarms per patient-day.
+
+<table>
+<tr>
+<td width="55%"><img src="reports/figures/readme/alarms.png" alt="Alarm trade-off"></td>
+<td width="45%">
+
+| Rule (internal test) | Utility | Caught in window | False-alarmed patients | New alarms / day |
+|---|:---:|:---:|:---:|:---:|
+| Raw score | 0.451 | 82% | 30% | 0.47 |
+| **3 h average** | **0.450** | 80% | 28% | **0.33** |
+| 3 h in a row | 0.438 | 80% | 28% | 0.32 |
+| False alarms ≤ 20% | 0.407 | 72% | 19% | 0.32 |
+| False alarms ≤ 10% | 0.321 | 56% | 9% | 0.19 |
+
+Smoothing the score over 3 hours merges flickering alarms: **29% fewer alarms at the same utility**. Capping false alarms has a real cost in missed patients, and that choice belongs to clinicians.
 
 </td>
 </tr>
 </table>
 
-### 5. Transformer, LightGBM'i geçmiyor ama daha kararlı
+### 8. Robustness
 
-Tek bir eğitimde Transformer B hastanesinde LightGBM'den iyi görünüyordu (0,272 ve 0,262). Bu fark test edildi:
+- **Patient-level, paired bootstrap** (1,000 resamples): every score gets a 95% CI, and model differences are tested on the same resampled patients.
+- **Multiple seeds:** A-trained LightGBM models and the Transformer were retrained with three seeds (42, 7, 123).
 
-- **B'deki fark ayırt edilemiyor:** +0,010 <sub>[−0,007, +0,026]</sub>. Üç tohumun ortalamasında ikisi de **0,268**.
-- **Hastane değişince Transformer daha az kaybediyor:** 0,107 ve 0,159, fark anlamlı. Ama bunun sebebi A'da daha düşük başlaması.
-- **Transformer tohumlar arasında daha kararlı:** std 0,005 ve 0,013.
+| On unseen hospital B | Mean of 3 seeds | Seed range | Std |
+|---|:---:|:---:|:---:|
+| LightGBM | 0.268 | 0.258–0.283 | 0.013 |
+| Causal Transformer | 0.268 | 0.263–0.272 | 0.005 |
+| LightGBM (no time features) | 0.227 | 0.209–0.240 | 0.016 |
+
+A single run had suggested that the Transformer generalizes better (0.272 vs. 0.262). With CIs and seeds the difference is **not distinguishable** (+0.010 [−0.007, +0.026]). The Transformer does lose significantly less when changing hospitals, but only because it starts lower on hospital A.
 
 ---
 
-## Yoğun bakım paneli
+## Engineering challenges and lessons learned
+
+| Problem | Solution | Lesson |
+|---|---|---|
+| Download of 40,000 files silently froze at 68% (no timeouts) | Per-file cache, short timeouts, retry rounds, cached file listing | Long jobs must be resumable |
+| LightGBM's C++ core could not write to a path containing "Masaüstü" (Turkish characters) | Serialize models to strings and write them from Python | Non-ASCII paths break some native libraries on Windows |
+| Measurement counts looked like the best features | Normalized by elapsed time; most of the signal vanished | Ask what a strong feature actually encodes |
+| Removing time features barely lowered the score | SHAP on individual alarms showed 40% still relied on ICU time | Aggregate scores and per-prediction explanations can tell different stories |
+| One run suggested "Transformer generalizes better" | Bootstrap CIs and three seeds: not distinguishable | Never conclude from a single run |
+| Dashboard and report reported different "caught on time" rates (25% vs. 80%) | One shared definition across all code | One metric, one definition |
+| A git commit with quotes in the message failed silently under PowerShell 5.1 | Commit messages written from a file (`git commit -F`) | Verify every commit with `git log` |
+
+---
+
+## Design decisions
+
+| Decision | Why |
+|---|---|
+| Patient-level splits | Hours of the same patient in both train and test would let the model memorize patients |
+| Official utility instead of accuracy | "Never alarm" scores 98% accuracy; utility rewards timely alarms |
+| Train on A, test on B | Real deployment means a different hospital; this is the honest test |
+| Causal features only, verified by tests | A real ICU model cannot see the future |
+| Clinical rules first | A model is only "good" relative to what clinicians already use |
+| A "no time features" model | Measures how much the model relies on length of stay |
+| SHAP on every alarm | Scores alone don't say why a model works |
+| Bootstrap + multiple seeds | Separates real 0.01-level differences from noise |
+| Raw data and models kept out of Git | Data license (ODbL) and size; scripts rebuild everything |
+| Splits kept in Git | Every experiment uses exactly the same patients |
+
+---
+
+## ICU dashboard
 
 ```bash
 streamlit run app/panel.py
 ```
 
-Tarayıcıda `http://localhost:8501` adresi açılır. Panelin üç sekmesi var:
+Opens at `http://localhost:8501` with three tabs:
 
-| Sekme | İçerik |
+| Tab | Content |
 |---|---|
-| 🩺 **Hasta takibi** | Bir test hastasının yoğun bakım sürecini saat saat oynatır: vital bulgular, risk skoru, alarm anı, gerçek sepsis anı ve seçilen saatte modelin gerekçesi (SHAP). Model (tam / zaman bilgisi yok), alarm kuralı (ham / 3 saatlik ortalama) ve veri seti (iç test / B hastanesi) seçilebilir. Hastalar durumlarına göre filtrelenebilir: zamanında yakalanan, kaçırılan, yanlış alarm alan... |
-| 📊 **Model karşılaştırması** | Tüm modellerin skorları, alarm kuralları ve özet grafikler |
-| ℹ️ **Proje hakkında** | Veri, yöntem, bulgular ve sınırlılıklar |
+| 🩺 **Patient tracking** | Replays a held-out patient hour by hour: vital signs, risk score, alarms, true sepsis onset, and the SHAP reasons behind the risk at the selected hour. Switch the model (full / no time features), the alarm rule (raw / 3 h average) and the cohort (internal / hospital B); filter patients by outcome (caught on time, missed, false alarm...). |
+| 📊 **Model comparison** | Scores of all models, alarm rules and summary charts |
+| ℹ️ **About** | Data, methods, findings and limitations |
 
-Panel için önce 8, 10 ve 13. adımların çalıştırılmış olması gerekir; eksik dosya varsa panel hangi script'in çalıştırılacağını söyler.
+Steps 8, 10 and 13 of the pipeline must have been run first; if a file is missing, the dashboard says which script to run.
 
 ---
 
-## Kurulum
+## Getting started
 
-Python 3.10+ yeterli; GPU gerekmez, her şey normal bir laptopta çalışır.
+Python 3.10+ is enough; no GPU is needed and everything runs on a regular laptop.
 
 ```bash
 git clone https://github.com/betulaltunyuva/SepsisAI.git
@@ -189,129 +311,137 @@ pip install -e .
 ```
 
 > [!TIP]
-> Proje OneDrive gibi senkronize edilen bir klasördeyse sanal ortamı klasörün dışında oluşturmak daha iyi olur; aksi halde binlerce kütüphane dosyası senkronize edilmeye çalışılır.
+> If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
-### Çalıştırma sırası
+### Pipeline
 
-Tüm script'ler sabit bir rastgele tohum kullanır; aynı sonuçları yeniden üretir.
+Every script uses a fixed random seed and reproduces the same results.
 
 <details>
-<summary><b>16 adımın tamamını göster</b></summary>
+<summary><b>Show all 16 steps</b></summary>
 
 <br>
 
-| Adım | Komut | Ne yapar | Süre |
+| Step | Command | What it does | Time |
 |:---:|---|---|:---:|
-| 1 | `python scripts/01_download_data.py` | ~40.000 hasta dosyasını PhysioNet'ten indirir (yarıda kalırsa kaldığı yerden devam eder) | ~1 sa |
-| 2 | `python scripts/02_build_parquet.py` | Tek tabloda birleştirir → `data/processed/sepsis.parquet` | 1 dk |
-| 3 | `python scripts/03_eda.py` | Keşif analizi → `reports/01_kesif_analizi.md` | 1 dk |
-| 4 | `python scripts/04_make_splits.py` | Hasta bazlı bölmeler → `splits/` | sn |
-| 5 | `python scripts/05_baselines.py` | Klinik kural referansları → `reports/02_degerlendirme.md` | sn |
-| 6 | `python scripts/06_build_features.py` | 194 saatlik özellik → `data/processed/features.parquet` | 1 dk |
-| 7 | `python scripts/07_feature_signal.py` | Özellik sinyali → `reports/03_ozellikler.md` | 2 dk |
-| 8 | `python scripts/08_train_models.py` | Lojistik regresyon ve LightGBM, üç düzende | 7 dk |
-| 9 | `python scripts/09_report_models.py` | → `reports/04_modeller.md` | sn |
-| 10 | `python scripts/10_train_deep.py` | GRU ve nedensel Transformer | 35 dk |
-| 11 | `python scripts/11_report_deep.py` | → `reports/05_derin_ogrenme.md` | sn |
-| 12 | `python scripts/12_explain_shap.py` | SHAP → `reports/06_aciklanabilirlik.md` | 3 dk |
-| 13 | `python scripts/13_alarm_policy.py` | Alarm dengesi → `reports/06_alarm_dengesi.md` | 3 dk |
-| 14 | `python scripts/14_robustness.py` | Tohum değişkenliği ve bootstrap güven aralıkları | 30 dk |
-| 15 | `python scripts/15_final_report.py` | Final raporu → `reports/08_sonuclar.md` | sn |
-| 16 | `python scripts/16_readme_figures.py` | README grafikleri → `reports/figures/` | sn |
+| 1 | `python scripts/01_download_data.py` | Downloads ~40,000 patient files (resumable) | ~1 h |
+| 2 | `python scripts/02_build_parquet.py` | Merges them into `data/processed/sepsis.parquet` | 1 min |
+| 3 | `python scripts/03_eda.py` | Exploratory analysis → `reports/01_kesif_analizi.md` | 1 min |
+| 4 | `python scripts/04_make_splits.py` | Patient-level splits → `splits/` | sec |
+| 5 | `python scripts/05_baselines.py` | Clinical-rule baselines → `reports/02_degerlendirme.md` | sec |
+| 6 | `python scripts/06_build_features.py` | 194 hourly features → `data/processed/features.parquet` | 1 min |
+| 7 | `python scripts/07_feature_signal.py` | Single-feature signal → `reports/03_ozellikler.md` | 2 min |
+| 8 | `python scripts/08_train_models.py` | Logistic regression and LightGBM in three setups | 7 min |
+| 9 | `python scripts/09_report_models.py` | → `reports/04_modeller.md` | sec |
+| 10 | `python scripts/10_train_deep.py` | GRU and causal Transformer | 35 min |
+| 11 | `python scripts/11_report_deep.py` | → `reports/05_derin_ogrenme.md` | sec |
+| 12 | `python scripts/12_explain_shap.py` | SHAP → `reports/06_aciklanabilirlik.md` | 3 min |
+| 13 | `python scripts/13_alarm_policy.py` | Alarm rules → `reports/06_alarm_dengesi.md` | 3 min |
+| 14 | `python scripts/14_robustness.py` | Seeds and bootstrap confidence intervals | 30 min |
+| 15 | `python scripts/15_final_report.py` | Final report → `reports/08_sonuclar.md` | sec |
+| 16 | `python scripts/16_readme_figures.py` | README figures → `reports/figures/` | 2 min |
 
 </details>
 
-### Testler
+### Tests
 
 ```bash
 pytest tests
 ```
 
-29 test şunları doğrular:
-- Vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini
-- Özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi sızdırmadığını**
-- Bootstrap güven aralıklarının tutarlılığını
-- Panelin hatasız açıldığını (veri yoksa bu testler atlanır)
+The 29 tests check that:
+- the vectorized utility metric matches the official PhysioNet reference code exactly
+- features and sequence models (GRU, Transformer) never use future data or other patients' data
+- bootstrap confidence intervals are consistent
+- the dashboard starts without errors (skipped when the data is not present)
 
 ---
 
-## Proje yapısı
+## Project structure
 
 ```
 SepsisAI/
-├── app/panel.py              Streamlit yoğun bakım paneli
-├── scripts/                  sırayla çalışan adımlar (01–16)
+├── app/panel.py              Streamlit ICU dashboard
+├── scripts/                  pipeline steps, run in order (01–16)
 ├── src/sepsisai/
-│   ├── config.py             yollar, değişken listeleri, tohum
-│   ├── features.py           194 nedensel özellik + Türkçe adlar
-│   ├── sequences.py          derin modeller için hasta dizileri
-│   ├── deep.py               GRU ve nedensel Transformer
-│   ├── deep_training.py      dizi modellerinin eğitimi
-│   ├── modeling.py           LightGBM eğitimi, yükleme, SHAP
-│   ├── metrics.py            utility skoru, alarm yükü metrikleri
-│   └── stats.py              bootstrap güven aralıkları
-├── tests/                    29 test
-├── reports/                  8 rapor, grafikler, sonuç dosyaları
-├── splits/                   hasta bazlı bölmeler (her deney aynı hastalarla)
-├── PROJE_DURUMU.md           proje geçmişi, kararlar ve yol haritası
-└── data/, models/            veri ve modeller (Git'e girmez, script'lerle üretilir)
+│   ├── config.py             paths, variable lists, seed
+│   ├── features.py           194 causal features + readable labels (TR/EN)
+│   ├── sequences.py          patient sequences for deep models
+│   ├── deep.py               GRU and causal Transformer
+│   ├── deep_training.py      training loop for sequence models
+│   ├── modeling.py           LightGBM training/loading, SHAP
+│   ├── metrics.py            utility metric, alarm-burden metrics
+│   └── stats.py              bootstrap confidence intervals
+├── tests/                    29 tests
+├── reports/                  8 reports (Turkish), figures, result files
+├── splits/                   patient-level splits (same patients in every experiment)
+├── PROJE_DURUMU.md           project log, decisions and roadmap (Turkish)
+└── data/, models/            data and trained models (not in Git; rebuilt by the scripts)
 ```
 
-### Kullanılan teknolojiler
+### Tech stack
 
-| Alan | Araçlar |
+| Area | Tools |
 |---|---|
-| Veri | pandas, NumPy, PyArrow (Parquet) |
-| Makine öğrenmesi | scikit-learn, LightGBM |
-| Derin öğrenme | PyTorch (GRU, Transformer) |
-| Açıklanabilirlik | TreeSHAP (LightGBM) |
-| Görselleştirme ve panel | Matplotlib, Seaborn, Plotly, Streamlit |
-| Test | pytest, Streamlit AppTest |
+| Data | pandas, NumPy, PyArrow (Parquet) |
+| Machine learning | scikit-learn, LightGBM |
+| Deep learning | PyTorch (GRU, Transformer) |
+| Explainability | TreeSHAP (LightGBM) |
+| Visualization & UI | Matplotlib, Seaborn, Plotly, Streamlit |
+| Testing | pytest, Streamlit AppTest |
 
 ---
 
-## Raporlar
+## Reports
 
-| | Rapor | İçerik |
+Detailed reports are written in Turkish.
+
+| | Report | Content |
 |:---:|---|---|
-| 1 | [Keşif analizi](reports/01_kesif_analizi.md) | Veri boyutu, eksik veri, sepsis ne zaman başlıyor |
-| 2 | [Değerlendirme kurgusu](reports/02_degerlendirme.md) | Utility skoru, bölmeler, klinik kurallar |
-| 3 | [Özellik mühendisliği](reports/03_ozellikler.md) | 194 özellik ve sinyalleri |
-| 4 | [LightGBM ve lojistik regresyon](reports/04_modeller.md) | İlk modeller, hastane farkı |
-| 5 | [GRU ve Transformer](reports/05_derin_ogrenme.md) | Ham dizilerden öğrenen modeller |
-| 6 | [Açıklanabilirlik](reports/06_aciklanabilirlik.md) · [Alarm dengesi](reports/06_alarm_dengesi.md) | SHAP, kısayol bulgusu, alarm kuralları |
-| 8 | [**Sonuçlar**](reports/08_sonuclar.md) | Güven aralıkları, karşılaştırmalar, sınırlılıklar |
-| | [**Proje durumu ve yol haritası**](PROJE_DURUMU.md) | Yapılanlar, kararlar, sonraki adımlar |
+| 1 | [Exploratory analysis](reports/01_kesif_analizi.md) | Size, missing data, sepsis onset |
+| 2 | [Evaluation design](reports/02_degerlendirme.md) | Utility metric, splits, clinical rules |
+| 3 | [Feature engineering](reports/03_ozellikler.md) | 194 features and their signal |
+| 4 | [LightGBM & logistic regression](reports/04_modeller.md) | First models, hospital shift |
+| 5 | [GRU & Transformer](reports/05_derin_ogrenme.md) | Models learning from raw sequences |
+| 6 | [Explainability](reports/06_aciklanabilirlik.md) · [Alarm burden](reports/06_alarm_dengesi.md) | SHAP, the shortcut, alarm rules |
+| 8 | [**Results**](reports/08_sonuclar.md) | Confidence intervals, comparisons, limitations |
+| | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
 
 ---
 
-## Sınırlılıklar
+## Limitations
 
-- **İki hastane:** Dış doğrulama tek bir hastaneye (B) yapıldı.
-- **Kayıt kesilmesi:** Sepsis hastalarının kayıtlarının kesilmesi bazı özellikleri gerçekte olduğundan daha bilgilendirici gösteriyor; skorlar iyimser olabilir.
-- **Çok erken alarmlar:** Sepsis hastalarının %57'sinde ilk alarm 12 saatten daha erken geliyor.
-- **Sınırlı ayar:** Sistematik bir hiperparametre araması yapılmadı.
-- **Prospektif değil:** Model gerçek zamanlı bir yoğun bakımda test edilmedi.
-
-Sonraki adımlar (kayıt kesilmesinden etkilenmeyen değerlendirme, alt grup analizi, kalibrasyon, başka veri setinde doğrulama...) için: [PROJE_DURUMU.md](PROJE_DURUMU.md#7-gelecekte-yapılabilecekler)
+- **Two hospitals only:** external validation uses a single unseen hospital (B).
+- **Record truncation:** septic records ending near onset make some features look more informative than they would be in practice; scores may be optimistic.
+- **Label definition:** `SepsisLabel` comes from a retrospective application of Sepsis-3 criteria, not from the bedside diagnosis time.
+- **Early first alarms:** 57% of septic patients get their first alarm more than 12 hours before onset.
+- **Limited tuning:** no systematic hyperparameter search.
+- **Not prospective:** never evaluated in a live ICU with clinicians.
 
 ---
 
-## Veri
+## Roadmap
 
-[PhysioNet / Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/): iki hastaneden 40.336 anonim yoğun bakım hastası, saatlik 40 değişken (8 vital bulgu, 26 laboratuvar, 6 demografi/yatış bilgisi). Veri **ODC Open Database License (ODbL)** ile lisanslıdır ve bu depoda bulunmaz; 1. adım PhysioNet'ten indirir.
+- [ ] **Truncation-robust evaluation:** a fixed observation window, or truncating non-septic stays the same way, to measure how optimistic current scores are
+- [ ] **Better alarm timing:** a timing-aware loss or a time-to-event (survival) model to reduce very early alarms
+- [ ] **Subgroup analysis:** performance by age, sex and ICU unit (fairness)
+- [ ] **Calibration:** turn risk scores into reliable probabilities; add calibration curves and decision-curve analysis
+- [ ] **Hospital adaptation:** re-tune thresholds or fine-tune with a small amount of data from the new hospital
+- [ ] **Hyperparameter search** (Optuna) and seed ensembles
+- [ ] **External validation on MIMIC-IV / eICU**
+- [ ] **Dashboard:** live streaming simulation and plain-language explanations; a public demo with a small sample
+- [ ] **CI:** run the test suite on every push with GitHub Actions
+
+---
+
+## Data and citation
+
+[PhysioNet / Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/): 40,336 de-identified ICU patients from two hospitals, 40 hourly variables (8 vital signs, 26 laboratory values, 6 demographic/admission fields). The data is licensed under the **Open Data Commons Open Database License (ODbL)** and is not included in this repository; step 1 downloads it from PhysioNet.
 
 > Reyna, M. A., Josef, C. S., Jeter, R., Shashikumar, S. P., Westover, M. B., Nemati, S., Clifford, G. D., & Sharma, A. (2020). Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. *Critical Care Medicine*, 48(2), 210–217.
 
 ---
 
-## Geliştirici
+## Developer
 
-<table>
-<tr>
-<td align="center">
-<a href="https://github.com/betulaltunyuva"><img src="https://github.com/betulaltunyuva.png" width="100" alt="Betül ALTUNYUVA"><br><b>Betül ALTUNYUVA</b></a><br>
-<sub><a href="https://github.com/betulaltunyuva">@betulaltunyuva</a></sub>
-</td>
-</tr>
-</table>
+**Betül ALTUNYUVA**

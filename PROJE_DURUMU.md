@@ -268,7 +268,7 @@ data/, models/               veri ve modeller (Git'e girmez)
 - [ ] ⭐ **Kod lisansı seçmek:** Portföy için genelde MIT. Veri lisansı ODbL, veri depoya girmiyor.
 - [x] ⭐ **GitHub'a yüklemek:** 6 Kasım 2026'da gizli depo olarak yüklendi.
 - [ ] **Depoyu herkese açık yapmak:** Önce lisans seçilmeli. Ayrıca `splits/patient_splits.csv` veri setinden türetildiği için README'ye ODbL kaynak ve lisans notu eklenmeli (ODbL, türetilmiş verinin aynı lisansla paylaşılmasını istiyor).
-- [ ] ⭐ **İngilizce README:** Uluslararası okuyucu ve işverenler için. Türkçe raporlar kalabilir.
+- [x] ⭐ **İngilizce README:** `README.md` artık İngilizce ve ayrıntılı (6 İngilizce grafik, akış diyagramı, aşama aşama anlatım). Türkçe sürüm `README.tr.md`. Ayrıntılı raporlar Türkçe kaldı.
 - [x] **Panel ekran görüntüsü:** README'nin en üstünde; README ayrıca sonuç ve kısayol grafikleri ile bir akış diyagramı içeriyor.
 - [ ] **Panelin kısa GIF'i:** Hastanın saat saat oynatıldığı bir animasyon README'yi daha da canlandırır.
 - [ ] **GitHub Actions:** Her push'ta testleri otomatik çalıştırmak. Veri gerektirmeyen 24 test CI'da çalışır; panel testleri veri yoksa kendiliğinden atlanır.

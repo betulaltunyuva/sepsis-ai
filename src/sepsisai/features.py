@@ -48,29 +48,61 @@ SUFFIX_LABELS = {
 }
 
 
-def feature_label(name: str) -> str:
-    """'Temp_max6' -> 'Ateş · son 6 sa en yüksek'"""
-    if name in VAR_LABELS:
-        return VAR_LABELS[name]
-    for suffix, text in SUFFIX_LABELS.items():
+# İngilizce README grafikleri için
+VAR_LABELS_EN = {
+    "HR": "Heart rate", "O2Sat": "O₂ saturation", "Temp": "Temperature", "SBP": "Systolic BP",
+    "MAP": "Mean arterial pressure", "DBP": "Diastolic BP", "Resp": "Respiratory rate", "EtCO2": "EtCO2",
+    "BaseExcess": "Base excess", "HCO3": "Bicarbonate", "FiO2": "FiO2 (oxygen given)", "pH": "pH",
+    "PaCO2": "PaCO2", "SaO2": "SaO2", "AST": "AST", "BUN": "BUN", "Alkalinephos": "ALP",
+    "Calcium": "Calcium", "Chloride": "Chloride", "Creatinine": "Creatinine", "Bilirubin_direct": "Direct bilirubin",
+    "Glucose": "Glucose", "Lactate": "Lactate", "Magnesium": "Magnesium", "Phosphate": "Phosphate",
+    "Potassium": "Potassium", "Bilirubin_total": "Total bilirubin", "TroponinI": "Troponin I",
+    "Hct": "Hematocrit", "Hgb": "Hemoglobin", "PTT": "PTT", "WBC": "White blood cells", "Fibrinogen": "Fibrinogen",
+    "Platelets": "Platelets", "Age": "Age", "Gender": "Sex", "Unit1": "Medical ICU (MICU)",
+    "Unit2": "Surgical ICU (SICU)", "HospAdmTime": "Time from hospital to ICU admission",
+    "ICULOS": "Hours in ICU",
+    "shock_index": "Shock index (HR/SBP)", "pulse_pressure": "Pulse pressure",
+    "bun_creatinine": "BUN/creatinine ratio", "sirs": "SIRS score", "qsofa": "qSOFA score",
+    "sofa_lite": "SOFA-lite score", "sofa_rise24": "SOFA rise (24 h)",
+}
+SUFFIX_LABELS_EN = {
+    "_hs": "hours since last measured", "_n": "number of measurements", "_rate": "measurement rate",
+    "_mean6": "6 h mean", "_std6": "6 h variability", "_min6": "6 h minimum",
+    "_max6": "6 h maximum", "_diff6": "6 h change", "_dev": "deviation from own mean",
+    "_delta": "change between last two tests",
+}
+GROUP_LABELS_EN = {
+    "Değer": "Value", "Ölçüm geçmişi": "Measurement history", "Vital trendi": "Vital trend",
+    "Lab farkı": "Lab change", "Klinik skor": "Clinical score", "Yatış": "Admission",
+}
+
+
+def feature_label(name: str, lang: str = "tr") -> str:
+    """'Temp_max6' -> 'Ateş · son 6 sa en yüksek' (lang='en': 'Temperature · 6 h maximum')"""
+    var_labels, suffix_labels = (VAR_LABELS_EN, SUFFIX_LABELS_EN) if lang == "en" else (VAR_LABELS, SUFFIX_LABELS)
+    if name in var_labels:
+        return var_labels[name]
+    for suffix, text in suffix_labels.items():
         if name.endswith(suffix):
             base = name[: -len(suffix)]
-            return f"{VAR_LABELS.get(base, base)} · {text}"
+            return f"{var_labels.get(base, base)} · {text}"
     return name
 
 
-def feature_group(name: str) -> str:
+def feature_group(name: str, lang: str = "tr") -> str:
     if name in VITALS or name in LABS:
-        return "Değer"
-    if name.endswith(("_hs", "_n", "_rate")):
-        return "Ölçüm geçmişi"
-    if name.endswith("_delta"):
-        return "Lab farkı"
-    if name in CLINICAL:
-        return "Klinik skor"
-    if name in DEMOGRAPHICS:
-        return "Yatış"
-    return "Vital trendi"
+        group = "Değer"
+    elif name.endswith(("_hs", "_n", "_rate")):
+        group = "Ölçüm geçmişi"
+    elif name.endswith("_delta"):
+        group = "Lab farkı"
+    elif name in CLINICAL:
+        group = "Klinik skor"
+    elif name in DEMOGRAPHICS:
+        group = "Yatış"
+    else:
+        group = "Vital trendi"
+    return GROUP_LABELS_EN[group] if lang == "en" else group
 
 
 def _points(x: pd.Series, bins: list[float], increasing: bool = True) -> pd.Series:
