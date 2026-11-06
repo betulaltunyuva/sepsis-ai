@@ -1,7 +1,7 @@
 # SepsisAI: Proje Durumu ve Yol Haritası
 
-> **Son güncelleme:** 28 Ekim 2026 · **Son commit:** `c53b707` (Hafta 8)
-> **Durum:** 8 haftalık planın tamamı bitti. Proje bu bilgisayardaki yerel Git deposunda; henüz GitHub'a yüklenmedi.
+> **Son güncelleme:** 6 Kasım 2026
+> **Durum:** 8 haftalık planın tamamı bitti. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI. Herkese açık yapmadan önce projeyi biraz daha geliştirmek planlanıyor.
 
 Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden alındığını, yolda çıkan sorunları ve projeyi geliştirmek için sonraki adımları bir arada tutar. Projeye bir süre ara verip döndüğünde ilk okunacak dosya budur.
 
@@ -215,6 +215,8 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 **Ortam:** Python 3.10, sanal ortam `C:\Users\huawei\.venvs\sepsisai`. GPU gerekmez.
 
+**Depo:** https://github.com/betulaltunyuva/SepsisAI (gizli). Yerel `main` dalı `origin/main`'i takip ediyor; commit'ten sonra `git push` yeterli.
+
 **Kütüphaneler:** pandas, pyarrow, scikit-learn, LightGBM, PyTorch (CPU), Streamlit, Plotly, matplotlib/seaborn, pytest
 
 **Çalıştırma:**
@@ -264,7 +266,8 @@ data/, models/               veri ve modeller (Git'e girmez)
 
 ### A. Görünürlük (kısa vadeli, birkaç saat)
 - [ ] ⭐ **Kod lisansı seçmek:** Portföy için genelde MIT. Veri lisansı ODbL, veri depoya girmiyor.
-- [ ] ⭐ **GitHub'a yüklemek:** Herkese açık ya da gizli depo.
+- [x] ⭐ **GitHub'a yüklemek:** 6 Kasım 2026'da gizli depo olarak yüklendi.
+- [ ] **Depoyu herkese açık yapmak:** Önce lisans seçilmeli. Ayrıca `splits/patient_splits.csv` veri setinden türetildiği için README'ye ODbL kaynak ve lisans notu eklenmeli (ODbL, türetilmiş verinin aynı lisansla paylaşılmasını istiyor).
 - [ ] ⭐ **İngilizce README:** Uluslararası okuyucu ve işverenler için. Türkçe raporlar kalabilir.
 - [ ] **Panel ekran görüntüsü / kısa GIF:** README'nin en üstüne koymak için.
 - [ ] **GitHub Actions:** Her push'ta testleri otomatik çalıştırmak. Veri gerektirmeyen 24 test CI'da çalışır; panel testleri veri yoksa kendiliğinden atlanır.
@@ -349,6 +352,7 @@ data/, models/               veri ve modeller (Git'e girmez)
 
 | Commit | İçerik |
 |---|---|
+| `f112cc6` | Proje durumu ve yol haritası belgesi (bu dosya) |
 | `c53b707` | Hafta 8: sonuçlar, güven aralıkları ve sınırlılıklar |
 | `a84b985` | Hafta 7: panel cilalama |
 | `7e4b4b4` | Hafta 6: açıklanabilirlik (SHAP) ve alarm dengesi |
@@ -358,4 +362,6 @@ data/, models/               veri ve modeller (Git'e girmez)
 | `9faf1ea` | Hafta 2: değerlendirme kurgusu ve klinik kural referansları |
 | `6dadbe0` | Hafta 1: veri indirme, birleştirme ve keşif analizi |
 
-> Bu belgeyi her önemli adımdan sonra güncelle: en üstteki tarihi ve son commit'i değiştir, yapılanları ilgili bölüme ekle, biten maddeleri bölüm 7'de işaretle.
+> Güncel commit listesi için: `git log --oneline` ya da GitHub'da depo sayfasındaki "commits" bağlantısı.
+>
+> Bu belgeyi her önemli adımdan sonra güncelle: en üstteki tarihi değiştir, yapılanları ilgili bölüme ekle, biten maddeleri bölüm 7'de işaretle.
