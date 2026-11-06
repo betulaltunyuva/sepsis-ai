@@ -28,7 +28,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 15 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/15` arası)
+- 16 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/16` arası; 16. adım README grafiklerini üretir)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
 - 8 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
@@ -228,7 +228,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ```
 app/panel.py                 Streamlit paneli (3 sekme)
-scripts/01-15                sırayla çalışan adımlar
+scripts/01-16                sırayla çalışan adımlar
 src/sepsisai/
   config.py                  yollar, değişken listeleri, tohum
   features.py                194 saatlik özellik + Türkçe özellik adları
@@ -269,7 +269,8 @@ data/, models/               veri ve modeller (Git'e girmez)
 - [x] ⭐ **GitHub'a yüklemek:** 6 Kasım 2026'da gizli depo olarak yüklendi.
 - [ ] **Depoyu herkese açık yapmak:** Önce lisans seçilmeli. Ayrıca `splits/patient_splits.csv` veri setinden türetildiği için README'ye ODbL kaynak ve lisans notu eklenmeli (ODbL, türetilmiş verinin aynı lisansla paylaşılmasını istiyor).
 - [ ] ⭐ **İngilizce README:** Uluslararası okuyucu ve işverenler için. Türkçe raporlar kalabilir.
-- [ ] **Panel ekran görüntüsü / kısa GIF:** README'nin en üstüne koymak için.
+- [x] **Panel ekran görüntüsü:** README'nin en üstünde; README ayrıca sonuç ve kısayol grafikleri ile bir akış diyagramı içeriyor.
+- [ ] **Panelin kısa GIF'i:** Hastanın saat saat oynatıldığı bir animasyon README'yi daha da canlandırır.
 - [ ] **GitHub Actions:** Her push'ta testleri otomatik çalıştırmak. Veri gerektirmeyen 24 test CI'da çalışır; panel testleri veri yoksa kendiliğinden atlanır.
 - [ ] **Kütüphane sürümlerini sabitlemek:** `requirements.txt`'e kesin sürümler yazmak, ileride kurulum bozulmasın diye.
 
