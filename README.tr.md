@@ -38,6 +38,7 @@ alarm yükü analizi ve etkileşimli bir yoğun bakım paneli.
 - 🏥 **Model yeni bir hastaneye taşınınca ciddi kayıp yaşıyor:** A hastanesinde eğitilen LightGBM, A'nın test hastalarında 0,422 alırken hiç görmediği **B hastanesinde 0,262**'ye düşüyor. Düşüşün asıl sebebi eğitim verisinin azlığı değil, hastanenin değişmesi.
 - 🔍 **SHAP ile veri setinde gizli bir kısayol bulundu:** Sepsis hastalarının kaydı sepsis anından ~3 saat sonra kesiliyor, sepsis olmayan hastaların kayıtlarının ise %99,4'ü 60 saatten kısa. Bu yüzden **72. saatte hâlâ kayıtta olan hastaların %83'ü sepsis hastası** ve tam modelin alarmlarının %40'ında en büyük gerekçe "yoğun bakımdaki saat". Bu bir sızıntı değil, ama gerçek bir yoğun bakımda geçerli olmayacak bir ilişki.
 - 📉 **...ve etkisi ölçüldü:** Kısayolun çalışamadığı **ilk 48 saat** değerlendirildiğinde LightGBM'in utility'si yarıya iniyor (**0,451 → 0,234**); hiç görülmemiş hastanede ise bütün modeller klinik kural seviyesine düşüyor (LightGBM 0,012, SIRS 0,023). Yine de altta yatan sinyal gerçek: saat sabit tutulduğunda AUROC **0,79–0,84** arasında kalıyor.
+- 🧪 **Kısayolu kaldırmak taşınmayı düzeltmiyor (olumsuz bir sonuç):** Sadece ilk 48 saatin verisiyle, zaman bilgili ya da zaman bilgisiz eğitilen modeller B hastanesinin ilk 48 saatinde **0,009–0,036** alıyor (3 tohumun ortalaması); SIRS **0,023**. Aynı hastanede bedelleri küçük; yani yeni bir hastaneye geçiş hâlâ çözülmemiş sorun.
 - 🔔 **Neredeyse hiçbir bedel ödemeden daha az alarm:** Risk skorunun son 3 saatlik ortalamasına bakmak yeni alarmları **%29 azaltıyor**, utility 0,450'de kalıyor.
 - 📏 **İddialar göz kararı değil, test edilerek doğrulandı:** Hasta bazlı bootstrap güven aralıkları ve farklı rastgele tohumlar, ilk bakışta görünen "Transformer B hastanesinde LightGBM'den iyi" sonucunun aslında gürültü olduğunu gösterdi.
 
@@ -45,7 +46,7 @@ alarm yükü analizi ve etkileşimli bir yoğun bakım paneli.
 
 | 🏥 Hasta | ⏱️ Saatlik kayıt | 🧪 Girdi | 🤖 Model | 📄 Rapor | ✅ Test |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **40.336** | **1,55 milyon** | **40 değişken → 194 özellik** | **6** | **9** | **29** |
+| **40.336** | **1,55 milyon** | **40 değişken → 194 özellik** | **6** | **10** | **29** |
 
 </div>
 
@@ -98,7 +99,8 @@ Proje iki soruya cevap arıyor:
 | 8 | İlk alarmların çoğu çok erken geliyor | Sepsis hastalarının %57'sinde ilk alarm sepsisten 12 saatten daha önce |
 | 9 | **Tam kayıt skorları iyimser** | İlk 48 saat: LightGBM 0,451 → 0,234 (iç test); B hastanesinde 0,012, SIRS'ten ayırt edilemiyor (−0,012 [−0,041, +0,018]) |
 | 10 | **Sinyalin kendisi gerçek** | Saat sabitken ilk 48 saatin her 12 saatlik diliminde LightGBM'in AUROC'u 0,79–0,84; "sadece saat" 0,48–0,56 |
-| 11 | **Yoğun bakım süresine yaslanmak taşınmayı bozuyor** | B'nin ilk 48 saatinde: LightGBM − zaman bilgisiz LightGBM = −0,037 [−0,053, −0,022] |
+| 11 | **Kısayolsuz eğitim taşınmayı düzeltmiyor** | B'nin ilk 48 saatinde, 3 tohumun ortalaması: dört LightGBM sürümü 0,009–0,036, SIRS 0,023 |
+| 12 | **Tek tohumlu güven aralıkları yanıltabilir** | B'de tohum 42 ile bulunan "anlamlı" fark (+0,037 [+0,022, +0,053]) üç tohumda tutarlı çıkmadı |
 
 ---
 
@@ -125,7 +127,7 @@ flowchart LR
 
 ## Neler yapıldı?
 
-Proje dokuz aşamada geliştirildi. Her aşamanın kendi script'i, yazılı bir raporu ve gerektiğinde testleri var.
+Proje on aşamada geliştirildi. Her aşamanın kendi script'i, yazılı bir raporu ve gerektiğinde testleri var.
 
 ### 1. Veri hattı
 
@@ -277,9 +279,38 @@ Bu ne gösteriyor?
 - **İç test skorunun yaklaşık yarısı değerlendirme düzeninden geliyor.** LightGBM 0,451'den 0,234'e iniyor. Bunun hepsi modelin kısayolu değil: zamanı hiç bilmeyen SIRS de tam kayıtta 0,008'den 0,083'e çıkıyor, çünkü 60. saatten sonra kayıtta neredeyse sadece sepsis hastaları kalıyor ve geç verilen hemen her alarm doğru sayılıyor.
 - **Fizyolojik sinyal gerçek.** Saat sabit tutulduğunda LightGBM'in AUROC'u ilk 48 saatin her diliminde 0,79–0,84; "sadece saat" ise 0,48–0,56. Zor olan, utility'nin ödüllendirdiği *zamanlama*; özellikle yoğun bakıma yattıktan kısa süre sonra sepsis gelişen hastalarda.
 - **Hiç görülmemiş hastanede dürüst skor, klinik kurala yakın.** B'nin ilk 48 saatinde LightGBM, SIRS'ten ayırt edilemiyor (−0,012 [−0,041, +0,018]); tam kayıttaki 0,262'lik skorunun neredeyse tamamı 60. saatten sonra geliyor.
-- **Yoğun bakım süresine yaslanmak taşınmayı bozuyor.** B'nin ilk 48 saatinde zaman bilgisi *olmayan* model, tam modelden (+0,037 [+0,022, +0,053]) ve Transformer'dan anlamlı şekilde daha iyi.
+- **Ayakta kalmayan tek tohumlu bir sonuç.** B'nin ilk 48 saatinde, tohum 42 ile eğitilen zaman bilgisi *olmayan* model tam modelden anlamlı şekilde iyi görünüyordu (+0,037 [+0,022, +0,053]). 10. aşamada ikisi de üç tohumla yeniden eğitildi ve fark tutarlı çıkmadı: bootstrap aralıkları test hastalarının rastgeleliğini ölçer, eğitimin rastgeleliğini ölçmez.
 
-Bu da [yol haritasındaki](#yol-haritası) bir sonraki adımı gerekçelendiriyor: kayıt uzunluğuna dayanamayan modeller eğitmek.
+### 10. Kısayola dayanamayan eğitim
+
+Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu *öğrenemeyen* modeller başka hastaneye daha iyi taşınmalı. Bunu test etmek için dört LightGBM sürümü, her biri üç tohumla eğitildi (`scripts/19`, rapor: [`10_kisayolsuz_egitim.md`](reports/10_kisayolsuz_egitim.md)):
+
+| Sürüm | Özellikler | Eğitim verisi |
+|---|---|---|
+| Tam kayıt, tüm özellikler (mevcut) | 194 | tam kayıtlar |
+| Tam kayıt, zaman bilgisi yok | 168 (yoğun bakım saati ve ölçüm sayıları yok) | tam kayıtlar |
+| **İlk 48 sa ile eğitim** | 194 | her hastanın sadece ilk 48 saati |
+| **İlk 48 sa ile eğitim, zaman bilgisi yok** | 168 | her hastanın sadece ilk 48 saati |
+
+İlk 48 saatle eğitilen modeller, kayıtta neredeyse sadece sepsis hastalarının kaldığı ileri saatleri hiç görmez; bu yüzden kısayolu öğrenemez. Erken durdurma da doğrulama setinin ilk 48 saatinde yapılır.
+
+![Kısayola dayanamayan eğitim](reports/figures/readme/tr/shortcut_free.png)
+
+| İlk 48 sa, 3 tohumun ortalaması ± std | İç test | A → A | A → B |
+|---|:---:|:---:|:---:|
+| Tam kayıt, tüm özellikler (mevcut) | 0,220 ± 0,012 | 0,172 ± 0,009 | 0,027 ± 0,024 |
+| Tam kayıt, zaman bilgisi yok | 0,202 ± 0,014 | 0,149 ± 0,012 | 0,036 ± 0,016 |
+| İlk 48 sa ile eğitim | 0,216 ± 0,016 | 0,149 ± 0,004 | 0,020 ± 0,010 |
+| İlk 48 sa ile eğitim, zaman bilgisi yok | 0,201 ± 0,005 | 0,149 ± 0,015 | 0,009 ± 0,010 |
+| SIRS (klinik kural) | 0,008 | 0,001 | 0,023 |
+
+Bu ne gösteriyor?
+
+- **Kısayolu kaldırmak taşınmayı düzeltmiyor.** B hastanesinde bütün sürümler klinik kural seviyesinde kalıyor ve aralarındaki farklar tohumdan tohuma oynamadan büyük değil. B'deki zorluğun sebebi muhtemelen kayıt uzunluğu kısayolu değil, hastanelerin kendi farkları (hasta profili, ölçüm alışkanlıkları; örneğin EtCO2 A'da hiç ölçülmemiş).
+- **Aynı hastanede neredeyse bedelsiz.** İlk 48 saatle eğitilen model iç testte mevcut modelle aynı sonucu veriyor (0,216 ve 0,220), ama zamana daha az yaslanıyor: SHAP'te zaman özelliklerinin payı %9,1'den %6,7'ye iniyor, "yoğun bakımdaki saat" en önemli beş özellikten çıkıyor ve yerine BUN, kreatinin ve şok indeksi giriyor. Bu da onu gerçek kullanım için daha savunulabilir bir aday yapıyor.
+- **Tek tohumlu sonuçlar yanıltabilir.** Tohum 42 ile yapılan bootstrap, "İlk 48 sa ile eğitim"in B'de anlamlı şekilde daha iyi olduğunu söylüyordu (+0,020 [+0,003, +0,036]); üç tohumun ortalamasında sıralama tersine dönüyor (0,020 ve 0,027).
+
+Bu olumsuz sonuç bir sonraki adımı **hastaneye uyarlamaya** yönlendiriyor: yeni hastaneden az miktarda veriyle eşiği yeniden ayarlamak ya da modeli ince ayarlamak.
 
 ---
 
@@ -354,7 +385,7 @@ pip install -e .
 Tüm script'ler sabit bir rastgele tohum kullanır ve aynı sonuçları yeniden üretir.
 
 <details>
-<summary><b>18 adımın tamamını göster</b></summary>
+<summary><b>20 adımın tamamını göster</b></summary>
 
 <br>
 
@@ -378,8 +409,10 @@ Tüm script'ler sabit bir rastgele tohum kullanır ve aynı sonuçları yeniden 
 | 16 | `python scripts/16_readme_figures.py` | README grafikleri (İngilizce ve Türkçe) → `reports/figures/readme/` | 2 dk |
 | 17 | `python scripts/17_truncation_robust.py` | Kısayolun etkisi: zaman ufukları, saat katmanlı AUROC, bootstrap | 3 dk |
 | 18 | `python scripts/18_report_truncation.py` | → `reports/09_kisayol_etkisi.md` | sn |
+| 19 | `python scripts/19_shortcut_free_training.py` | Kısayolsuz LightGBM sürümleri, 3 tohum, 2 düzen | 18 dk |
+| 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_kisayolsuz_egitim.md` | sn |
 
-16. adım, 13, 14 ve 17. adımların sonuçlarını kullanır.
+16. adım, 13, 14, 17 ve 19. adımların sonuçlarını kullanır.
 
 </details>
 
@@ -402,7 +435,7 @@ pytest tests
 ```
 SepsisAI/
 ├── app/panel.py              Streamlit yoğun bakım paneli
-├── scripts/                  sırayla çalışan adımlar (01–18)
+├── scripts/                  sırayla çalışan adımlar (01–20)
 ├── src/sepsisai/
 │   ├── config.py             yollar, değişken listeleri, tohum
 │   ├── features.py           194 nedensel özellik + okunur adlar (TR/EN)
@@ -413,7 +446,7 @@ SepsisAI/
 │   ├── metrics.py            utility skoru, alarm yükü metrikleri
 │   └── stats.py              bootstrap güven aralıkları
 ├── tests/                    29 test
-├── reports/                  9 rapor, grafikler, sonuç dosyaları
+├── reports/                  10 rapor, grafikler, sonuç dosyaları
 ├── splits/                   hasta bazlı bölmeler (her deneyde aynı hastalar)
 ├── PROJE_DURUMU.md           proje günlüğü, kararlar ve yol haritası
 └── data/, models/            veri ve eğitilmiş modeller (Git'e girmez, script'lerle üretilir)
@@ -444,6 +477,7 @@ SepsisAI/
 | 6 | [Açıklanabilirlik](reports/06_aciklanabilirlik.md) · [Alarm dengesi](reports/06_alarm_dengesi.md) | SHAP, kısayol bulgusu, alarm kuralları |
 | 8 | [**Sonuçlar**](reports/08_sonuclar.md) | Güven aralıkları, karşılaştırmalar, sınırlılıklar |
 | 9 | [**Kısayolun etkisi**](reports/09_kisayol_etkisi.md) | Zaman ufukları, saat katmanlı AUROC, dürüst skorlar |
+| 10 | [**Kısayola dayanamayan eğitim**](reports/10_kisayolsuz_egitim.md) | Dört LightGBM sürümü, 3 tohum, B hastanesine taşınma |
 | | [**Proje durumu ve yol haritası**](PROJE_DURUMU.md) | Yapılanlar, kararlar, sonraki adımlar |
 
 ---
@@ -451,7 +485,8 @@ SepsisAI/
 ## Sınırlılıklar
 
 - **Sadece iki hastane:** Dış doğrulama tek bir görülmemiş hastaneyle (B) yapıldı.
-- **Kayıtların kesilmesi:** Tam kayıt skorları iyimser. İlk 48 saatte LightGBM 0,451 yerine 0,234 alıyor, hiç görülmemiş hastanede ise SIRS'ten ayırt edilemiyor ([9. aşama](#9-kısayolun-etkisini-ölçmek)). Modeller hâlâ tam kayıtlarla eğitiliyor.
+- **Kayıtların kesilmesi:** Tam kayıt skorları iyimser. İlk 48 saatte LightGBM 0,451 yerine 0,234 alıyor, hiç görülmemiş hastanede ise SIRS'ten ayırt edilemiyor ([9. aşama](#9-kısayolun-etkisini-ölçmek)).
+- **Yeni bir hastaneye geçiş çözülmedi:** B hastanesinin ilk 48 saatinde hiçbir model SIRS'ten belirgin şekilde iyi değil ve kısayolu kaldırmak bunu değiştirmiyor ([10. aşama](#10-kısayola-dayanamayan-eğitim)).
 - **Etiket tanımı:** `SepsisLabel`, Sepsis-3 kriterlerinin geriye dönük uygulanmasıyla üretildi; hasta başındaki gerçek tanı zamanı farklı olabilir.
 - **Erken ilk alarmlar:** Sepsis hastalarının %57'sinde ilk alarm sepsisten 12 saatten daha önce geliyor.
 - **Sınırlı ayar:** Sistematik bir hiperparametre araması yapılmadı.
@@ -462,11 +497,11 @@ SepsisAI/
 ## Yol haritası
 
 - [x] **Kayıt kesilmesinden etkilenmeyen değerlendirme:** zaman ufukları ve saat katmanlı AUROC ([9. aşama](#9-kısayolun-etkisini-ölçmek))
-- [ ] **Kısayola dayanamayan eğitim:** Modelleri ufukla sınırlanmış kayıtlarla ya da zaman bilgisi olmadan eğitip B hastanesine daha iyi taşınıp taşınmadığını test etmek
+- [x] **Kısayola dayanamayan eğitim:** dört sürüm, üç tohum; taşınmayı düzeltmiyor ([10. aşama](#10-kısayola-dayanamayan-eğitim))
+- [ ] ⭐ **Hastaneye uyarlama:** B hastanesinin verisinin küçük bir kısmıyla eşiği yeniden ayarlamak ya da modeli ince ayarlamak; yeni hastaneden ne kadar veri gerektiğini ölçmek
 - [ ] **Daha iyi alarm zamanlaması:** Zamanlamayı hedefleyen bir kayıp fonksiyonu ya da "sepsise kaç saat var" tahmini (time-to-event / survival modeli) ile çok erken alarmları azaltmak
 - [ ] **Alt grup analizi:** Yaş, cinsiyet ve yoğun bakım ünitesine göre performans (adalet)
 - [ ] **Kalibrasyon:** Risk skorlarını güvenilir olasılıklara çevirmek; kalibrasyon eğrileri ve karar eğrisi analizi
-- [ ] **Hastaneye uyarlama:** Yeni hastaneden az miktarda veriyle eşiği yeniden ayarlamak ya da modeli ince ayarlamak
 - [ ] **Hiperparametre araması** (Optuna) ve tohum toplulukları
 - [ ] **MIMIC-IV / eICU üzerinde dış doğrulama**
 - [ ] **Panel:** Canlı veri akışı simülasyonu, gerekçelerin sade cümlelerle anlatılması, küçük bir örnek hasta setiyle herkese açık demo

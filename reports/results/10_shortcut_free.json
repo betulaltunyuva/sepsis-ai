@@ -1,0 +1,1947 @@
+{
+  "rows": [
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.253248434722115,
+      "auroc": 0.814408175836163
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.23202900786915592,
+      "auroc": 0.8127885396536106
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.23350255145769325,
+      "auroc": 0.814825262346256
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.26895476556041087,
+      "auroc": 0.8201989530057019
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.4508897740293551,
+      "auroc": 0.8518192186720086
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.2277981757749093,
+      "auroc": 0.808948814253935
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.20321401018361346,
+      "auroc": 0.805714735326381
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.21095346721343883,
+      "auroc": 0.8085711184619904
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.24844691153891552,
+      "auroc": 0.81413689411744
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.4363166551044111,
+      "auroc": 0.8481316839583963
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.21913697147715872,
+      "auroc": 0.8115531086190414
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.2064156765931183,
+      "auroc": 0.8096193828032905
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.2145202336528699,
+      "auroc": 0.8114217447847267
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.24092476674146673,
+      "auroc": 0.81625667455142
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.4323530099539328,
+      "auroc": 0.8492819040262475
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.25561567596815343,
+      "auroc": 0.815065738110623
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.21026384817157842,
+      "auroc": 0.8094566413009351
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.21222326243753212,
+      "auroc": 0.8105012585098418
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.2477394590764142,
+      "auroc": 0.8143471670242306
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.4191517721430185,
+      "auroc": 0.8407243601335015
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.20417793924402883,
+      "auroc": 0.7991574405950963
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.17738311988890593,
+      "auroc": 0.7944700425143909
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.18596368623003992,
+      "auroc": 0.797028547855259
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.2144714775008857,
+      "auroc": 0.8012948163765314
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.39323413177853467,
+      "auroc": 0.831070985327715
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.24653319935069962,
+      "auroc": 0.8085551092036534
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.20324332664712225,
+      "auroc": 0.8029148802345143
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.2063832592729334,
+      "auroc": 0.8034788687130935
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.2381681823550251,
+      "auroc": 0.807526582956152
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.4090107645898776,
+      "auroc": 0.8365423232062591
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.23666228646517753,
+      "auroc": 0.8133499626698094
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.2201712698657613,
+      "auroc": 0.8095630494487809
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.2290444230541015,
+      "auroc": 0.8099242903510091
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.24557694578953568,
+      "auroc": 0.8124629947553406
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.377958703260556,
+      "auroc": 0.8274886889277971
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.2311219757285307,
+      "auroc": 0.811997504751958
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.2120737540503007,
+      "auroc": 0.8092916404630394
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.2202099183797255,
+      "auroc": 0.8098720172475751
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.24312979803944698,
+      "auroc": 0.8124781968922116
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.37472620838562326,
+      "auroc": 0.8265289154234253
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.22046262657494015,
+      "auroc": 0.8148918907722968
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.19839685233760215,
+      "auroc": 0.8102648303352229
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.19835309009876176,
+      "auroc": 0.8093389367171295
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.23118459903153402,
+      "auroc": 0.8135263040007452
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.37377134795114225,
+      "auroc": 0.8307872086107526
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.22558746231738439,
+      "auroc": 0.8128508494935924
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.2096713470143495,
+      "auroc": 0.8095025466619988
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.20520049051279673,
+      "auroc": 0.8095442744124272
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.21312153064839945,
+      "auroc": 0.8083934795131016
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.33233897935163015,
+      "auroc": 0.8114037055222755
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.2323316843163022,
+      "auroc": 0.8112090584962549
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.2015244561024533,
+      "auroc": 0.809350917762017
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.20233257295059268,
+      "auroc": 0.807535796770629
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.2281764497460729,
+      "auroc": 0.8074716657583352
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.31523723410059934,
+      "auroc": 0.8032317206641629
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.22940983226404893,
+      "auroc": 0.8099114299248173
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.2085125752198734,
+      "auroc": 0.8079635306630438
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.19521486306517744,
+      "auroc": 0.8041900157763924
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.21070036612731768,
+      "auroc": 0.8041548735347334
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.32145590883226405,
+      "auroc": 0.8014511110607738
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.1687030878859857,
+      "auroc": 0.7681049060696601
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.0010673057657628485,
+      "auroc": 0.6537816921674491
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.13701438757644188,
+      "auroc": 0.7696447053647099
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.028358145158335766,
+      "auroc": 0.6771289347109338
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.16512964591331208,
+      "auroc": 0.7732155272438698
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.01235938933331969,
+      "auroc": 0.6830807586980561
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.21009179575444636,
+      "auroc": 0.7801818685009595
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.047035688940777746,
+      "auroc": 0.6940317923281266
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.42167961337010706,
+      "auroc": 0.8216055656721954
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.26224392188122786,
+      "auroc": 0.7617102423943342
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.15591765637371333,
+      "auroc": 0.7637171845504223
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.013283140421990266,
+      "auroc": 0.6569121605272231
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.1460681570199701,
+      "auroc": 0.7646353774602146
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.017047494595948016,
+      "auroc": 0.6812906901990405
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.16882064040148415,
+      "auroc": 0.7669758367577661
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.013270572077219853,
+      "auroc": 0.6877138817154231
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.2090189328743545,
+      "auroc": 0.7742151476690823
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.040922097841265645,
+      "auroc": 0.6969024877245598
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.4222615824498368,
+      "auroc": 0.8183644686122623
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.2575298157402585,
+      "auroc": 0.7633258846704208
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.16006017418844024,
+      "auroc": 0.7710596009284328
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.0421073316585238,
+      "auroc": 0.67580984151199
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.16853764368545257,
+      "auroc": 0.7699781325186499
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.046407068622302705,
+      "auroc": 0.701475812924381
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.18226778475990305,
+      "auroc": 0.7707842064843126
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.054144139065550975,
+      "auroc": 0.7079052432770798
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.22688276917192576,
+      "auroc": 0.7789787364055089
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.07883844974017344,
+      "auroc": 0.7180589496925737
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.4306191644948255,
+      "auroc": 0.8202312102350953
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.282737529509152,
+      "auroc": 0.7777172761202917
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.1698717339667458,
+      "auroc": 0.7676022072296586
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.03549697147172603,
+      "auroc": 0.6666525619866022
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.13763607297825364,
+      "auroc": 0.7631821961077956
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.046857711612911294,
+      "auroc": 0.6899141945129192
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.15702061037596246,
+      "auroc": 0.7651439511151744
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.04917875683515185,
+      "auroc": 0.6987643119423093
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.19167909734174787,
+      "auroc": 0.7694953375368049
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.07180047157933303,
+      "auroc": 0.7041425048021325
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.364187394043673,
+      "auroc": 0.7994703756501454
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.24042585154980572,
+      "auroc": 0.7557887371499604
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.17849881235154394,
+      "auroc": 0.7687294316578379
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.028500531726337992,
+      "auroc": 0.6503326469496323
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.14151843487528235,
+      "auroc": 0.764606522399284
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.03661932269213413,
+      "auroc": 0.6748779022542754
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.15503034722371153,
+      "auroc": 0.7662113454060276
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.041435753416935284,
+      "auroc": 0.6845326794555866
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.18532415375788866,
+      "auroc": 0.7719901294105583
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.059101252203374297,
+      "auroc": 0.6909100308816162
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.3799663470053895,
+      "auroc": 0.8023899512261702
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.23081000705153779,
+      "auroc": 0.7464951620057634
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.17312430720506736,
+      "auroc": 0.7587173325862198
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.006367615554151004,
+      "auroc": 0.6427294481961217
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.12889441498134946,
+      "auroc": 0.7549848019222174
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.012932476826691785,
+      "auroc": 0.6640211685266136
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.13488322216741377,
+      "auroc": 0.7552716960961469
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.018373810414542283,
+      "auroc": 0.6736686402186052
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.172794033275961,
+      "auroc": 0.7611014127598308
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.04159375500766895,
+      "auroc": 0.680480741188283
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.35908883884517095,
+      "auroc": 0.7966385240017966
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.20908023423368213,
+      "auroc": 0.7363932110253497
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.13028028503562944,
+      "auroc": 0.7635444276744363
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.02992617480696017,
+      "auroc": 0.6792213266463126
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.1285899160090334,
+      "auroc": 0.7688218075421525
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.030452596998155706,
+      "auroc": 0.6993105394973649
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.1496043065176829,
+      "auroc": 0.7691900406430379
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.031910357657163664,
+      "auroc": 0.7006694794919208
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.1979977051061388,
+      "auroc": 0.7765939796048625
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.04670604125174563,
+      "auroc": 0.7060383191985216
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.3513397940335518,
+      "auroc": 0.7931596301795858
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.15351963699911114,
+      "auroc": 0.7328562135030798
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.12391448931116396,
+      "auroc": 0.7569565024872851
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.026211796618528675,
+      "auroc": 0.6719310196557269
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.10597071734882899,
+      "auroc": 0.7653195931559336
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.027652870559212492,
+      "auroc": 0.6921104877466301
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.15298217770819483,
+      "auroc": 0.7676899092940868
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.012581291542604777,
+      "auroc": 0.6932241338541419
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.19665136737425898,
+      "auroc": 0.7722880860253757
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.037252935924730335,
+      "auroc": 0.6990685127498311
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.3509906125857139,
+      "auroc": 0.7917385923123067
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.15593708802158415,
+      "auroc": 0.7303547465844973
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.13598733174980202,
+      "auroc": 0.756223431155859
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.011526902270240075,
+      "auroc": 0.660225799616242
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.1342738968255982,
+      "auroc": 0.7631502064087492
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.01743829610541866,
+      "auroc": 0.6851940700721224
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.14420614665322656,
+      "auroc": 0.7641160029332232
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.015822191245881193,
+      "auroc": 0.6849158288418484
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.20389366991776628,
+      "auroc": 0.7704297371191083
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.02757777625163114,
+      "auroc": 0.6879156541764004
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.3364768097973229,
+      "auroc": 0.7851478306764791
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.10719870006438417,
+      "auroc": 0.7047446955968437
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.13875851148060175,
+      "auroc": 0.7510052696453019
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 24 sa",
+      "utility": 0.01650586440207747,
+      "auroc": 0.6582955326724094
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.131492806211779,
+      "auroc": 0.7559773553742509
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 36 sa",
+      "utility": 0.01696689178461963,
+      "auroc": 0.6821800880235572
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.15455851759710026,
+      "auroc": 0.7602221676452614
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 48 sa",
+      "utility": 0.012491095725435768,
+      "auroc": 0.6860019513505139
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.17095620577548287,
+      "auroc": 0.758978516675421
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "ilk 60 sa",
+      "utility": 0.022269074926172472,
+      "auroc": 0.6840417164888688
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.2716100301105741,
+      "auroc": 0.7446308498240436
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 42,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.07427629763620232,
+      "auroc": 0.6811627402939335
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.11877751385589869,
+      "auroc": 0.7494746320971313
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 24 sa",
+      "utility": 0.01354977420896069,
+      "auroc": 0.6546200362914949
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": 0.10967037986246801,
+      "auroc": 0.7564197409100719
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 36 sa",
+      "utility": -0.0003865271179611664,
+      "auroc": 0.6789148664358288
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": 0.13201364016556924,
+      "auroc": 0.7584765095155982
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 48 sa",
+      "utility": -0.0024235001101822764,
+      "auroc": 0.6817683167713586
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.1523866896156053,
+      "auroc": 0.7574015949265369
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "ilk 60 sa",
+      "utility": 0.010623812467092271,
+      "auroc": 0.6787780130457441
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.264933832645935,
+      "auroc": 0.7425102412042126
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 7,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.052349081767176835,
+      "auroc": 0.6734238800922345
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.15902771179730799,
+      "auroc": 0.7593161266598989
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 24 sa",
+      "utility": 0.012796109920934415,
+      "auroc": 0.6616951700455032
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.14546423405821005,
+      "auroc": 0.7667188833181566
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 36 sa",
+      "utility": 0.019148052709353852,
+      "auroc": 0.684590133855456
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.1605893580972398,
+      "auroc": 0.7632363782889221
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 48 sa",
+      "utility": 0.017466727480513294,
+      "auroc": 0.6876690971271183
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.17307133295085106,
+      "auroc": 0.7615286386779363
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "ilk 60 sa",
+      "utility": 0.026371815122587516,
+      "auroc": 0.6850308464871817
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.26983375926722497,
+      "auroc": 0.7460340973141607
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "seed": 123,
+      "horizon": "tam kay\u0131t",
+      "utility": 0.08543520250176315,
+      "auroc": 0.6810801795463644
+    }
+  ],
+  "intervals_h48": [
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "utility": 0.23350255145769325,
+      "alt_%95": 0.17437569965098848,
+      "\u00fcst_%95": 0.2878669422614393
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_time",
+      "utility": 0.21222326243753212,
+      "alt_%95": 0.14123869038807452,
+      "\u00fcst_%95": 0.2693690948825677
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_h48",
+      "utility": 0.2290444230541015,
+      "alt_%95": 0.17544036897407847,
+      "\u00fcst_%95": 0.27861693833069534
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_h48_no_time",
+      "utility": 0.20520049051279673,
+      "alt_%95": 0.15344993346973287,
+      "\u00fcst_%95": 0.2518060975690589
+    },
+    {
+      "test": "internal",
+      "variant": "sirs",
+      "utility": 0.00816202745289369,
+      "alt_%95": -0.004664419433973345,
+      "\u00fcst_%95": 0.022739866175034536
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "utility": 0.16512964591331208,
+      "alt_%95": 0.07691623468121085,
+      "\u00fcst_%95": 0.24069120963059842
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_time",
+      "utility": 0.15702061037596246,
+      "alt_%95": 0.07234848122496633,
+      "\u00fcst_%95": 0.2331176616954675
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_h48",
+      "utility": 0.1496043065176829,
+      "alt_%95": 0.07980007511609083,
+      "\u00fcst_%95": 0.2184640269984813
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_h48_no_time",
+      "utility": 0.15455851759710026,
+      "alt_%95": 0.08615409088511318,
+      "\u00fcst_%95": 0.22238323980015273
+    },
+    {
+      "test": "same_hospital",
+      "variant": "sirs",
+      "utility": 0.0006219572350785539,
+      "alt_%95": -0.014635789246894276,
+      "\u00fcst_%95": 0.01910656619488952
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "utility": 0.01235938933331969,
+      "alt_%95": -0.016815585828575886,
+      "\u00fcst_%95": 0.04175597488217425
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_time",
+      "utility": 0.04917875683515185,
+      "alt_%95": 0.02045526500352468,
+      "\u00fcst_%95": 0.07578837608307964
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_h48",
+      "utility": 0.031910357657163664,
+      "alt_%95": 0.009599585237914546,
+      "\u00fcst_%95": 0.05402530097626785
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_h48_no_time",
+      "utility": 0.012491095725435768,
+      "alt_%95": -0.010783288778495922,
+      "\u00fcst_%95": 0.03425278991566411
+    },
+    {
+      "test": "external",
+      "variant": "sirs",
+      "utility": 0.0234150391275606,
+      "alt_%95": 0.013768806440673034,
+      "\u00fcst_%95": 0.03486797062019234
+    }
+  ],
+  "comparisons_h48": [
+    {
+      "test": "internal",
+      "a": "lgbm_h48",
+      "b": "lgbm",
+      "fark": -0.004266454446180564,
+      "alt_%95": -0.03234757622596836,
+      "\u00fcst_%95": 0.021655195680643582,
+      "P(fark<=0)": 0.603
+    },
+    {
+      "test": "internal",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm",
+      "fark": -0.02841145420395857,
+      "alt_%95": -0.05760707374592408,
+      "\u00fcst_%95": -0.00017120854558975597,
+      "P(fark<=0)": 0.975
+    },
+    {
+      "test": "internal",
+      "a": "lgbm_no_time",
+      "b": "lgbm",
+      "fark": -0.022511759854430217,
+      "alt_%95": -0.05373663396240039,
+      "\u00fcst_%95": 0.006057960795123242,
+      "P(fark<=0)": 0.935
+    },
+    {
+      "test": "internal",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm_no_time",
+      "fark": -0.005899694349528355,
+      "alt_%95": -0.042340255996745436,
+      "\u00fcst_%95": 0.03358993911138615,
+      "P(fark<=0)": 0.628
+    },
+    {
+      "test": "internal",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm_h48",
+      "fark": -0.024144999757778007,
+      "alt_%95": -0.046547830474570444,
+      "\u00fcst_%95": -0.002012209269202782,
+      "P(fark<=0)": 0.986
+    },
+    {
+      "test": "internal",
+      "a": "lgbm_h48_no_time",
+      "b": "sirs",
+      "fark": 0.1959256803637379,
+      "alt_%95": 0.1452761008302395,
+      "\u00fcst_%95": 0.2419360580407163,
+      "P(fark<=0)": 0.0
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm_h48",
+      "b": "lgbm",
+      "fark": -0.014503982517175487,
+      "alt_%95": -0.05309788545356041,
+      "\u00fcst_%95": 0.02967603867788926,
+      "P(fark<=0)": 0.764
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm",
+      "fark": -0.010422581168911276,
+      "alt_%95": -0.046907853944027626,
+      "\u00fcst_%95": 0.027062479708508745,
+      "P(fark<=0)": 0.697
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm_no_time",
+      "b": "lgbm",
+      "fark": -0.008213827962005862,
+      "alt_%95": -0.04824724863450592,
+      "\u00fcst_%95": 0.034768368492641616,
+      "P(fark<=0)": 0.661
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm_no_time",
+      "fark": -0.0022087532069054155,
+      "alt_%95": -0.044230580254922464,
+      "\u00fcst_%95": 0.04426237589838591,
+      "P(fark<=0)": 0.562
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm_h48",
+      "fark": 0.004081401348264209,
+      "alt_%95": -0.03372905976033293,
+      "\u00fcst_%95": 0.04375280392170696,
+      "P(fark<=0)": 0.419
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm_h48_no_time",
+      "b": "sirs",
+      "fark": 0.15278065785231296,
+      "alt_%95": 0.08496910726774594,
+      "\u00fcst_%95": 0.22355714929233836,
+      "P(fark<=0)": 0.0
+    },
+    {
+      "test": "external",
+      "a": "lgbm_h48",
+      "b": "lgbm",
+      "fark": 0.019851645356863627,
+      "alt_%95": 0.00260137186164941,
+      "\u00fcst_%95": 0.035996258153639146,
+      "P(fark<=0)": 0.012
+    },
+    {
+      "test": "external",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm",
+      "fark": 0.00028498775044846157,
+      "alt_%95": -0.01508340418925348,
+      "\u00fcst_%95": 0.014815529223343053,
+      "P(fark<=0)": 0.471
+    },
+    {
+      "test": "external",
+      "a": "lgbm_no_time",
+      "b": "lgbm",
+      "fark": 0.03699713872030316,
+      "alt_%95": 0.022022204720100837,
+      "\u00fcst_%95": 0.052515987715340426,
+      "P(fark<=0)": 0.0
+    },
+    {
+      "test": "external",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm_no_time",
+      "fark": -0.0367121509698547,
+      "alt_%95": -0.05291286605617176,
+      "\u00fcst_%95": -0.020424064357686154,
+      "P(fark<=0)": 1.0
+    },
+    {
+      "test": "external",
+      "a": "lgbm_h48_no_time",
+      "b": "lgbm_h48",
+      "fark": -0.019566657606415162,
+      "alt_%95": -0.034064368687025004,
+      "\u00fcst_%95": -0.005292712536548585,
+      "P(fark<=0)": 0.997
+    },
+    {
+      "test": "external",
+      "a": "lgbm_h48_no_time",
+      "b": "sirs",
+      "fark": -0.01130526806321742,
+      "alt_%95": -0.03595131731687982,
+      "\u00fcst_%95": 0.012406839153419587,
+      "P(fark<=0)": 0.828
+    }
+  ],
+  "shap": [
+    {
+      "variant": "lgbm",
+      "time_share_%": 9.06584896628968,
+      "top5": [
+        "FiO2_hs",
+        "HospAdmTime",
+        "ICULOS",
+        "Lactate_hs",
+        "Creatinine"
+      ]
+    },
+    {
+      "variant": "lgbm_no_time",
+      "time_share_%": 0.0,
+      "top5": [
+        "FiO2_hs",
+        "HospAdmTime",
+        "sirs",
+        "Lactate_hs",
+        "WBC_delta"
+      ]
+    },
+    {
+      "variant": "lgbm_h48",
+      "time_share_%": 6.740641004822772,
+      "top5": [
+        "FiO2_hs",
+        "HospAdmTime",
+        "BUN",
+        "Creatinine",
+        "shock_index"
+      ]
+    },
+    {
+      "variant": "lgbm_h48_no_time",
+      "time_share_%": 0.0,
+      "top5": [
+        "FiO2_hs",
+        "HospAdmTime",
+        "BUN",
+        "Creatinine",
+        "Lactate_hs"
+      ]
+    }
+  ],
+  "seeds": [
+    42,
+    7,
+    123
+  ],
+  "train_horizon": 48
+}
