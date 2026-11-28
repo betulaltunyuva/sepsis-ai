@@ -1,7 +1,7 @@
 # SepsisAI: Proje Durumu ve Yol Haritası
 
-> **Son güncelleme:** 6 Kasım 2026
-> **Durum:** 8 haftalık planın tamamı bitti. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI. Herkese açık yapmadan önce projeyi biraz daha geliştirmek planlanıyor.
+> **Son güncelleme:** 28 Kasım 2026
+> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI. Sıradaki adım: kısayola dayanamayan bir eğitim.
 
 Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden alındığını, yolda çıkan sorunları ve projeyi geliştirmek için sonraki adımları bir arada tutar. Projeye bir süre ara verip döndüğünde ilk okunacak dosya budur.
 
@@ -28,9 +28,9 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 16 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/16` arası; 16. adım README grafiklerini üretir)
+- 18 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/18` arası; 16. adım README grafiklerini üretir)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
-- 8 rapor (`reports/`)
+- 9 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
 - 29 otomatik test (`tests/`)
 
@@ -51,6 +51,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 3. Transformer B'de LightGBM'den ayırt edilemiyor, ama hastane değişince daha az kaybediyor ve tohumlar arasında daha kararlı.
 4. Veri setinde bir kısayol var: sepsis hastalarının kaydı sepsis anından ~3 saat sonra kesiliyor ve model "yoğun bakımdaki saat" özelliğini bu yüzden fazla kullanıyor.
 5. "3 saatlik ortalama" alarm kuralı, skoru korurken yeni alarm sayısını ~%30 azaltıyor.
+6. Kısayolun işlemediği ilk 48 saatte skorlar yarıya iniyor (0,451 → 0,234); hiç görülmemiş hastanede modeller klinik kural seviyesine düşüyor. Ama saat sabitken ayırt etme gücü gerçek (AUROC 0,79–0,84).
 
 ---
 
@@ -174,6 +175,29 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 - Tohumlar arası değişkenlik (B): LightGBM std 0,013 (0,258–0,283), Transformer std 0,005.
 - Zaman bilgisinin katkısı (iç test): +0,033 [+0,009, +0,057], anlamlı. Ama bir kısmı kayıt kesilmesinden geliyor.
 
+### Sonrası: GitHub ve README'ler (6 Kasım 2026)
+
+- Proje gizli bir GitHub deposuna yüklendi.
+- `README.md` İngilizce ve ayrıntılı, `README.tr.md` aynı derinlikte Türkçe. Grafikleri `scripts/16_readme_figures.py` iki dilde üretiyor.
+
+### Aşama 9: Kısayolun etkisini ölçmek (28 Kasım 2026)
+
+**Amaç:** 6. haftada bulunan kayıt uzunluğu kısayolunun skorları ne kadar şişirdiğini ölçmek.
+
+**Yapılanlar:**
+- `scripts/17_truncation_robust.py`: Modeller yeniden eğitilmeden iki yeni değerlendirme:
+  - **Zaman ufku:** Her hastanın sadece ilk *H* saati değerlendirildi (24, 36, 48, 60 sa ve tam kayıt); eşik her ufukta doğrulama setinde yeniden seçildi.
+  - **Saat katmanlı AUROC:** Aynı yoğun bakım saati dilimindeki saatler arasında ayırt etme gücü.
+  - 48 saatlik ufukta eşleştirilmiş bootstrap.
+- `scripts/18_report_truncation.py` → [reports/09_kisayol_etkisi.md](reports/09_kisayol_etkisi.md)
+
+**Bulgular:**
+- **Tam kayıt skorları iyimser:** İlk 48 saatte LightGBM 0,451 → 0,234 (iç test). Bunun bir kısmı sınavın kendisinden geliyor: zamanı bilmeyen SIRS bile tam kayıtta 0,008 → 0,083 çıkıyor, çünkü 60. saatten sonra kayıtta neredeyse sadece sepsis hastaları kalıyor.
+- **Sinyal gerçek:** Saat sabitken ilk 48 saatte LightGBM AUROC 0,79–0,84, "sadece saat" 0,48–0,56.
+- **Hiç görülmemiş hastanede dürüst skor klinik kural seviyesinde:** B'nin ilk 48 saatinde LightGBM 0,012, SIRS 0,023; fark ayırt edilemiyor. B'deki 0,262'nin neredeyse tamamı 60. saatten sonra geliyor.
+- **Zaman bilgisi taşınmayı bozuyor:** B'nin ilk 48 saatinde zaman bilgisiz LightGBM, tam modelden anlamlı şekilde iyi (+0,037 [+0,022, +0,053]).
+- Bu sonuç bir sonraki adımı gerekçelendiriyor: kısayola dayanamayan bir eğitim.
+
 ---
 
 ## 3. Önemli kararlar ve nedenleri
@@ -228,7 +252,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ```
 app/panel.py                 Streamlit paneli (3 sekme)
-scripts/01-16                sırayla çalışan adımlar
+scripts/01-18                sırayla çalışan adımlar
 src/sepsisai/
   config.py                  yollar, değişken listeleri, tohum
   features.py                194 saatlik özellik + Türkçe özellik adları
@@ -239,7 +263,7 @@ src/sepsisai/
   metrics.py                 utility skoru, alarm yükü metrikleri
   stats.py                   bootstrap güven aralıkları
 tests/                       29 test
-reports/                     8 rapor, grafikler, sonuç dosyaları
+reports/                     9 rapor, grafikler, sonuç dosyaları
 splits/patient_splits.csv    hasta bazlı bölmeler
 data/, models/               veri ve modeller (Git'e girmez)
 ```
@@ -251,7 +275,7 @@ data/, models/               veri ve modeller (Git'e girmez)
 ## 6. Bilinen sınırlılıklar
 
 - **İki hastane:** Dış doğrulama tek bir hastaneye (B) yapıldı.
-- **Kayıt kesilmesi:** Sepsis hastalarının kayıtlarının kesilmesi, bazı özellikleri gerçekte olduğundan daha bilgilendirici gösteriyor; skorlar iyimser olabilir.
+- **Kayıt kesilmesi:** Tam kayıt skorları iyimser; ilk 48 saatte LightGBM 0,451 yerine 0,234 alıyor, B hastanesinde SIRS'ten ayırt edilemiyor (bkz. Aşama 9). Modeller hâlâ tam kayıtlarla eğitiliyor.
 - **Etiket tanımı:** SepsisLabel, Sepsis-3 kriterlerinin geriye dönük uygulanmasıyla üretildi; gerçek klinik tanı zamanı farklı olabilir.
 - **Sınırlı ayar:** Hiperparametre araması yapılmadı; modeller makul varsayılanlarla eğitildi.
 - **Çok erken alarmlar:** Sepsis hastalarının %57'sinde ilk alarm 12 saatten daha erken geliyor; çözülmedi.
@@ -275,7 +299,8 @@ data/, models/               veri ve modeller (Git'e girmez)
 - [ ] **Kütüphane sürümlerini sabitlemek:** `requirements.txt`'e kesin sürümler yazmak, ileride kurulum bozulmasın diye.
 
 ### B. Modeli geliştirmek
-- [ ] ⭐ **Kayıt kesilmesinden etkilenmeyen değerlendirme:** Örneğin her hastayı sabit bir gözlem penceresinde değerlendirmek ya da sepsis olmayan hastaların kayıtlarını da benzer şekilde kesmek. Skorların gerçekte ne kadar iyimser olduğunu ortaya koyar. Projenin en özgün katkısı olabilir.
+- [x] ⭐ **Kayıt kesilmesinden etkilenmeyen değerlendirme:** Aşama 9'da zaman ufukları ve saat katmanlı AUROC ile yapıldı.
+- [ ] ⭐ **Kısayola dayanamayan eğitim:** Modelleri ufukla sınırlanmış kayıtlarla (ör. ilk 48 saat) ya da zaman bilgisi olmadan eğitmek; ilk 48 saatte ve B hastanesinde daha iyi olup olmadığını bootstrap ile test etmek.
 - [ ] ⭐ **Çok erken alarmları azaltmak:** Alarm zamanlamasını doğrudan hedefleyen bir kayıp fonksiyonu ya da "sepsise kaç saat var" tahmini (time-to-event / survival modeli).
 - [ ] **Hiperparametre araması:** Optuna ile LightGBM ve Transformer için.
 - [ ] **Kalibrasyon:** Risk skorlarını gerçek olasılıklara çevirmek (isotonic / Platt). Klinisyen için "%3 risk" daha anlamlı olur.
