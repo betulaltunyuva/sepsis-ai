@@ -1,15 +1,17 @@
 """README grafikleri: İngilizce (README.md) ve Türkçe (README.tr.md) sürümler.
 
-Her iki dil için aynı altı grafik üretilir:
-  results.png         modellerin üç düzendeki utility'si ve %95 güven aralığı
-  hospital_shift.png  aynı A modeli: A'nın test hastaları ve B hastanesi
-  shortcut.png        kayıtta kalan hastalar arasında sepsis oranı (veri setindeki kısayol)
-  missingness.png     değişken bazında eksik veri
-  shap.png            LightGBM'in en önemli 15 özelliği (SHAP)
-  alarms.png          yanlış alarm ile zamanında yakalama dengesi
+Her iki dil için aynı sekiz grafik üretilir:
+  results.png                 modellerin üç düzendeki utility'si ve %95 güven aralığı
+  hospital_shift.png          aynı A modeli: A'nın test hastaları ve B hastanesi
+  shortcut.png                kayıtta kalan hastalar arasında sepsis oranı (veri setindeki kısayol)
+  missingness.png             değişken bazında eksik veri
+  shap.png                    LightGBM'in en önemli 15 özelliği (SHAP)
+  alarms.png                  yanlış alarm ile zamanında yakalama dengesi
+  truncation_horizon.png      ufka göre utility (kısayolun etkisi)
+  truncation_stratified.png   saat katmanlı AUROC (kısayolun etkisi)
 
 Çıktı: reports/figures/readme/*.png (İngilizce), reports/figures/readme/tr/*.png (Türkçe)
-Çalıştırma:  python scripts/16_readme_figures.py   (önce 13 ve 14. adımlar)
+Çalıştırma:  python scripts/16_readme_figures.py   (önce 13, 14 ve 17. adımlar)
 """
 
 import json
@@ -62,6 +64,13 @@ TEXT = {
         "alarm_y": "Septic patients alarmed in the ideal window",
         "alarm_point": "chosen threshold\n{c} caught, {f} false-alarmed",
         "alarm_models": {"lgbm": "LightGBM", "lgbm_no_time": "LightGBM (no time features)"},
+        "trunc_setups": {"internal": "Internal test", "external": "A → B (unseen hospital)"},
+        "trunc_horizons": ["first 24 h", "first 36 h", "first 48 h", "first 60 h", "full record"],
+        "trunc_title": "Utility when only each patient's first H hours are evaluated "
+                       "(threshold re-tuned per horizon)",
+        "trunc_x": "Evaluated horizon",
+        "strat_title": "Discrimination with time held constant: AUROC within each ICU-hour band",
+        "strat_x": "Hours in ICU", "strat_y": "AUROC within band", "hour_only": "Hour only (reference)",
         "pct": lambda v, d=0: f"{v:.{d}f}%",
         "num": lambda v, d=2: f"{v:.{d}f}",
         "int": lambda v: f"{v:,}",
@@ -91,6 +100,12 @@ TEXT = {
         "alarm_y": "İdeal pencerede alarm alan sepsis hastası",
         "alarm_point": "seçilen eşik\n{c} zamanında yakalandı,\n{f} yanlış alarm",
         "alarm_models": {"lgbm": "LightGBM", "lgbm_no_time": "LightGBM (zaman bilgisi yok)"},
+        "trunc_setups": {"internal": "İç test", "external": "A → B (hiç görülmemiş hastane)"},
+        "trunc_horizons": ["ilk 24 sa", "ilk 36 sa", "ilk 48 sa", "ilk 60 sa", "tam kayıt"],
+        "trunc_title": "Her hastanın sadece ilk H saati değerlendirilince utility (eşik her ufukta yeniden seçildi)",
+        "trunc_x": "Değerlendirilen zaman ufku",
+        "strat_title": "Saat sabitken ayırt etme gücü: her yoğun bakım saati diliminde AUROC",
+        "strat_x": "Yoğun bakımdaki saat", "strat_y": "Dilim içinde AUROC", "hour_only": "Sadece saat (referans)",
         "pct": lambda v, d=0: f"%{v:.{d}f}".replace(".", ","),
         "num": lambda v, d=2: f"{v:.{d}f}".replace(".", ","),
         "int": lambda v: f"{v:,}".replace(",", "."),
@@ -316,6 +331,55 @@ def alarms_figure(lang, curves) -> None:
     save(fig, lang, "alarms.png")
 
 
+TRUNC_MODELS = {"lgbm": BLUE, "lgbm_no_time": ORANGE, "transformer": "#1baf7a", "gru": "#eda100",
+                "sirs": "#e87ba4"}
+TRUNC_HORIZON_KEYS = ["ilk 24 sa", "ilk 36 sa", "ilk 48 sa", "ilk 60 sa", "tam kayıt"]
+
+
+def truncation_figures(lang) -> None:
+    """09_truncation.json'dan: ufka göre utility ve saat katmanlı AUROC (scripts/17)."""
+    t = TEXT[lang]
+    r = json.loads((RESULTS_DIR / "09_truncation.json").read_text(encoding="utf-8"))
+    hz, st = pd.DataFrame(r["horizons"]), pd.DataFrame(r["stratified_auroc"])
+    names = {**t["models"], "hour_only": t["hour_only"]}
+
+    for kind in ["horizon", "stratified"]:
+        fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), sharey=True, facecolor=SURFACE)
+        for ax, setup in zip(axes, t["trunc_setups"]):
+            style(ax, grid_axis="both")
+            ax.spines["left"].set_visible(True)
+            ax.spines["left"].set_color(AXIS)
+            if kind == "horizon":
+                d = hz[hz["setup"] == setup]
+                xs, ticks = range(len(TRUNC_HORIZON_KEYS)), t["trunc_horizons"]
+                for m, color in TRUNC_MODELS.items():
+                    y = [d[(d["model"] == m) & (d["horizon"] == h)]["utility"].iloc[0] for h in TRUNC_HORIZON_KEYS]
+                    ax.plot(xs, y, "-o", color=color, lw=2, ms=6, mec=SURFACE, mew=1.5, label=names[m])
+                ax.axhline(0, color=AXIS, lw=1)
+                ax.axvspan(-0.3, 2.3, color=GRID, alpha=0.35, lw=0)
+                ax.set_xlabel(t["trunc_x"], fontsize=9.5, color=INK_2)
+            else:
+                d = st[st["setup"] == setup]
+                xs, ticks = range(len(d)), list(d["saat_aralığı"])
+                for m, color in TRUNC_MODELS.items():
+                    ax.plot(xs, d[m], "-o", color=color, lw=2, ms=6, mec=SURFACE, mew=1.5, label=names[m])
+                ax.plot(xs, d["hour_only"], "--", color=MUTED, lw=1.5, label=names["hour_only"])
+                ax.axhline(0.5, color=AXIS, lw=1)
+                ax.set_ylim(0.4, 0.9)
+                ax.set_xlabel(t["strat_x"], fontsize=9.5, color=INK_2)
+            ax.set_xticks(list(xs), ticks)
+            ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: t["num"](v, 1)))
+            ax.set_title(t["trunc_setups"][setup], fontsize=10.5, color=INK, loc="left")
+        axes[0].set_ylabel("Normalized utility" if kind == "horizon" and lang == "en" else
+                           "Normalize utility" if kind == "horizon" else t["strat_y"], fontsize=9.5, color=INK_2)
+        handles, labels = axes[0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc="lower center", ncol=6, frameon=False, fontsize=8.5)
+        fig.suptitle(t["trunc_title"] if kind == "horizon" else t["strat_title"], fontsize=11, color=INK,
+                     x=0.01, ha="left")
+        fig.tight_layout(rect=(0, 0.07, 1, 1))
+        save(fig, lang, f"truncation_{kind}.png")
+
+
 if __name__ == "__main__":
     iv, base, drops = load_results()
     curve = stay_curve()
@@ -329,4 +393,5 @@ if __name__ == "__main__":
         missingness_figure(lang, miss)
         shap_figure(lang, shap)
         alarms_figure(lang, alarms)
-    print(f"Kaydedildi: {OUT_DIRS['en']} ve {OUT_DIRS['tr']} (her birinde 6 grafik)")
+        truncation_figures(lang)
+    print(f"Kaydedildi: {OUT_DIRS['en']} ve {OUT_DIRS['tr']} (her birinde 8 grafik)")

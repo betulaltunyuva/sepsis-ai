@@ -346,11 +346,14 @@ iki hastaneden (A ve B) ~40.000 yoğun bakım hastası, saatlik 40 değişken. H
    özelliğini veri setine özgü bir kısayol** olarak kullanıyor. Zaman bilgisi olmayan model daha az skorla
    ama klinik olarak daha anlamlı gerekçelerle alarm veriyor.
 3. "3 saatlik ortalama" alarm kuralı, skoru neredeyse değiştirmeden yeni alarm sayısını ~%30 azaltıyor.
+4. Kısayolun işlemediği **ilk 48 saatte** skorlar yarıya iniyor (0,451 → 0,234) ve hiç görülmemiş hastanede modeller
+   klinik kural seviyesine düşüyor. Yine de saat sabit tutulduğunda ayırt etme gücü gerçek (AUROC 0,79–0,84).
+   Bu yüzden paneldeki skorlar, bu veri setinin standart (tam kayıt) değerlendirmesine göre iyimser.
 
 ### Sınırlılıklar
 - Sadece iki hastane; gerçek bir hastanede test edilmedi.
 - Her model tek bir kez eğitildi; küçük farklar gürültü olabilir.
-- Veri setinin yapısı (kayıtların kesilmesi) sonuçları iyimser gösterebilir.
+- Veri setinin yapısı (kayıtların kesilmesi) tam kayıt skorlarını iyimser gösteriyor (bkz. reports/09_kisayol_etkisi.md).
 
 ⚠️ **Eğitim ve araştırma amaçlıdır; klinik karar için kullanılamaz.**
 """)
