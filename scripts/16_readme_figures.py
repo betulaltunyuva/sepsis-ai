@@ -1,6 +1,6 @@
 """README grafikleri: İngilizce (README.md) ve Türkçe (README.tr.md) sürümler.
 
-Her iki dil için aynı sekiz grafik üretilir:
+Her iki dil için aynı dokuz grafik üretilir:
   results.png                 modellerin üç düzendeki utility'si ve %95 güven aralığı
   hospital_shift.png          aynı A modeli: A'nın test hastaları ve B hastanesi
   shortcut.png                kayıtta kalan hastalar arasında sepsis oranı (veri setindeki kısayol)
@@ -9,9 +9,10 @@ Her iki dil için aynı sekiz grafik üretilir:
   alarms.png                  yanlış alarm ile zamanında yakalama dengesi
   truncation_horizon.png      ufka göre utility (kısayolun etkisi)
   truncation_stratified.png   saat katmanlı AUROC (kısayolun etkisi)
+  shortcut_free.png           kısayola dayanamayan eğitim: dört LightGBM sürümü, ilk 48 saat
 
 Çıktı: reports/figures/readme/*.png (İngilizce), reports/figures/readme/tr/*.png (Türkçe)
-Çalıştırma:  python scripts/16_readme_figures.py   (önce 13, 14 ve 17. adımlar)
+Çalıştırma:  python scripts/16_readme_figures.py   (önce 13, 14, 17 ve 19. adımlar)
 """
 
 import json
@@ -71,6 +72,13 @@ TEXT = {
         "trunc_x": "Evaluated horizon",
         "strat_title": "Discrimination with time held constant: AUROC within each ICU-hour band",
         "strat_x": "Hours in ICU", "strat_y": "AUROC within band", "hour_only": "Hour only (reference)",
+        "sf_variants": {"lgbm": "Full records, all features (current)", "lgbm_no_time": "Full records, no time features",
+                        "lgbm_h48": "Trained on first 48 h", "lgbm_h48_no_time": "Trained on first 48 h, no time features"},
+        "sf_tests": {"internal": "Internal test", "same_hospital": "A → A", "external": "A → B"},
+        "sf_title": "Shortcut-free training: utility on each patient's first 48 hours",
+        "sf_x": "Normalized utility, first 48 h (threshold tuned on the validation set's first 48 h)",
+        "sf_note": "Diamond: mean of 3 seeds · faint dots: individual seeds · dashed line: SIRS · "
+                   "panels use different x-scales",
         "pct": lambda v, d=0: f"{v:.{d}f}%",
         "num": lambda v, d=2: f"{v:.{d}f}",
         "int": lambda v: f"{v:,}",
@@ -106,6 +114,13 @@ TEXT = {
         "trunc_x": "Değerlendirilen zaman ufku",
         "strat_title": "Saat sabitken ayırt etme gücü: her yoğun bakım saati diliminde AUROC",
         "strat_x": "Yoğun bakımdaki saat", "strat_y": "Dilim içinde AUROC", "hour_only": "Sadece saat (referans)",
+        "sf_variants": {"lgbm": "Tam kayıt, tüm özellikler (mevcut)", "lgbm_no_time": "Tam kayıt, zaman bilgisi yok",
+                        "lgbm_h48": "İlk 48 sa ile eğitim", "lgbm_h48_no_time": "İlk 48 sa ile eğitim, zaman bilgisi yok"},
+        "sf_tests": {"internal": "İç test", "same_hospital": "A → A", "external": "A → B"},
+        "sf_title": "Kısayola dayanamayan eğitim: her hastanın ilk 48 saatinde utility",
+        "sf_x": "Normalize utility, ilk 48 sa (eşik doğrulama setinin ilk 48 saatinde seçildi)",
+        "sf_note": "Elmas: 3 tohumun ortalaması · soluk noktalar: tek tek tohumlar · kesikli çizgi: SIRS · "
+                   "panellerin yatay ölçekleri farklı",
         "pct": lambda v, d=0: f"%{v:.{d}f}".replace(".", ","),
         "num": lambda v, d=2: f"{v:.{d}f}".replace(".", ","),
         "int": lambda v: f"{v:,}".replace(",", "."),
@@ -380,6 +395,42 @@ def truncation_figures(lang) -> None:
         save(fig, lang, f"truncation_{kind}.png")
 
 
+SF_COLORS = {"lgbm": BLUE, "lgbm_no_time": ORANGE, "lgbm_h48": "#1baf7a", "lgbm_h48_no_time": "#6250d6"}
+
+
+def shortcut_free_figure(lang) -> None:
+    """10_shortcut_free.json'dan: dört LightGBM sürümünün ilk 48 saatteki utility'si (scripts/19)."""
+    t = TEXT[lang]
+    r = json.loads((RESULTS_DIR / "10_shortcut_free.json").read_text(encoding="utf-8"))
+    rows = pd.DataFrame(r["rows"])
+    rows = rows[rows["horizon"] == "ilk 48 sa"]
+    sirs = pd.DataFrame(r["intervals_h48"]).query("variant == 'sirs'").set_index("test")["utility"]
+    variants = list(t["sf_variants"])
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.9), sharey=True, facecolor=SURFACE)
+    y = np.arange(len(variants))[::-1]
+    for ax, test in zip(axes, t["sf_tests"]):
+        style(ax)
+        for yi, v in zip(y, variants):
+            u = rows[(rows["test"] == test) & (rows["variant"] == v)]["utility"].to_numpy()
+            ax.plot(u, [yi] * len(u), "o", ms=6, color=SF_COLORS[v], alpha=0.45, mec="none")
+            ax.plot(u.mean(), yi, "D", ms=9, color=SF_COLORS[v], mec=SURFACE, mew=1.5)
+            ax.annotate(t["num"](u.mean(), 3), (u.mean(), yi), xytext=(0, 9), textcoords="offset points",
+                        ha="center", fontsize=8.5, color=INK_2)
+        ax.axvline(0, color=AXIS, lw=1)
+        ax.axvline(sirs[test], color=MUTED, lw=1.2, ls="--")
+        ax.annotate("SIRS", (sirs[test], len(variants) - 0.55), xytext=(3, 0), textcoords="offset points",
+                    fontsize=8, color=MUTED, va="center")
+        ax.set_title(t["sf_tests"][test], fontsize=10.5, color=INK, loc="left")
+        ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: t["num"](v, 2)))
+    axes[0].set_yticks(y, [t["sf_variants"][v] for v in variants], fontsize=9.5, color=INK)
+    axes[0].set_ylim(-0.6, len(variants) - 0.4)
+    axes[1].set_xlabel(t["sf_x"], fontsize=9, color=INK_2, labelpad=8)
+    fig.text(0.01, 0.01, t["sf_note"], fontsize=8, color=MUTED)
+    fig.suptitle(t["sf_title"], fontsize=11, color=INK, x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    save(fig, lang, "shortcut_free.png")
+
+
 if __name__ == "__main__":
     iv, base, drops = load_results()
     curve = stay_curve()
@@ -394,4 +445,5 @@ if __name__ == "__main__":
         shap_figure(lang, shap)
         alarms_figure(lang, alarms)
         truncation_figures(lang)
-    print(f"Kaydedildi: {OUT_DIRS['en']} ve {OUT_DIRS['tr']} (her birinde 8 grafik)")
+        shortcut_free_figure(lang)
+    print(f"Kaydedildi: {OUT_DIRS['en']} ve {OUT_DIRS['tr']} (her birinde 9 grafik)")

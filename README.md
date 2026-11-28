@@ -38,6 +38,7 @@ and an interactive ICU dashboard.
 - 🏥 **Models lose a lot when moved to a new hospital:** trained on hospital A, LightGBM scores 0.422 on A's held-out patients but **0.262 on unseen hospital B**, and the drop is driven by the hospital, not by the smaller training set.
 - 🔍 **A hidden dataset shortcut, found with SHAP:** septic patients' records end ~3 hours after onset while 99.4% of non-septic stays are under 60 hours, so **83% of patients still recorded at hour 72 are septic**. "Hours in ICU" is the top reason for 40% of the full model's alarms. It isn't leakage, but it would not hold in a real ICU.
 - 📉 **...and its impact was measured:** evaluating only each patient's **first 48 hours**, where the shortcut cannot act, LightGBM's utility halves (**0.451 → 0.234**), and on the unseen hospital every model drops to the level of the clinical rule (LightGBM 0.012 vs. SIRS 0.023). The underlying signal is real, though: with time held constant, AUROC stays at **0.79–0.84**.
+- 🧪 **Removing the shortcut does not fix transfer (a negative result):** models trained only on first-48-hour data, with or without time features, score **0.009–0.036** on hospital B's first 48 hours (mean of 3 seeds) vs. **0.023** for SIRS. They cost little on the same hospital, so moving to a new hospital remains the open problem.
 - 🔔 **Fewer alarms at almost no cost:** averaging the risk over 3 hours cuts new alarms by **29%** while utility stays at 0.450.
 - 📏 **Claims are tested, not eyeballed:** patient-level bootstrap confidence intervals and multiple random seeds showed that an apparent "Transformer beats LightGBM on hospital B" result was noise.
 
@@ -45,7 +46,7 @@ and an interactive ICU dashboard.
 
 | 🏥 Patients | ⏱️ Hourly records | 🧪 Inputs | 🤖 Models | 📄 Reports | ✅ Tests |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **40,336** | **1.55 million** | **40 variables → 194 features** | **6** | **9** | **29** |
+| **40,336** | **1.55 million** | **40 variables → 194 features** | **6** | **10** | **29** |
 
 </div>
 
@@ -98,7 +99,8 @@ The metric is the official **normalized utility** of the [PhysioNet/CinC Challen
 | 8 | Many first alarms come too early | 57% of septic patients get their first alarm more than 12 h before onset |
 | 9 | **Full-record scores are optimistic** | First 48 h: LightGBM 0.451 → 0.234 (internal); on hospital B 0.012, not distinguishable from SIRS (−0.012 [−0.041, +0.018]) |
 | 10 | **The signal itself is real** | With time held constant, LightGBM's AUROC is 0.79–0.84 in every 12 h band of the first 48 h; "hour only" scores 0.48–0.56 |
-| 11 | **Relying on ICU time hurts transfer** | First 48 h on hospital B: LightGBM − no-time LightGBM = −0.037 [−0.053, −0.022] |
+| 11 | **Training without the shortcut does not fix transfer** | First 48 h on hospital B, mean of 3 seeds: 0.009–0.036 for four LightGBM variants vs. SIRS 0.023 |
+| 12 | **Single-seed confidence intervals can mislead** | A seed-42 "significant" difference on hospital B (+0.037 [+0.022, +0.053]) did not hold across 3 seeds |
 
 ---
 
@@ -125,7 +127,7 @@ flowchart LR
 
 ## What was built
 
-The project was developed in nine stages. Each stage has its own script(s), a written report and, where relevant, tests.
+The project was developed in ten stages. Each stage has its own script(s), a written report and, where relevant, tests.
 
 ### 1. Data pipeline
 
@@ -277,9 +279,38 @@ What this shows:
 - **About half of the internal score comes from the evaluation setup.** LightGBM drops from 0.451 to 0.234. Not all of it is the model's shortcut: SIRS, which knows nothing about time, also jumps from 0.008 to 0.083 on full records, because after hour 60 almost only septic patients remain and nearly any late alarm counts as correct.
 - **The physiological signal is real.** With time held constant, LightGBM's AUROC is 0.79–0.84 in every band of the first 48 hours, while "hour only" sits at 0.48–0.56. What is hard is the *timing* that utility rewards, especially for patients who become septic soon after admission.
 - **On an unseen hospital, the honest score is close to the clinical rule.** In hospital B's first 48 hours, LightGBM is not distinguishable from SIRS (−0.012 [−0.041, +0.018]); almost all of its 0.262 full-record score comes after hour 60.
-- **Leaning on ICU time hurts transfer.** On B's first 48 hours the model *without* time features is significantly better than the full model (+0.037 [+0.022, +0.053]) and than the Transformer.
+- **A single-seed result that did not survive.** On B's first 48 hours the seed-42 model *without* time features looked significantly better than the full model (+0.037 [+0.022, +0.053]). Stage 10 retrained both with three seeds and the difference was not consistent: bootstrap intervals capture test-patient randomness, not training randomness.
 
-This motivates the next step on the [roadmap](#roadmap): training models that cannot rely on record length.
+### 10. Training without the shortcut
+
+If the shortcut were the reason models fail on hospital B, models that *cannot* learn it should transfer better. Four LightGBM variants were trained with three seeds each (`scripts/19`, report: [`10_kisayolsuz_egitim.md`](reports/10_kisayolsuz_egitim.md)):
+
+| Variant | Features | Training data |
+|---|---|---|
+| Full records, all features (current) | 194 | full records |
+| Full records, no time features | 168 (no ICU hours, no measurement counts) | full records |
+| **Trained on first 48 h** | 194 | only each patient's first 48 hours |
+| **Trained on first 48 h, no time features** | 168 | only each patient's first 48 hours |
+
+Models trained on the first 48 hours never see the late hours where almost only septic patients remain, so they cannot learn the shortcut (early stopping also uses the validation set's first 48 hours).
+
+![Shortcut-free training](reports/figures/readme/shortcut_free.png)
+
+| First 48 h, mean ± std of 3 seeds | Internal test | A → A | A → B |
+|---|:---:|:---:|:---:|
+| Full records, all features (current) | 0.220 ± 0.012 | 0.172 ± 0.009 | 0.027 ± 0.024 |
+| Full records, no time features | 0.202 ± 0.014 | 0.149 ± 0.012 | 0.036 ± 0.016 |
+| Trained on first 48 h | 0.216 ± 0.016 | 0.149 ± 0.004 | 0.020 ± 0.010 |
+| Trained on first 48 h, no time features | 0.201 ± 0.005 | 0.149 ± 0.015 | 0.009 ± 0.010 |
+| SIRS (clinical rule) | 0.008 | 0.001 | 0.023 |
+
+What this shows:
+
+- **Removing the shortcut does not fix transfer.** On hospital B every variant stays at the level of the clinical rule, and the differences between them are no larger than the seed-to-seed variation. The difficulty on B is most likely the difference between the hospitals themselves (patient mix, measurement habits; EtCO2 is never measured in A), not the record-length shortcut.
+- **On the same hospital, it is almost free.** The model trained on the first 48 hours matches the current model internally (0.216 vs. 0.220) while relying less on time: the share of time features in SHAP drops from 9.1% to 6.7% and "hours in ICU" leaves the top five, replaced by BUN, creatinine and the shock index. That makes it the more defensible candidate for real use.
+- **Single-seed results can mislead.** A seed-42 bootstrap said "trained on first 48 h" was significantly better on B (+0.020 [+0.003, +0.036]); averaged over seeds the order reverses (0.020 vs. 0.027).
+
+This negative result points the next step towards **hospital adaptation**: using a small amount of data from the new hospital to re-tune thresholds or fine-tune the model.
 
 ---
 
@@ -354,7 +385,7 @@ pip install -e .
 Every script uses a fixed random seed and reproduces the same results.
 
 <details>
-<summary><b>Show all 18 steps</b></summary>
+<summary><b>Show all 20 steps</b></summary>
 
 <br>
 
@@ -378,8 +409,10 @@ Every script uses a fixed random seed and reproduces the same results.
 | 16 | `python scripts/16_readme_figures.py` | README figures (EN/TR) → `reports/figures/readme/` | 2 min |
 | 17 | `python scripts/17_truncation_robust.py` | Shortcut impact: horizons, time-stratified AUROC, bootstrap | 3 min |
 | 18 | `python scripts/18_report_truncation.py` | → `reports/09_kisayol_etkisi.md` | sec |
+| 19 | `python scripts/19_shortcut_free_training.py` | Shortcut-free LightGBM variants, 3 seeds, 2 setups | 18 min |
+| 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_kisayolsuz_egitim.md` | sec |
 
-Step 16 uses the results of steps 13, 14 and 17.
+Step 16 uses the results of steps 13, 14, 17 and 19.
 
 </details>
 
@@ -402,7 +435,7 @@ The 29 tests check that:
 ```
 SepsisAI/
 ├── app/panel.py              Streamlit ICU dashboard
-├── scripts/                  pipeline steps, run in order (01–18)
+├── scripts/                  pipeline steps, run in order (01–20)
 ├── src/sepsisai/
 │   ├── config.py             paths, variable lists, seed
 │   ├── features.py           194 causal features + readable labels (TR/EN)
@@ -413,7 +446,7 @@ SepsisAI/
 │   ├── metrics.py            utility metric, alarm-burden metrics
 │   └── stats.py              bootstrap confidence intervals
 ├── tests/                    29 tests
-├── reports/                  9 reports (Turkish), figures, result files
+├── reports/                  10 reports (Turkish), figures, result files
 ├── splits/                   patient-level splits (same patients in every experiment)
 ├── PROJE_DURUMU.md           project log, decisions and roadmap (Turkish)
 └── data/, models/            data and trained models (not in Git; rebuilt by the scripts)
@@ -446,6 +479,7 @@ Detailed reports are written in Turkish.
 | 6 | [Explainability](reports/06_aciklanabilirlik.md) · [Alarm burden](reports/06_alarm_dengesi.md) | SHAP, the shortcut, alarm rules |
 | 8 | [**Results**](reports/08_sonuclar.md) | Confidence intervals, comparisons, limitations |
 | 9 | [**Shortcut impact**](reports/09_kisayol_etkisi.md) | Time horizons, time-stratified AUROC, honest scores |
+| 10 | [**Shortcut-free training**](reports/10_kisayolsuz_egitim.md) | Four LightGBM variants, 3 seeds, transfer to hospital B |
 | | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
 
 ---
@@ -453,7 +487,8 @@ Detailed reports are written in Turkish.
 ## Limitations
 
 - **Two hospitals only:** external validation uses a single unseen hospital (B).
-- **Record truncation:** full-record scores are optimistic. On the first 48 hours LightGBM scores 0.234 instead of 0.451, and on the unseen hospital it is not distinguishable from SIRS ([stage 9](#9-measuring-the-shortcuts-impact)). Models are still trained on the full records.
+- **Record truncation:** full-record scores are optimistic. On the first 48 hours LightGBM scores 0.234 instead of 0.451, and on the unseen hospital it is not distinguishable from SIRS ([stage 9](#9-measuring-the-shortcuts-impact)).
+- **Transfer to a new hospital is unsolved:** on hospital B's first 48 hours no model is clearly better than SIRS, and removing the shortcut does not change that ([stage 10](#10-training-without-the-shortcut)).
 - **Label definition:** `SepsisLabel` comes from a retrospective application of Sepsis-3 criteria, not from the bedside diagnosis time.
 - **Early first alarms:** 57% of septic patients get their first alarm more than 12 hours before onset.
 - **Limited tuning:** no systematic hyperparameter search.
@@ -464,11 +499,11 @@ Detailed reports are written in Turkish.
 ## Roadmap
 
 - [x] **Truncation-robust evaluation:** time horizons and time-stratified AUROC ([stage 9](#9-measuring-the-shortcuts-impact))
-- [ ] **Train without the shortcut:** train on horizon-limited records or without time features, and test whether it transfers better to hospital B
+- [x] **Train without the shortcut:** four variants, three seeds; it does not fix transfer ([stage 10](#10-training-without-the-shortcut))
+- [ ] ⭐ **Hospital adaptation:** use a small share of hospital B's data to re-tune the threshold or fine-tune the model, and measure how much new-hospital data is needed
 - [ ] **Better alarm timing:** a timing-aware loss or a time-to-event (survival) model to reduce very early alarms
 - [ ] **Subgroup analysis:** performance by age, sex and ICU unit (fairness)
 - [ ] **Calibration:** turn risk scores into reliable probabilities; add calibration curves and decision-curve analysis
-- [ ] **Hospital adaptation:** re-tune thresholds or fine-tune with a small amount of data from the new hospital
 - [ ] **Hyperparameter search** (Optuna) and seed ensembles
 - [ ] **External validation on MIMIC-IV / eICU**
 - [ ] **Dashboard:** live streaming simulation and plain-language explanations; a public demo with a small sample

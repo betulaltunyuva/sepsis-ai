@@ -179,10 +179,10 @@ def main() -> None:
         f"LightGBM'in AUROC'u {f(int_lgbm.min())}–{f(int_lgbm.max())}; sadece saate bakan referans "
         f"{f(int_hour.min())}–{f(int_hour.max())}. Model sepsis riskini gerçekten fizyolojiden okuyabiliyor; "
         "zorlanılan şey utility'nin ödüllendirdiği zamanlama.",
-        f"3. **Zaman bilgisinin avantajı kısayol dışında kayboluyor, başka hastanede tersine dönüyor.** İlk 48 saatte "
+        f"3. **Zaman bilgisinin avantajı kısayol dışında kayboluyor.** İlk 48 saatte "
         f"LightGBM − zaman bilgisiz LightGBM: iç testte {ci_text(nt_int)} ({verdict(nt_int)}), B'de "
-        f"{ci_text(nt_ext)} ({verdict(nt_ext)}). Yani yatış süresine dayanan model, kısayolun işlemediği "
-        "gerçekçi koşullarda başka hastaneye daha kötü taşınıyor.",
+        f"{ci_text(nt_ext)} ({verdict(nt_ext)}). **Not:** Bu fark tek bir eğitim tohumuna (42) ait; 10. aşamada "
+        "üç tohumla bakıldığında tutarlı olmadığı görüldü (bkz. 10_kisayolsuz_egitim.md).",
         f"4. **B hastanesinin ilk 48 saatinde modeller klinik kural seviyesinde.** LightGBM "
         f"{f(u('external', 'ilk 48 sa', 'lgbm'))}, zaman bilgisiz LightGBM {f(u('external', 'ilk 48 sa', 'lgbm_no_time'))}, "
         f"Transformer {f(u('external', 'ilk 48 sa', 'transformer'))}, SIRS {f(u('external', 'ilk 48 sa', 'sirs'))}. "
@@ -209,8 +209,8 @@ def main() -> None:
         "kural seviyesine iniyor. Bu, PhysioNet 2019 verisiyle yapılan değerlendirmelerin kayıt uzunluğunu "
         "hesaba katması gerektiğini gösteriyor.",
         "",
-        "**Sonraki adım:** Kısayola dayanmayan bir eğitim. Zaman bilgisi olmayan modelin kısayol dışında başka "
-        "hastaneye daha iyi taşınması (bulgu 3), bunun doğru yön olduğunu düşündürüyor.",
+        "**Sonraki adım (10. aşama):** Kısayola dayanamayan bir eğitimin başka hastaneye taşınmayı düzeltip "
+        "düzeltmediği test edildi; düzeltmediği görüldü (bkz. 10_kisayolsuz_egitim.md).",
         "",
     ]
     out = REPORTS_DIR / "09_kisayol_etkisi.md"

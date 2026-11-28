@@ -349,6 +349,8 @@ iki hastaneden (A ve B) ~40.000 yoğun bakım hastası, saatlik 40 değişken. H
 4. Kısayolun işlemediği **ilk 48 saatte** skorlar yarıya iniyor (0,451 → 0,234) ve hiç görülmemiş hastanede modeller
    klinik kural seviyesine düşüyor. Yine de saat sabit tutulduğunda ayırt etme gücü gerçek (AUROC 0,79–0,84).
    Bu yüzden paneldeki skorlar, bu veri setinin standart (tam kayıt) değerlendirmesine göre iyimser.
+5. Kısayolu öğrenemeyecek şekilde eğitmek (sadece ilk 48 saatle) aynı hastanede neredeyse bedelsiz, ama başka
+   hastaneye taşınmayı düzeltmiyor: yeni bir hastaneye geçiş hâlâ çözülmemiş sorun.
 
 ### Sınırlılıklar
 - Sadece iki hastane; gerçek bir hastanede test edilmedi.
