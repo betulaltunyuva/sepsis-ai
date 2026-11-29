@@ -1,7 +1,7 @@
 # SepsisAI: Proje Durumu ve Yol Haritası
 
-> **Son güncelleme:** 28 Kasım 2026
-> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi). Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI. Sıradaki adım: hastaneye uyarlama.
+> **Son güncelleme:** 29 Kasım 2026
+> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor). Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI.
 
 Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden alındığını, yolda çıkan sorunları ve projeyi geliştirmek için sonraki adımları bir arada tutar. Projeye bir süre ara verip döndüğünde ilk okunacak dosya budur.
 
@@ -28,9 +28,9 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 20 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/20` arası; 16. adım README grafiklerini üretir)
+- 22 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/22` arası; 16. adım README grafiklerini üretir)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
-- 10 rapor (`reports/`)
+- 11 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
 - 29 otomatik test (`tests/`)
 
@@ -53,6 +53,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 5. "3 saatlik ortalama" alarm kuralı, skoru korurken yeni alarm sayısını ~%30 azaltıyor.
 6. Kısayolun işlemediği ilk 48 saatte skorlar yarıya iniyor (0,451 → 0,234); hiç görülmemiş hastanede modeller klinik kural seviyesine düşüyor. Ama saat sabitken ayırt etme gücü gerçek (AUROC 0,79–0,84).
 7. Kısayolu öğrenemeyecek şekilde eğitmek (ilk 48 saatle eğitim) aynı hastanede neredeyse bedelsiz, ama başka hastaneye taşınmayı düzeltmiyor.
+8. Yeni hastanenin verisiyle ince ayar taşınmayı düzeltiyor: B'den 5.000 hastayla 0,023 → 0,134, 10.000 ile 0,173. Sadece eşik ayarı yetmiyor.
 
 ---
 
@@ -219,6 +220,24 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 - **Ders:** Tek tohumlu bootstrap güven aralıkları eğitimin rastgeleliğini ölçmez. Hem 9. aşamadaki "zaman bilgisiz model B'de daha iyi" bulgusu, hem de "ilk 48 sa ile eğitim B'de daha iyi" (tohum 42: +0,020 [+0,003, +0,036]) üç tohumda tutarlı çıkmadı.
 - Sonraki yön: **hastaneye uyarlama** (B'nin az miktarda verisiyle eşik ya da model ayarı).
 
+### Aşama 11: Hastaneye uyarlama (29 Kasım 2026)
+
+**Amaç:** A'da eğitilen model, B'nin az miktarda verisiyle ne kadar iyileşir ve kaç hasta yeterli olur?
+
+**Yapılanlar:**
+- B'nin 20.000 hastası, sepsis oranı korunarak ikiye ayrıldı: uyarlama havuzu (10.000) ve hiç dokunulmayan B test seti (10.000). Bölme `splits/hospital_b_adaptation.csv` dosyasında.
+- Havuzdan 250, 500, 1.000, 2.500, 5.000 ve 10.000 hastalık örnekler; her büyüklük 5 tekrar.
+- Başlangıç modeli: Aşama 10'un "ilk 48 sa ile eğitim" LightGBM'i. Her şey ilk 48 saatte.
+- Stratejiler: uyarlama yok, sadece eşik, **ince ayar** (A modeline B'nin %70'iyle 100 yeni ağaç), sadece B modeli, SIRS.
+- `scripts/21_hospital_adaptation.py` ve `scripts/22_report_adaptation.py` → [reports/11_hastaneye_uyarlama.md](reports/11_hastaneye_uyarlama.md)
+
+**Bulgular (olumlu):**
+- **Sadece eşik ayarı işe yaramıyor** (0,011–0,022; uyarlamasız 0,023). Sorun sıralamada: A modelinin B'deki AUROC'u 0,709.
+- **İnce ayar yeterli veriyle güçlü:** 5.000 B hastasıyla 0,134 ± 0,007, 10.000 ile 0,173 ± 0,020. Bu, modelin kendi hastanesindeki skorundan (A → A, 0,149) yüksek.
+- **~2.500 hastanın altında şansa bağlı** (std 0,04–0,06), ama AUROC 250 hastayla bile 0,709 → 0,742 artıyor; muhtemel darboğaz az sepsis hastasıyla eşik seçmek.
+- **A'nın bilgisi işe yarıyor:** İnce ayar her büyüklükte sıfırdan B modelini geçiyor (10.000'de 0,173 ve 0,139).
+- **Pratik çıkarım:** Yeni bir hastane için ~5.000 yerel yoğun bakım hastası (~190 sepsis) ile ince ayar.
+
 ---
 
 ## 3. Önemli kararlar ve nedenleri
@@ -273,7 +292,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ```
 app/panel.py                 Streamlit paneli (3 sekme)
-scripts/01-20                sırayla çalışan adımlar
+scripts/01-22                sırayla çalışan adımlar
 src/sepsisai/
   config.py                  yollar, değişken listeleri, tohum
   features.py                194 saatlik özellik + Türkçe özellik adları
@@ -284,7 +303,7 @@ src/sepsisai/
   metrics.py                 utility skoru, alarm yükü metrikleri
   stats.py                   bootstrap güven aralıkları
 tests/                       29 test
-reports/                     10 rapor, grafikler, sonuç dosyaları
+reports/                     11 rapor, grafikler, sonuç dosyaları
 splits/patient_splits.csv    hasta bazlı bölmeler
 data/, models/               veri ve modeller (Git'e girmez)
 ```
@@ -297,7 +316,7 @@ data/, models/               veri ve modeller (Git'e girmez)
 
 - **İki hastane:** Dış doğrulama tek bir hastaneye (B) yapıldı.
 - **Kayıt kesilmesi:** Tam kayıt skorları iyimser; ilk 48 saatte LightGBM 0,451 yerine 0,234 alıyor, B hastanesinde SIRS'ten ayırt edilemiyor (bkz. Aşama 9).
-- **Yeni hastaneye geçiş çözülmedi:** B'nin ilk 48 saatinde hiçbir sürüm SIRS'ten belirgin şekilde iyi değil; kısayolsuz eğitim de bunu değiştirmiyor (bkz. Aşama 10).
+- **Yeni hastane yerel veri gerektiriyor:** Uyarlama yapılmadan B'nin ilk 48 saatinde hiçbir sürüm SIRS'ten belirgin şekilde iyi değil (Aşama 10); ince ayarın güvenilir olması için ~5.000 yerel hasta gerekiyor (Aşama 11). Sadece bir yeni hastane test edildi.
 - **Etiket tanımı:** SepsisLabel, Sepsis-3 kriterlerinin geriye dönük uygulanmasıyla üretildi; gerçek klinik tanı zamanı farklı olabilir.
 - **Sınırlı ayar:** Hiperparametre araması yapılmadı; modeller makul varsayılanlarla eğitildi.
 - **Çok erken alarmlar:** Sepsis hastalarının %57'sinde ilk alarm 12 saatten daha erken geliyor; çözülmedi.
@@ -323,7 +342,8 @@ data/, models/               veri ve modeller (Git'e girmez)
 ### B. Modeli geliştirmek
 - [x] ⭐ **Kayıt kesilmesinden etkilenmeyen değerlendirme:** Aşama 9'da zaman ufukları ve saat katmanlı AUROC ile yapıldı.
 - [x] ⭐ **Kısayola dayanamayan eğitim:** Aşama 10'da yapıldı; aynı hastanede neredeyse bedelsiz, ama başka hastaneye taşınmayı düzeltmiyor.
-- [ ] ⭐ **Hastaneye uyarlama:** B hastanesinin verisinin küçük bir kısmıyla (ör. %5, %10, %25 hasta) eşiği yeniden ayarlamak ya da modeli ince ayarlamak; ne kadar veri gerektiğini ölçmek. Aşama 10'un olumsuz sonucunun işaret ettiği doğal sonraki adım.
+- [x] ⭐ **Hastaneye uyarlama:** Aşama 11'de yapıldı; ~5.000 yerel hastayla ince ayar işe yarıyor, sadece eşik ayarı yaramıyor.
+- [ ] ⭐ **Daha az veriyle uyarlama:** Küçük örneklerdeki dalgalanmayı azaltmak: eşiği çapraz doğrulamayla seçmek, daha temkinli ince ayar (daha az ağaç, düzenlileştirme), yerel veri biriktikçe sürekli güncellenen model.
 - [ ] ⭐ **Çok erken alarmları azaltmak:** Alarm zamanlamasını doğrudan hedefleyen bir kayıp fonksiyonu ya da "sepsise kaç saat var" tahmini (time-to-event / survival modeli).
 - [ ] **Hiperparametre araması:** Optuna ile LightGBM ve Transformer için.
 - [ ] **Kalibrasyon:** Risk skorlarını gerçek olasılıklara çevirmek (isotonic / Platt). Klinisyen için "%3 risk" daha anlamlı olur.

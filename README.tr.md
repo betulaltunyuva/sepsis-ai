@@ -39,6 +39,7 @@ alarm yükü analizi ve etkileşimli bir yoğun bakım paneli.
 - 🔍 **SHAP ile veri setinde gizli bir kısayol bulundu:** Sepsis hastalarının kaydı sepsis anından ~3 saat sonra kesiliyor, sepsis olmayan hastaların kayıtlarının ise %99,4'ü 60 saatten kısa. Bu yüzden **72. saatte hâlâ kayıtta olan hastaların %83'ü sepsis hastası** ve tam modelin alarmlarının %40'ında en büyük gerekçe "yoğun bakımdaki saat". Bu bir sızıntı değil, ama gerçek bir yoğun bakımda geçerli olmayacak bir ilişki.
 - 📉 **...ve etkisi ölçüldü:** Kısayolun çalışamadığı **ilk 48 saat** değerlendirildiğinde LightGBM'in utility'si yarıya iniyor (**0,451 → 0,234**); hiç görülmemiş hastanede ise bütün modeller klinik kural seviyesine düşüyor (LightGBM 0,012, SIRS 0,023). Yine de altta yatan sinyal gerçek: saat sabit tutulduğunda AUROC **0,79–0,84** arasında kalıyor.
 - 🧪 **Kısayolu kaldırmak taşınmayı düzeltmiyor (olumsuz bir sonuç):** Sadece ilk 48 saatin verisiyle, zaman bilgili ya da zaman bilgisiz eğitilen modeller B hastanesinin ilk 48 saatinde **0,009–0,036** alıyor (3 tohumun ortalaması); SIRS **0,023**. Aynı hastanede bedelleri küçük; yani yeni bir hastaneye geçiş hâlâ çözülmemiş sorun.
+- 🏥 **...ama yerel veriyle uyarlama işe yarıyor:** A modeline B hastanesinin verisiyle ince ayar yapılınca B'nin ilk 48 saatinde utility, B'den 5.000 hastayla **0,023'ten 0,134'e**, 10.000 hastayla **0,173'e** çıkıyor; bu, modelin kendi hastanesindeki skorunun (0,149) da üstünde. Sadece alarm eşiğini ayarlamak hiçbir şey değiştirmiyor; ~2.500 hastanın altında kazanç şansa bağlı.
 - 🔔 **Neredeyse hiçbir bedel ödemeden daha az alarm:** Risk skorunun son 3 saatlik ortalamasına bakmak yeni alarmları **%29 azaltıyor**, utility 0,450'de kalıyor.
 - 📏 **İddialar göz kararı değil, test edilerek doğrulandı:** Hasta bazlı bootstrap güven aralıkları ve farklı rastgele tohumlar, ilk bakışta görünen "Transformer B hastanesinde LightGBM'den iyi" sonucunun aslında gürültü olduğunu gösterdi.
 
@@ -46,7 +47,7 @@ alarm yükü analizi ve etkileşimli bir yoğun bakım paneli.
 
 | 🏥 Hasta | ⏱️ Saatlik kayıt | 🧪 Girdi | 🤖 Model | 📄 Rapor | ✅ Test |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **40.336** | **1,55 milyon** | **40 değişken → 194 özellik** | **6** | **10** | **29** |
+| **40.336** | **1,55 milyon** | **40 değişken → 194 özellik** | **6** | **11** | **29** |
 
 </div>
 
@@ -101,6 +102,8 @@ Proje iki soruya cevap arıyor:
 | 10 | **Sinyalin kendisi gerçek** | Saat sabitken ilk 48 saatin her 12 saatlik diliminde LightGBM'in AUROC'u 0,79–0,84; "sadece saat" 0,48–0,56 |
 | 11 | **Kısayolsuz eğitim taşınmayı düzeltmiyor** | B'nin ilk 48 saatinde, 3 tohumun ortalaması: dört LightGBM sürümü 0,009–0,036, SIRS 0,023 |
 | 12 | **Tek tohumlu güven aralıkları yanıltabilir** | B'de tohum 42 ile bulunan "anlamlı" fark (+0,037 [+0,022, +0,053]) üç tohumda tutarlı çıkmadı |
+| 13 | **Yerel veriyle ince ayar taşınmayı düzeltiyor** | B'nin ilk 48 saati: 0,023 → 0,134 ± 0,007 (B'den 5.000 hasta) → 0,173 ± 0,020 (10.000); sadece eşik ayarı: 0,011–0,022 |
+| 14 | **Yaklaşık 5.000 hasta (~190 sepsis) gerekiyor** | B'den 2.500'den az hastayla ince ayarın skoru tekrarlar arasında ±0,04–0,06 oynuyor |
 
 ---
 
@@ -119,6 +122,7 @@ flowchart LR
     C --> H
     H --> I["🔍 SHAP açıklamaları"]
     H --> J["🔔 Alarm dengesi"]
+    H --> L["🏥 Hastaneye uyarlama"]
     I --> K["🩺 Yoğun bakım paneli"]
     J --> K
 ```
@@ -127,7 +131,7 @@ flowchart LR
 
 ## Neler yapıldı?
 
-Proje on aşamada geliştirildi. Her aşamanın kendi script'i, yazılı bir raporu ve gerektiğinde testleri var.
+Proje on bir aşamada geliştirildi. Her aşamanın kendi script'i, yazılı bir raporu ve gerektiğinde testleri var.
 
 ### 1. Veri hattı
 
@@ -312,6 +316,42 @@ Bu ne gösteriyor?
 
 Bu olumsuz sonuç bir sonraki adımı **hastaneye uyarlamaya** yönlendiriyor: yeni hastaneden az miktarda veriyle eşiği yeniden ayarlamak ya da modeli ince ayarlamak.
 
+### 11. Hastaneye uyarlama
+
+Model yeni bir hastaneye olduğu gibi taşınamıyorsa, o hastaneden ne kadar veri bu sorunu çözer? (`scripts/21`, rapor: [`11_hastaneye_uyarlama.md`](reports/11_hastaneye_uyarlama.md))
+
+- B hastanesinin 20.000 hastası, sepsis oranı korunarak ikiye ayrıldı: bir **uyarlama havuzu** ve hiçbir uyarlama adımında dokunulmayan 10.000 hastalık bir **B test seti** (`splits/hospital_b_adaptation.csv`).
+- Havuzdan **250, 500, 1.000, 2.500, 5.000 ve 10.000** hastalık örnekler çekildi; her büyüklük farklı hastalarla **5 kez** tekrarlandı.
+- Başlangıç modeli: 10. aşamada A'da eğitilen "ilk 48 sa ile eğitim" LightGBM'i. Tüm eğitim, eşik seçimi ve değerlendirme her hastanın ilk 48 saatinde yapıldı.
+
+| Strateji | Ne yapılıyor |
+|---|---|
+| Uyarlama yok | A modeli, A'nın doğrulama setinde seçilen eşikle (bugünkü durum) |
+| Sadece eşik | Aynı A modeli; eşik B örneğinde yeniden seçiliyor. Model değişmiyor |
+| **İnce ayar** | A modeline, B örneğinin %70'iyle 100 yeni ağaç ekleniyor (öğrenme oranı 0,02); eşik kalan %30'da seçiliyor |
+| Sadece B modeli | A unutuluyor; B örneğinin %70'iyle sıfırdan model eğitiliyor; eşik kalan %30'da seçiliyor |
+| SIRS | Eşiği B örneğinde seçilen klinik kural |
+
+![Hastaneye uyarlama](reports/figures/readme/tr/adaptation.png)
+
+| B test setinde utility (ilk 48 sa), 5 tekrarın ortalaması ± std | 250 | 1.000 | 2.500 | 5.000 | 10.000 |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Örnekteki sepsis hastası (ortalama) | 10 | 37 | 94 | 190 | 375 |
+| Uyarlama yok | 0,023 | 0,023 | 0,023 | 0,023 | 0,023 |
+| Sadece eşik | 0,011 ± 0,015 | 0,014 ± 0,009 | 0,018 ± 0,011 | 0,022 ± 0,001 | 0,021 ± 0,000 |
+| **İnce ayar** | 0,025 ± 0,062 | 0,075 ± 0,041 | 0,068 ± 0,047 | **0,134 ± 0,007** | **0,173 ± 0,020** |
+| Sadece B modeli | −0,017 ± 0,045 | 0,019 ± 0,053 | 0,053 ± 0,029 | 0,112 ± 0,018 | 0,139 ± 0,021 |
+| SIRS (eşik B'de seçildi) | 0,008 ± 0,009 | 0,008 ± 0,009 | 0,011 ± 0,008 | 0,015 ± 0,000 | 0,015 ± 0,000 |
+
+Bu ne gösteriyor?
+
+- **Sadece eşiği ayarlamak hiçbir şey değiştirmiyor.** Örnek ne kadar büyük olursa olsun skor 0,011–0,022'de kalıyor. Sorun alarm çizgisinin nereye çekildiği değil, modelin hastaları nasıl *sıraladığı*: A modelinin B'deki AUROC'u 0,709.
+- **Yeterli veriyle ince ayar işe yarıyor.** B'den 5.000 hastadan itibaren (yaklaşık 190 sepsis hastası) tekrarlar arasında tutarlı: **0,134 ± 0,007**. 10.000 hastayla **0,173**'e çıkıyor; bu, aynı modelin kendi hastanesindeki skorunun (0,149) üstünde. İlk tekrarda uyarlamasız modele göre kazanç +0,132 [+0,094, +0,169].
+- **~2.500 hastanın altında sonuç şansa bağlı.** İnce ayarın skoru tekrarlar arasında ±0,04–0,06 oynuyor ve bazen uyarlamasız modelin bile altına düşüyor. Oysa AUROC 250 hastayla bile 0,709'dan 0,742'ye çıkıyor. Muhtemel darboğaz, birkaç sepsis hastasıyla eşik seçmek.
+- **A'nın bilgisini korumak işe yarıyor.** İnce ayar, sadece B ile eğitilen modeli her büyüklükte geçiyor (10.000 hastada 0,173 ve 0,139; Sadece B − İnce ayar = −0,047 [−0,077, −0,015]). Küçük örneklerde sıfırdan B modeli, hiçbir şey yapmamaktan bile kötü.
+
+**Pratik çıkarım:** Bu model yeni bir hastanede olduğu gibi kullanılmamalı ve sadece alarm eşiğini ayarlamak yetmez. Yaklaşık **5.000 yerel yoğun bakım hastasıyla (~190'ı sepsis)** ince ayar yapılınca, model kendi hastanesindeki seviyeye geri dönüyor.
+
 ---
 
 ## Mühendislik sorunları ve çıkarılan dersler
@@ -385,7 +425,7 @@ pip install -e .
 Tüm script'ler sabit bir rastgele tohum kullanır ve aynı sonuçları yeniden üretir.
 
 <details>
-<summary><b>20 adımın tamamını göster</b></summary>
+<summary><b>22 adımın tamamını göster</b></summary>
 
 <br>
 
@@ -411,8 +451,10 @@ Tüm script'ler sabit bir rastgele tohum kullanır ve aynı sonuçları yeniden 
 | 18 | `python scripts/18_report_truncation.py` | → `reports/09_kisayol_etkisi.md` | sn |
 | 19 | `python scripts/19_shortcut_free_training.py` | Kısayolsuz LightGBM sürümleri, 3 tohum, 2 düzen | 18 dk |
 | 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_kisayolsuz_egitim.md` | sn |
+| 21 | `python scripts/21_hospital_adaptation.py` | Hastaneye uyarlama: 4 strateji × 6 örnek büyüklüğü × 5 tekrar | 6 dk |
+| 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hastaneye_uyarlama.md` | sn |
 
-16. adım, 13, 14, 17 ve 19. adımların sonuçlarını kullanır.
+16. adım, 13, 14, 17, 19 ve 21. adımların sonuçlarını kullanır.
 
 </details>
 
@@ -435,7 +477,7 @@ pytest tests
 ```
 SepsisAI/
 ├── app/panel.py              Streamlit yoğun bakım paneli
-├── scripts/                  sırayla çalışan adımlar (01–20)
+├── scripts/                  sırayla çalışan adımlar (01–22)
 ├── src/sepsisai/
 │   ├── config.py             yollar, değişken listeleri, tohum
 │   ├── features.py           194 nedensel özellik + okunur adlar (TR/EN)
@@ -446,7 +488,7 @@ SepsisAI/
 │   ├── metrics.py            utility skoru, alarm yükü metrikleri
 │   └── stats.py              bootstrap güven aralıkları
 ├── tests/                    29 test
-├── reports/                  10 rapor, grafikler, sonuç dosyaları
+├── reports/                  11 rapor, grafikler, sonuç dosyaları
 ├── splits/                   hasta bazlı bölmeler (her deneyde aynı hastalar)
 ├── PROJE_DURUMU.md           proje günlüğü, kararlar ve yol haritası
 └── data/, models/            veri ve eğitilmiş modeller (Git'e girmez, script'lerle üretilir)
@@ -478,6 +520,7 @@ SepsisAI/
 | 8 | [**Sonuçlar**](reports/08_sonuclar.md) | Güven aralıkları, karşılaştırmalar, sınırlılıklar |
 | 9 | [**Kısayolun etkisi**](reports/09_kisayol_etkisi.md) | Zaman ufukları, saat katmanlı AUROC, dürüst skorlar |
 | 10 | [**Kısayola dayanamayan eğitim**](reports/10_kisayolsuz_egitim.md) | Dört LightGBM sürümü, 3 tohum, B hastanesine taşınma |
+| 11 | [**Hastaneye uyarlama**](reports/11_hastaneye_uyarlama.md) | Eşik, ince ayar, sadece B modeli; ne kadar yerel veri gerekiyor |
 | | [**Proje durumu ve yol haritası**](PROJE_DURUMU.md) | Yapılanlar, kararlar, sonraki adımlar |
 
 ---
@@ -486,7 +529,7 @@ SepsisAI/
 
 - **Sadece iki hastane:** Dış doğrulama tek bir görülmemiş hastaneyle (B) yapıldı.
 - **Kayıtların kesilmesi:** Tam kayıt skorları iyimser. İlk 48 saatte LightGBM 0,451 yerine 0,234 alıyor, hiç görülmemiş hastanede ise SIRS'ten ayırt edilemiyor ([9. aşama](#9-kısayolun-etkisini-ölçmek)).
-- **Yeni bir hastaneye geçiş çözülmedi:** B hastanesinin ilk 48 saatinde hiçbir model SIRS'ten belirgin şekilde iyi değil ve kısayolu kaldırmak bunu değiştirmiyor ([10. aşama](#10-kısayola-dayanamayan-eğitim)).
+- **Yeni bir hastane yerel veri gerektiriyor:** Uyarlama yapılmadan B hastanesinin ilk 48 saatinde hiçbir model SIRS'ten belirgin şekilde iyi değil ([10. aşama](#10-kısayola-dayanamayan-eğitim)); ince ayarın güvenilir olması için yaklaşık 5.000 yerel hasta gerekiyor ([11. aşama](#11-hastaneye-uyarlama)). Sadece bir yeni hastane test edildi.
 - **Etiket tanımı:** `SepsisLabel`, Sepsis-3 kriterlerinin geriye dönük uygulanmasıyla üretildi; hasta başındaki gerçek tanı zamanı farklı olabilir.
 - **Erken ilk alarmlar:** Sepsis hastalarının %57'sinde ilk alarm sepsisten 12 saatten daha önce geliyor.
 - **Sınırlı ayar:** Sistematik bir hiperparametre araması yapılmadı.
@@ -498,7 +541,8 @@ SepsisAI/
 
 - [x] **Kayıt kesilmesinden etkilenmeyen değerlendirme:** zaman ufukları ve saat katmanlı AUROC ([9. aşama](#9-kısayolun-etkisini-ölçmek))
 - [x] **Kısayola dayanamayan eğitim:** dört sürüm, üç tohum; taşınmayı düzeltmiyor ([10. aşama](#10-kısayola-dayanamayan-eğitim))
-- [ ] ⭐ **Hastaneye uyarlama:** B hastanesinin verisinin küçük bir kısmıyla eşiği yeniden ayarlamak ya da modeli ince ayarlamak; yeni hastaneden ne kadar veri gerektiğini ölçmek
+- [x] **Hastaneye uyarlama:** ~5.000 yerel hastayla ince ayar işe yarıyor; sadece eşik ayarı yaramıyor ([11. aşama](#11-hastaneye-uyarlama))
+- [ ] ⭐ **Daha az veriyle uyarlama:** Daha kararlı eşik seçimi (ör. çapraz doğrulama), daha temkinli ince ayar ve yerel veri biriktikçe sürekli güncellenen bir model
 - [ ] **Daha iyi alarm zamanlaması:** Zamanlamayı hedefleyen bir kayıp fonksiyonu ya da "sepsise kaç saat var" tahmini (time-to-event / survival modeli) ile çok erken alarmları azaltmak
 - [ ] **Alt grup analizi:** Yaş, cinsiyet ve yoğun bakım ünitesine göre performans (adalet)
 - [ ] **Kalibrasyon:** Risk skorlarını güvenilir olasılıklara çevirmek; kalibrasyon eğrileri ve karar eğrisi analizi

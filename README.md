@@ -39,6 +39,7 @@ and an interactive ICU dashboard.
 - 🔍 **A hidden dataset shortcut, found with SHAP:** septic patients' records end ~3 hours after onset while 99.4% of non-septic stays are under 60 hours, so **83% of patients still recorded at hour 72 are septic**. "Hours in ICU" is the top reason for 40% of the full model's alarms. It isn't leakage, but it would not hold in a real ICU.
 - 📉 **...and its impact was measured:** evaluating only each patient's **first 48 hours**, where the shortcut cannot act, LightGBM's utility halves (**0.451 → 0.234**), and on the unseen hospital every model drops to the level of the clinical rule (LightGBM 0.012 vs. SIRS 0.023). The underlying signal is real, though: with time held constant, AUROC stays at **0.79–0.84**.
 - 🧪 **Removing the shortcut does not fix transfer (a negative result):** models trained only on first-48-hour data, with or without time features, score **0.009–0.036** on hospital B's first 48 hours (mean of 3 seeds) vs. **0.023** for SIRS. They cost little on the same hospital, so moving to a new hospital remains the open problem.
+- 🏥 **...but adaptation with local data works:** fine-tuning the A model with data from hospital B lifts utility on B's first 48 hours from **0.023 to 0.134** with 5,000 B patients and **0.173** with 10,000, above the model's score on its own hospital (0.149). Re-tuning only the alarm threshold does nothing; below ~2,500 patients the gain depends on luck.
 - 🔔 **Fewer alarms at almost no cost:** averaging the risk over 3 hours cuts new alarms by **29%** while utility stays at 0.450.
 - 📏 **Claims are tested, not eyeballed:** patient-level bootstrap confidence intervals and multiple random seeds showed that an apparent "Transformer beats LightGBM on hospital B" result was noise.
 
@@ -46,7 +47,7 @@ and an interactive ICU dashboard.
 
 | 🏥 Patients | ⏱️ Hourly records | 🧪 Inputs | 🤖 Models | 📄 Reports | ✅ Tests |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **40,336** | **1.55 million** | **40 variables → 194 features** | **6** | **10** | **29** |
+| **40,336** | **1.55 million** | **40 variables → 194 features** | **6** | **11** | **29** |
 
 </div>
 
@@ -101,6 +102,8 @@ The metric is the official **normalized utility** of the [PhysioNet/CinC Challen
 | 10 | **The signal itself is real** | With time held constant, LightGBM's AUROC is 0.79–0.84 in every 12 h band of the first 48 h; "hour only" scores 0.48–0.56 |
 | 11 | **Training without the shortcut does not fix transfer** | First 48 h on hospital B, mean of 3 seeds: 0.009–0.036 for four LightGBM variants vs. SIRS 0.023 |
 | 12 | **Single-seed confidence intervals can mislead** | A seed-42 "significant" difference on hospital B (+0.037 [+0.022, +0.053]) did not hold across 3 seeds |
+| 13 | **Fine-tuning with local data fixes transfer** | B's first 48 h: 0.023 → 0.134 ± 0.007 (5,000 B patients) → 0.173 ± 0.020 (10,000); re-tuning only the threshold: 0.011–0.022 |
+| 14 | **About 5,000 patients (~190 septic) are needed** | Below 2,500 B patients the fine-tuned score varies by ±0.04–0.06 between repeats |
 
 ---
 
@@ -119,6 +122,7 @@ flowchart LR
     C --> H
     H --> I["🔍 SHAP explanations"]
     H --> J["🔔 Alarm burden"]
+    H --> L["🏥 Hospital adaptation"]
     I --> K["🩺 ICU dashboard"]
     J --> K
 ```
@@ -127,7 +131,7 @@ flowchart LR
 
 ## What was built
 
-The project was developed in ten stages. Each stage has its own script(s), a written report and, where relevant, tests.
+The project was developed in eleven stages. Each stage has its own script(s), a written report and, where relevant, tests.
 
 ### 1. Data pipeline
 
@@ -312,6 +316,42 @@ What this shows:
 
 This negative result points the next step towards **hospital adaptation**: using a small amount of data from the new hospital to re-tune thresholds or fine-tune the model.
 
+### 11. Hospital adaptation
+
+If the model cannot simply be carried to a new hospital, how much data from that hospital fixes it? (`scripts/21`, report: [`11_hastaneye_uyarlama.md`](reports/11_hastaneye_uyarlama.md))
+
+- Hospital B's 20,000 patients were split in half, stratified by sepsis: an **adaptation pool** and a **B test set** of 10,000 patients that no adaptation step ever touches (`splits/hospital_b_adaptation.csv`).
+- Samples of **250, 500, 1,000, 2,500, 5,000 and 10,000** patients were drawn from the pool; each size was repeated **5 times** with different patients.
+- Starting point: the A-trained "first 48 h" LightGBM from stage 10. All training, threshold selection and evaluation use each patient's first 48 hours.
+
+| Strategy | What it does |
+|---|---|
+| No adaptation | A model with the threshold chosen on A's validation set (today's situation) |
+| Threshold only | Same A model; the threshold is re-tuned on the B sample. The model does not change |
+| **Fine-tuning** | 100 extra trees are added to the A model using 70% of the B sample (learning rate 0.02); threshold tuned on the other 30% |
+| B-only model | A is ignored; a new model is trained on 70% of the B sample; threshold tuned on the other 30% |
+| SIRS | Clinical rule with its threshold tuned on the B sample |
+
+![Hospital adaptation](reports/figures/readme/adaptation.png)
+
+| Utility on B test (first 48 h), mean ± std of 5 repeats | 250 | 1,000 | 2,500 | 5,000 | 10,000 |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Septic patients in the sample (mean) | 10 | 37 | 94 | 190 | 375 |
+| No adaptation | 0.023 | 0.023 | 0.023 | 0.023 | 0.023 |
+| Threshold only | 0.011 ± 0.015 | 0.014 ± 0.009 | 0.018 ± 0.011 | 0.022 ± 0.001 | 0.021 ± 0.000 |
+| **Fine-tuning** | 0.025 ± 0.062 | 0.075 ± 0.041 | 0.068 ± 0.047 | **0.134 ± 0.007** | **0.173 ± 0.020** |
+| B-only model | −0.017 ± 0.045 | 0.019 ± 0.053 | 0.053 ± 0.029 | 0.112 ± 0.018 | 0.139 ± 0.021 |
+| SIRS (threshold tuned on B) | 0.008 ± 0.009 | 0.008 ± 0.009 | 0.011 ± 0.008 | 0.015 ± 0.000 | 0.015 ± 0.000 |
+
+What this shows:
+
+- **Re-tuning the threshold alone does nothing.** Whatever the sample size, it stays at 0.011–0.022. The problem is not where the alarm line is drawn but how the model *ranks* patients: the A model's AUROC on B is 0.709.
+- **Fine-tuning works, given enough data.** From 5,000 B patients (about 190 septic) it is consistent across repeats at **0.134 ± 0.007**, and with 10,000 it reaches **0.173**, above the same model's score on its own hospital (0.149). In the first repeat the gain over no adaptation is +0.132 [+0.094, +0.169].
+- **Below ~2,500 patients the result depends on luck.** The fine-tuned score varies by ±0.04–0.06 between repeats and sometimes falls below the unadapted model, even though AUROC already rises from 0.709 to 0.742 with 250 patients. The likely bottleneck is choosing a threshold from a handful of septic patients.
+- **Keeping A's knowledge helps.** Fine-tuning beats a model trained only on B at every size (0.173 vs. 0.139 at 10,000; B-only − fine-tuning = −0.047 [−0.077, −0.015]); with small samples a B-only model is worse than doing nothing.
+
+**Practical takeaway:** this model should not be deployed in a new hospital as is, and adjusting only its alarm threshold is not enough. Fine-tuning it on roughly **5,000 local ICU patients (~190 with sepsis)** recovers performance at the level of its original hospital.
+
 ---
 
 ## Engineering challenges and lessons learned
@@ -385,7 +425,7 @@ pip install -e .
 Every script uses a fixed random seed and reproduces the same results.
 
 <details>
-<summary><b>Show all 20 steps</b></summary>
+<summary><b>Show all 22 steps</b></summary>
 
 <br>
 
@@ -411,8 +451,10 @@ Every script uses a fixed random seed and reproduces the same results.
 | 18 | `python scripts/18_report_truncation.py` | → `reports/09_kisayol_etkisi.md` | sec |
 | 19 | `python scripts/19_shortcut_free_training.py` | Shortcut-free LightGBM variants, 3 seeds, 2 setups | 18 min |
 | 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_kisayolsuz_egitim.md` | sec |
+| 21 | `python scripts/21_hospital_adaptation.py` | Hospital adaptation: 4 strategies × 6 sample sizes × 5 repeats | 6 min |
+| 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hastaneye_uyarlama.md` | sec |
 
-Step 16 uses the results of steps 13, 14, 17 and 19.
+Step 16 uses the results of steps 13, 14, 17, 19 and 21.
 
 </details>
 
@@ -435,7 +477,7 @@ The 29 tests check that:
 ```
 SepsisAI/
 ├── app/panel.py              Streamlit ICU dashboard
-├── scripts/                  pipeline steps, run in order (01–20)
+├── scripts/                  pipeline steps, run in order (01–22)
 ├── src/sepsisai/
 │   ├── config.py             paths, variable lists, seed
 │   ├── features.py           194 causal features + readable labels (TR/EN)
@@ -446,7 +488,7 @@ SepsisAI/
 │   ├── metrics.py            utility metric, alarm-burden metrics
 │   └── stats.py              bootstrap confidence intervals
 ├── tests/                    29 tests
-├── reports/                  10 reports (Turkish), figures, result files
+├── reports/                  11 reports (Turkish), figures, result files
 ├── splits/                   patient-level splits (same patients in every experiment)
 ├── PROJE_DURUMU.md           project log, decisions and roadmap (Turkish)
 └── data/, models/            data and trained models (not in Git; rebuilt by the scripts)
@@ -480,6 +522,7 @@ Detailed reports are written in Turkish.
 | 8 | [**Results**](reports/08_sonuclar.md) | Confidence intervals, comparisons, limitations |
 | 9 | [**Shortcut impact**](reports/09_kisayol_etkisi.md) | Time horizons, time-stratified AUROC, honest scores |
 | 10 | [**Shortcut-free training**](reports/10_kisayolsuz_egitim.md) | Four LightGBM variants, 3 seeds, transfer to hospital B |
+| 11 | [**Hospital adaptation**](reports/11_hastaneye_uyarlama.md) | Threshold, fine-tuning, B-only model; how much local data is needed |
 | | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
 
 ---
@@ -488,7 +531,7 @@ Detailed reports are written in Turkish.
 
 - **Two hospitals only:** external validation uses a single unseen hospital (B).
 - **Record truncation:** full-record scores are optimistic. On the first 48 hours LightGBM scores 0.234 instead of 0.451, and on the unseen hospital it is not distinguishable from SIRS ([stage 9](#9-measuring-the-shortcuts-impact)).
-- **Transfer to a new hospital is unsolved:** on hospital B's first 48 hours no model is clearly better than SIRS, and removing the shortcut does not change that ([stage 10](#10-training-without-the-shortcut)).
+- **A new hospital needs local data:** without adaptation, no model is clearly better than SIRS on hospital B's first 48 hours ([stage 10](#10-training-without-the-shortcut)); fine-tuning needs about 5,000 local patients to be reliable ([stage 11](#11-hospital-adaptation)), and only one new hospital was tested.
 - **Label definition:** `SepsisLabel` comes from a retrospective application of Sepsis-3 criteria, not from the bedside diagnosis time.
 - **Early first alarms:** 57% of septic patients get their first alarm more than 12 hours before onset.
 - **Limited tuning:** no systematic hyperparameter search.
@@ -500,7 +543,8 @@ Detailed reports are written in Turkish.
 
 - [x] **Truncation-robust evaluation:** time horizons and time-stratified AUROC ([stage 9](#9-measuring-the-shortcuts-impact))
 - [x] **Train without the shortcut:** four variants, three seeds; it does not fix transfer ([stage 10](#10-training-without-the-shortcut))
-- [ ] ⭐ **Hospital adaptation:** use a small share of hospital B's data to re-tune the threshold or fine-tune the model, and measure how much new-hospital data is needed
+- [x] **Hospital adaptation:** fine-tuning with ~5,000 local patients works; threshold re-tuning alone does not ([stage 11](#11-hospital-adaptation))
+- [ ] ⭐ **Adaptation with less data:** steadier threshold selection (e.g. cross-validation), more conservative fine-tuning, and continual updating as local data accumulates
 - [ ] **Better alarm timing:** a timing-aware loss or a time-to-event (survival) model to reduce very early alarms
 - [ ] **Subgroup analysis:** performance by age, sex and ICU unit (fairness)
 - [ ] **Calibration:** turn risk scores into reliable probabilities; add calibration curves and decision-curve analysis

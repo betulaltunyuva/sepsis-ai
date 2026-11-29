@@ -350,7 +350,9 @@ iki hastaneden (A ve B) ~40.000 yoğun bakım hastası, saatlik 40 değişken. H
    klinik kural seviyesine düşüyor. Yine de saat sabit tutulduğunda ayırt etme gücü gerçek (AUROC 0,79–0,84).
    Bu yüzden paneldeki skorlar, bu veri setinin standart (tam kayıt) değerlendirmesine göre iyimser.
 5. Kısayolu öğrenemeyecek şekilde eğitmek (sadece ilk 48 saatle) aynı hastanede neredeyse bedelsiz, ama başka
-   hastaneye taşınmayı düzeltmiyor: yeni bir hastaneye geçiş hâlâ çözülmemiş sorun.
+   hastaneye taşınmayı düzeltmiyor.
+6. **Hastaneye uyarlama işe yarıyor:** A modeline B'nin verisiyle ince ayar yapılınca B'nin ilk 48 saatinde skor
+   0,023'ten 0,134'e (5.000 hasta) ve 0,173'e (10.000 hasta) çıkıyor. Sadece alarm eşiğini ayarlamak yetmiyor.
 
 ### Sınırlılıklar
 - Sadece iki hastane; gerçek bir hastanede test edilmedi.

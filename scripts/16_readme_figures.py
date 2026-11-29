@@ -1,6 +1,6 @@
 """README grafikleri: İngilizce (README.md) ve Türkçe (README.tr.md) sürümler.
 
-Her iki dil için aynı dokuz grafik üretilir:
+Her iki dil için aynı on grafik üretilir:
   results.png                 modellerin üç düzendeki utility'si ve %95 güven aralığı
   hospital_shift.png          aynı A modeli: A'nın test hastaları ve B hastanesi
   shortcut.png                kayıtta kalan hastalar arasında sepsis oranı (veri setindeki kısayol)
@@ -10,9 +10,10 @@ Her iki dil için aynı dokuz grafik üretilir:
   truncation_horizon.png      ufka göre utility (kısayolun etkisi)
   truncation_stratified.png   saat katmanlı AUROC (kısayolun etkisi)
   shortcut_free.png           kısayola dayanamayan eğitim: dört LightGBM sürümü, ilk 48 saat
+  adaptation.png              hastaneye uyarlama: B'den kullanılan hasta sayısına göre utility ve AUROC
 
 Çıktı: reports/figures/readme/*.png (İngilizce), reports/figures/readme/tr/*.png (Türkçe)
-Çalıştırma:  python scripts/16_readme_figures.py   (önce 13, 14, 17 ve 19. adımlar)
+Çalıştırma:  python scripts/16_readme_figures.py   (önce 13, 14, 17, 19 ve 21. adımlar)
 """
 
 import json
@@ -79,6 +80,14 @@ TEXT = {
         "sf_x": "Normalized utility, first 48 h (threshold tuned on the validation set's first 48 h)",
         "sf_note": "Diamond: mean of 3 seeds · faint dots: individual seeds · dashed line: SIRS · "
                    "panels use different x-scales",
+        "ad_strategies": {"no_adapt": "No adaptation (A threshold)", "threshold": "Threshold only (tuned on B)",
+                          "finetune": "Fine-tuning (A model + B data)", "b_only": "B-only model",
+                          "sirs": "SIRS (threshold tuned on B)"},
+        "ad_title": "Hospital adaptation: how much data from hospital B is needed? (line: mean of 5 repeats, "
+                    "band: ±1 std)",
+        "ad_x": "Hospital-B patients used (log scale)", "ad_u": "Normalized utility (B test, first 48 h)",
+        "ad_a": "AUROC (B test, first 48 h)",
+        "ad_note": "In AUROC, \"no adaptation\" and \"threshold only\" coincide (the model does not change)",
         "pct": lambda v, d=0: f"{v:.{d}f}%",
         "num": lambda v, d=2: f"{v:.{d}f}",
         "int": lambda v: f"{v:,}",
@@ -121,6 +130,13 @@ TEXT = {
         "sf_x": "Normalize utility, ilk 48 sa (eşik doğrulama setinin ilk 48 saatinde seçildi)",
         "sf_note": "Elmas: 3 tohumun ortalaması · soluk noktalar: tek tek tohumlar · kesikli çizgi: SIRS · "
                    "panellerin yatay ölçekleri farklı",
+        "ad_strategies": {"no_adapt": "Uyarlama yok (A eşiği)", "threshold": "Sadece eşik (B'de seçildi)",
+                          "finetune": "İnce ayar (A modeli + B verisi)", "b_only": "Sadece B modeli",
+                          "sirs": "SIRS (eşik B'de seçildi)"},
+        "ad_title": "Hastaneye uyarlama: B'den ne kadar veri gerekiyor? (çizgi: 5 tekrarın ortalaması, bant: ±1 std)",
+        "ad_x": "B hastanesinden kullanılan hasta sayısı (log ölçek)",
+        "ad_u": "Normalize utility (B test, ilk 48 sa)", "ad_a": "AUROC (B test, ilk 48 sa)",
+        "ad_note": "AUROC'ta \"uyarlama yok\" ve \"sadece eşik\" aynı (model değişmiyor)",
         "pct": lambda v, d=0: f"%{v:.{d}f}".replace(".", ","),
         "num": lambda v, d=2: f"{v:.{d}f}".replace(".", ","),
         "int": lambda v: f"{v:,}".replace(",", "."),
@@ -431,6 +447,42 @@ def shortcut_free_figure(lang) -> None:
     save(fig, lang, "shortcut_free.png")
 
 
+AD_COLORS = {"no_adapt": MUTED, "threshold": ORANGE, "finetune": BLUE, "b_only": "#1baf7a", "sirs": "#e87ba4"}
+
+
+def adaptation_figure(lang) -> None:
+    """11_adaptation.json'dan: B'den kullanılan hasta sayısına göre utility ve AUROC (scripts/21)."""
+    t = TEXT[lang]
+    r = json.loads((RESULTS_DIR / "11_adaptation.json").read_text(encoding="utf-8"))
+    rows, sizes = pd.DataFrame(r["rows"]), r["sample_sizes"]
+    agg = rows.groupby(["strategy", "n"])[["utility", "auroc"]].agg(["mean", "std"])
+    n_fmt = (lambda n: f"{n:,}") if lang == "en" else (lambda n: f"{n:,}".replace(",", "."))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.4), facecolor=SURFACE)
+    for ax, metric, ylabel in [(axes[0], "utility", t["ad_u"]), (axes[1], "auroc", t["ad_a"])]:
+        style(ax, grid_axis="both")
+        ax.spines["left"].set_visible(True)
+        ax.spines["left"].set_color(AXIS)
+        for s, color in AD_COLORS.items():
+            d = agg.loc[s].reindex(sizes)
+            mean, std = d[(metric, "mean")], d[(metric, "std")].fillna(0)
+            ls = "--" if s in ("no_adapt", "sirs") else "-"
+            ax.plot(sizes, mean, ls, marker="o", ms=5, color=color, lw=2, mec=SURFACE, mew=1.2,
+                    label=t["ad_strategies"][s])
+            ax.fill_between(sizes, mean - std, mean + std, color=color, alpha=0.12, lw=0)
+        ax.set_xscale("log")
+        ax.set_xticks(sizes, [n_fmt(n) for n in sizes])
+        ax.minorticks_off()
+        ax.set_xlabel(t["ad_x"], fontsize=9.5, color=INK_2)
+        ax.set_ylabel(ylabel, fontsize=9.5, color=INK_2)
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: t["num"](v, 2)))
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, 0.04), ncol=5, frameon=False, fontsize=8.5)
+    fig.suptitle(t["ad_title"], fontsize=11, color=INK, x=0.01, ha="left")
+    fig.text(0.5, 0.005, t["ad_note"], fontsize=8, color=MUTED, ha="center")
+    fig.tight_layout(rect=(0, 0.11, 1, 1))
+    save(fig, lang, "adaptation.png")
+
+
 if __name__ == "__main__":
     iv, base, drops = load_results()
     curve = stay_curve()
@@ -446,4 +498,5 @@ if __name__ == "__main__":
         alarms_figure(lang, alarms)
         truncation_figures(lang)
         shortcut_free_figure(lang)
-    print(f"Kaydedildi: {OUT_DIRS['en']} ve {OUT_DIRS['tr']} (her birinde 9 grafik)")
+        adaptation_figure(lang)
+    print(f"Kaydedildi: {OUT_DIRS['en']} ve {OUT_DIRS['tr']} (her birinde 10 grafik)")
