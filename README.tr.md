@@ -490,6 +490,7 @@ SepsisAI/
 ├── tests/                    29 test
 ├── reports/                  11 rapor, grafikler, sonuç dosyaları
 ├── splits/                   hasta bazlı bölmeler (her deneyde aynı hastalar)
+├── paper/                    araştırma makalesi taslağı (İngilizce)
 ├── PROJE_DURUMU.md           proje günlüğü, kararlar ve yol haritası
 └── data/, models/            veri ve eğitilmiş modeller (Git'e girmez, script'lerle üretilir)
 ```
@@ -521,6 +522,7 @@ SepsisAI/
 | 9 | [**Kısayolun etkisi**](reports/09_kisayol_etkisi.md) | Zaman ufukları, saat katmanlı AUROC, dürüst skorlar |
 | 10 | [**Kısayola dayanamayan eğitim**](reports/10_kisayolsuz_egitim.md) | Dört LightGBM sürümü, 3 tohum, B hastanesine taşınma |
 | 11 | [**Hastaneye uyarlama**](reports/11_hastaneye_uyarlama.md) | Eşik, ince ayar, sadece B modeli; ne kadar yerel veri gerekiyor |
+| 📝 | [**Makale taslağı (İngilizce)**](paper/SepsisAI_paper.md) | Tüm bulguların kısa bir araştırma makalesi olarak yazılmış hali |
 | | [**Proje durumu ve yol haritası**](PROJE_DURUMU.md) | Yapılanlar, kararlar, sonraki adımlar |
 
 ---

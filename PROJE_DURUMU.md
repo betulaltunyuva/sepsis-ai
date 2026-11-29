@@ -364,7 +364,9 @@ data/, models/               veri ve modeller (Git'e girmez)
 
 ### E. Akademik
 - [ ] **Literatür taraması:** PhysioNet 2019 üzerine yapılmış çalışmalar; kayıt kesilmesi gözlemi daha önce raporlanmış mı?
-- [ ] **Yazıya dökmek:** Blog yazısı, Medium makalesi ya da öğrenci sempozyumu bildirisi.
+- [x] **Makale taslağı:** [paper/SepsisAI_paper.md](paper/SepsisAI_paper.md), İngilizce, tüm aşamaların bulguları (29 Kasım 2026). Göndermeden önce: kaynakları ve literatürü kontrol etmek, kurum bilgisi eklemek, PDF/LaTeX'e çevirmek.
+- [ ] **Türkçe sürüm / başvuru:** Taslağı TÜBİTAK 2209-A ya da bir Türkçe sempozyum için uyarlamak.
+- [ ] **Blog / Medium yazısı:** Teknik olmayan okuyucular için kısa bir anlatım.
 - [ ] **TÜBİTAK 2209-A:** B'deki ⭐ maddeler ve C'deki dış doğrulama ile genişletilirse başvuruya temel olabilir.
 
 ---

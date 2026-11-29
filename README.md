@@ -490,6 +490,7 @@ SepsisAI/
 ├── tests/                    29 tests
 ├── reports/                  11 reports (Turkish), figures, result files
 ├── splits/                   patient-level splits (same patients in every experiment)
+├── paper/                    research paper draft (English)
 ├── PROJE_DURUMU.md           project log, decisions and roadmap (Turkish)
 └── data/, models/            data and trained models (not in Git; rebuilt by the scripts)
 ```
@@ -523,6 +524,7 @@ Detailed reports are written in Turkish.
 | 9 | [**Shortcut impact**](reports/09_kisayol_etkisi.md) | Time horizons, time-stratified AUROC, honest scores |
 | 10 | [**Shortcut-free training**](reports/10_kisayolsuz_egitim.md) | Four LightGBM variants, 3 seeds, transfer to hospital B |
 | 11 | [**Hospital adaptation**](reports/11_hastaneye_uyarlama.md) | Threshold, fine-tuning, B-only model; how much local data is needed |
+| 📝 | [**Paper draft (English)**](paper/SepsisAI_paper.md) | All findings written up as a short research paper |
 | | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
 
 ---

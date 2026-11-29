@@ -1,0 +1,179 @@
+# Record-Length Shortcuts and Hospital Shift in Early Sepsis Prediction: A Re-evaluation on the PhysioNet/CinC 2019 Challenge Data
+
+**Betül ALTUNYUVA**
+
+*Draft · November 2026*
+
+> **Note to the author (remove before submission):** affiliation and contact details are left blank. The references below were chosen because they are well established, but every citation, page number and year should be checked against the original source. A short literature search is also needed to see whether the record-length artifact (Section 3.2) has been described before; the text deliberately avoids novelty claims until then.
+
+---
+
+## Abstract
+
+**Background.** Machine-learning models for early sepsis prediction are often developed and compared on the PhysioNet/Computing in Cardiology Challenge 2019 data, using the challenge's normalized utility score on complete ICU records.
+
+**Methods.** We trained clinical rules (SIRS, qSOFA), logistic regression, LightGBM on 194 causal hourly features, and causal GRU and Transformer sequence models on 40,336 ICU patients from two hospitals (A and B), with patient-level splits, external validation on the unseen hospital, patient-level bootstrap confidence intervals and multiple random seeds. We then explained alarms with TreeSHAP, re-evaluated all models on each patient's first *H* hours, retrained models that cannot exploit record length, and tested hospital adaptation with 250–10,000 patients from the new hospital.
+
+**Results.** On complete records LightGBM reached a utility of 0.451 (95% CI 0.414–0.489) versus 0.083 for SIRS, but fell to 0.262 when trained on hospital A and tested on hospital B. SHAP showed that "hours in ICU" was the top reason for 40% of alarms. The data explain why: septic patients' records end at most ~3 hours after onset while 99.4% of non-septic stays are shorter than 60 hours, so 83% of patients still recorded at hour 72 are septic. Restricting evaluation to the first 48 hours, where this cannot act, halved the internal score (0.234) and brought the external score to the level of the clinical rule (0.012 vs. 0.023), although discrimination at fixed ICU time remained real (AUROC 0.79–0.84). Training without the shortcut did not restore transfer (0.009–0.036 across variants, mean of three seeds). Fine-tuning the hospital-A model with local data did: utility on hospital B's first 48 hours rose from 0.023 to 0.134 ± 0.007 with 5,000 local patients and 0.173 ± 0.020 with 10,000, while re-tuning only the alarm threshold had no effect.
+
+**Conclusions.** Complete-record utility on this dataset overstates performance because of how records were truncated, and models do not transfer to a new hospital without local data. We recommend horizon-restricted, time-stratified evaluation, multiple seeds, and planning for local fine-tuning with on the order of a few thousand ICU admissions.
+
+---
+
+## 1. Introduction
+
+Sepsis is life-threatening organ dysfunction caused by a dysregulated host response to infection [1]. Early treatment improves outcomes, which has motivated many models that predict sepsis hours before clinical recognition from routinely collected vital signs and laboratory values. The PhysioNet/Computing in Cardiology Challenge 2019 [2] provided a widely used public benchmark: hourly data from ICU patients in two hospitals, a label that turns positive six hours before the clinical onset defined by Sepsis-3, and a *normalized utility* score that rewards timely alarms and penalizes late or false ones.
+
+Two concerns recur in clinical machine learning. First, models can learn *shortcuts*: features that predict the label in a given dataset for reasons unrelated to the clinical mechanism [3, 4]. Second, models validated in one hospital often degrade in another [4, 5]. This work asks how strongly both affect early sepsis prediction on the PhysioNet 2019 data, and what can be done about them. Our contributions are:
+
+1. A careful baseline: clinical rules, logistic regression, LightGBM and causal sequence models, evaluated with patient-level splits, an unseen-hospital test, bootstrap confidence intervals and multiple seeds.
+2. An explanation-driven finding: alarm-level SHAP analysis exposes a record-length shortcut, and the data show why it exists.
+3. A quantification of its impact through horizon-restricted and time-stratified evaluation.
+4. A negative result: models that cannot learn the shortcut do not transfer better.
+5. A hospital-adaptation experiment that measures how much local data is needed.
+
+## 2. Data and methods
+
+### 2.1 Data
+
+The challenge's public training data contain 40,336 ICU patients from hospital A (20,336; 8.8% septic) and hospital B (20,000; 5.7% septic), with 1,552,210 hourly records of 40 variables: 8 vital signs, 26 laboratory values and 6 demographic/admission fields [2]. `SepsisLabel` is 1 from six hours before the clinical sepsis time *t*<sub>sepsis</sub> onward. Only 1.8% of hours are positive, and 83–99% of laboratory values are missing in any given hour.
+
+### 2.2 Evaluation protocol
+
+- **Splits.** Patients (not hours) were split 70/15/15 into training, validation and test sets, stratified by hospital and sepsis status.
+- **External validation.** Models were also trained on hospital A only and evaluated on A's held-out patients (A → A) and on all of hospital B (A → B).
+- **Metric.** The challenge's normalized utility [2], re-implemented in vectorized form and verified against a line-by-line port of the reference code. AUROC and AUPRC are reported as secondary metrics.
+- **Thresholds** were always chosen on validation data, never on test data.
+- **Uncertainty.** 95% confidence intervals from 1,000 patient-level bootstrap resamples, paired across models; key experiments were repeated with three random seeds (42, 7, 123).
+
+### 2.3 Features and models
+
+LightGBM [6] used 194 hourly features computed only from data available up to that hour: last observed values, measurement history (hours since last measurement, number and rate of measurements), six-hour trends of vital signs, changes between the last two laboratory results, and clinical scores (shock index, SIRS, qSOFA, a partial SOFA score and its 24-hour rise). Unit tests verify that truncating a record at hour *t* never changes the features at hour *t*, and that patients never influence each other.
+
+Sequence models received 109 raw inputs per hour (last value, an observation mask and log time since last measurement for 34 variables, in the spirit of GRU-D [7], plus static fields). The GRU [8] used a 128-unit input embedding and two unidirectional layers; the Transformer [9] used a 64-dimensional embedding with learned positions, two encoder layers, four heads and a causal attention mask. Both were trained with weighted per-hour cross-entropy and early stopping on validation AUPRC; tests verify that future inputs and padding never change earlier outputs.
+
+### 2.4 Explanation, shortcut analysis and adaptation
+
+- **SHAP.** Exact TreeSHAP values [10, 11] for LightGBM, computed for random test hours and for every alarm hour.
+- **Horizon evaluation.** Every model was re-evaluated on each patient's first *H* ∈ {24, 36, 48, 60} hours, with the threshold re-tuned on the validation set's same horizon.
+- **Time-stratified AUROC.** Discrimination was measured within 12-hour bands of ICU time, which neutralizes length of stay.
+- **Shortcut-free training.** Four LightGBM variants (complete vs. first-48-hour training data, with vs. without time features), three seeds each.
+- **Hospital adaptation.** Hospital B was split into an adaptation pool and a 10,000-patient test set (368 patients septic within the first 48 hours) that was never used for adaptation. From the pool we drew 250–10,000 patients, five repeats per size. Strategies: no adaptation; threshold re-tuning only; fine-tuning (100 additional trees on the hospital-A model, learning rate 0.02, using 70% of the sample, threshold on the remaining 30%); a model trained on the hospital-B sample alone; and SIRS with a locally tuned threshold.
+
+## 3. Results
+
+### 3.1 Standard evaluation
+
+![Utility of all models with 95% confidence intervals](../reports/figures/readme/results.png)
+
+**Table 1.** Normalized utility on complete records (95% CI).
+
+| Model | Internal test | A → A | A → B |
+|---|:---:|:---:|:---:|
+| LightGBM (194 features) | **0.451** (0.414–0.489) | **0.422** (0.374–0.468) | 0.262 (0.237–0.290) |
+| LightGBM, no time features | 0.419 (0.378–0.458) | 0.364 (0.319–0.414) | 0.240 (0.215–0.264) |
+| Causal Transformer | 0.365 (0.324–0.401) | 0.380 (0.329–0.426) | 0.272 (0.245–0.299) |
+| GRU | 0.369 (0.328–0.408) | 0.325 (0.269–0.373) | 0.164 (0.137–0.191) |
+| Logistic regression | 0.322 | 0.357 | 0.238 |
+| SIRS | 0.083 | 0.053 | −0.014 |
+
+LightGBM was best on the same hospitals (internal AUROC 0.852). On hospital B, a single run suggested the Transformer generalized better (0.272 vs. 0.262), but the paired bootstrap difference was not distinguishable from zero (+0.010, CI −0.007 to +0.026), and the mean over three seeds was 0.268 for both. The Transformer was more stable across seeds (SD 0.005 vs. 0.013).
+
+### 3.2 A record-length shortcut
+
+On the internal test set, "hours in ICU" was the single largest SHAP contribution for 40% of the full model's alarms, and admission-related features drove 45% of them. Removing time features cost only 0.033 utility, which had hidden this reliance.
+
+![Share of septic patients among those still recorded](../reports/figures/readme/shortcut.png)
+
+The cause lies in how records end. Septic patients' records end at most about three hours after *t*<sub>sepsis</sub> (exactly three hours for 64%, two hours for 27%), which is where the utility window closes. In contrast, 99.4% of non-septic stays are shorter than 60 hours. As a result, the share of septic patients among those still recorded rises from 7.3% overall to 83% at hour 72 (1,030 patients). A causal model cannot see when a record will end, so this is not leakage; but "still being in the ICU" carries information here that it would not carry in a real ICU.
+
+### 3.3 Impact of the shortcut
+
+![Utility by evaluated horizon](../reports/figures/readme/truncation_horizon.png)
+
+**Table 2.** Utility on each patient's first 48 hours (95% CI).
+
+| Model | Internal test | A → B |
+|---|:---:|:---:|
+| LightGBM | 0.234 (0.174–0.288) | 0.012 (−0.017–0.042) |
+| LightGBM, no time features | 0.212 (0.141–0.269) | 0.049 (0.020–0.076) |
+| GRU | 0.162 (0.105–0.215) | −0.027 (−0.056–0.002) |
+| Causal Transformer | 0.102 (0.049–0.147) | 0.024 (−0.006–0.051) |
+| SIRS | 0.008 (−0.005–0.023) | 0.023 (0.014–0.035) |
+
+Restricted to the first 48 hours, LightGBM's internal utility fell from 0.451 to 0.234. Part of the inflation comes from the evaluation population rather than the model: SIRS, which uses no time information, also rose from 0.008 (first 48 hours) to 0.083 (complete records), because after hour 60 almost any alarm falls on a septic patient. On hospital B, LightGBM was not distinguishable from SIRS in the first 48 hours (difference −0.012, CI −0.041 to +0.018); almost all of its 0.262 complete-record score came after hour 60 (0.047 within the first 60 hours).
+
+The physiological signal itself was real. Within 12-hour ICU-time bands of the first 48 hours, LightGBM's AUROC was 0.79–0.84 on the internal test set, whereas a score that only knows the hour reached 0.48–0.56. The difficulty lies in the *timing* that utility rewards, especially for patients who become septic soon after admission.
+
+### 3.4 Training without the shortcut
+
+![Shortcut-free training](../reports/figures/readme/shortcut_free.png)
+
+**Table 3.** Utility on the first 48 hours, mean ± SD over three seeds.
+
+| Variant | Internal test | A → A | A → B |
+|---|:---:|:---:|:---:|
+| Complete records, all features | 0.220 ± 0.012 | 0.172 ± 0.009 | 0.027 ± 0.024 |
+| Complete records, no time features | 0.202 ± 0.014 | 0.149 ± 0.012 | 0.036 ± 0.016 |
+| First 48 h only | 0.216 ± 0.016 | 0.149 ± 0.004 | 0.020 ± 0.010 |
+| First 48 h only, no time features | 0.201 ± 0.005 | 0.149 ± 0.015 | 0.009 ± 0.010 |
+| SIRS | 0.008 | 0.001 | 0.023 |
+
+Training only on the first 48 hours removes the opportunity to learn the shortcut and cost almost nothing internally (0.216 vs. 0.220); it also reduced the SHAP share of time features from 9.1% to 6.7%. It did **not** improve transfer: on hospital B all variants stayed at the level of the clinical rule, with differences no larger than seed-to-seed variation.
+
+Two single-seed results did not survive replication. With seed 42, the model without time features appeared significantly better than the full model on hospital B (+0.037, CI +0.022 to +0.053), and first-48-hour training appeared significantly better as well (+0.020, CI +0.003 to +0.036); averaged over three seeds, neither difference was consistent. Patient-level bootstrap intervals capture test-set variability but not training randomness.
+
+### 3.5 Hospital adaptation
+
+![Hospital adaptation](../reports/figures/readme/adaptation.png)
+
+**Table 4.** Utility on hospital B's held-out test set (first 48 hours), mean ± SD over five repeats.
+
+| Hospital-B patients used | 250 | 1,000 | 2,500 | 5,000 | 10,000 |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Septic patients in the sample (mean) | 10 | 37 | 94 | 190 | 375 |
+| No adaptation | 0.023 | 0.023 | 0.023 | 0.023 | 0.023 |
+| Threshold re-tuning only | 0.011 ± 0.015 | 0.014 ± 0.009 | 0.018 ± 0.011 | 0.022 ± 0.001 | 0.021 ± 0.000 |
+| **Fine-tuning** | 0.025 ± 0.062 | 0.075 ± 0.041 | 0.068 ± 0.047 | **0.134 ± 0.007** | **0.173 ± 0.020** |
+| Hospital-B model only | −0.017 ± 0.045 | 0.019 ± 0.053 | 0.053 ± 0.029 | 0.112 ± 0.018 | 0.139 ± 0.021 |
+| SIRS, local threshold | 0.008 ± 0.009 | 0.008 ± 0.009 | 0.011 ± 0.008 | 0.015 ± 0.000 | 0.015 ± 0.000 |
+
+Re-tuning only the threshold had no effect at any sample size; the hospital-A model's AUROC on hospital B (0.709) shows that the problem is ranking, not the operating point. Fine-tuning became consistent from 5,000 patients (about 190 septic) and reached 0.173 with 10,000, above the same model's score on its own hospital (0.149); in the first repeat the gain over no adaptation was +0.132 (CI +0.094 to +0.169). It outperformed a model trained on hospital-B data alone at every size (0.173 vs. 0.139 at 10,000; difference −0.047, CI −0.077 to −0.015). Below about 2,500 patients the gain varied widely between repeats (SD 0.04–0.06), although AUROC already improved from 0.709 to 0.742 with 250 patients. The likely bottleneck is selecting a threshold from a handful of septic patients.
+
+### 3.6 Alarm burden
+
+At the utility-optimal threshold on complete records, LightGBM alarmed 82% of septic patients within the ideal window (12 hours before to 3 hours after onset), but 30% of non-septic patients received at least one false alarm and 57% of septic patients received their first alarm more than 12 hours before onset. Averaging the risk over the last three hours reduced new alarms per patient-day by 29% (0.47 to 0.33) at essentially unchanged utility (0.450).
+
+## 4. Discussion
+
+**Complete-record utility is optimistic on this dataset.** The record-length artifact rewards any signal correlated with time in the ICU, and even a time-agnostic rule benefits from the late, mostly-septic population. Comparisons on these data should therefore also report horizon-restricted utility and time-stratified discrimination. Aggregate ablations are not enough to detect such reliance: removing time features changed utility by only 0.03, while per-alarm explanations showed that 40% of alarms depended on it.
+
+**Hospital shift is the larger problem, and it is not caused by the shortcut.** Models that could not learn the shortcut transferred no better. The two hospitals differ in patient mix and measurement practice (for example, EtCO2 is never recorded in hospital A), and the hospital-A model's ranking of hospital-B patients is weak. Re-tuning the threshold, the cheapest form of local calibration, cannot fix a ranking problem.
+
+**Local fine-tuning is effective but needs data.** Starting from the hospital-A model was better than training locally from scratch at every sample size, and a few thousand local admissions were enough to exceed the original hospital's performance. With fewer patients the result was unreliable, mainly because too few septic cases were available to choose an operating point.
+
+**Methodological lessons.** Single-seed bootstrap intervals produced two "significant" differences that did not replicate across seeds. Reporting both test-set uncertainty and training-seed variability is cheap for gradient-boosted models and should be routine.
+
+**Limitations.** Only two hospitals were available; the challenge's third, hidden hospital is not public, and adaptation was tested on a single new hospital. Labels come from a retrospective application of Sepsis-3 criteria. Hyperparameters were not systematically tuned, fine-tuning settings were fixed, and no prospective or clinical evaluation was performed. The models are for research only and must not be used for clinical decisions.
+
+## 5. Conclusion
+
+On the PhysioNet/CinC 2019 data, a strong gradient-boosted model clearly outperforms clinical rules, but standard complete-record evaluation overstates its performance because of how records were truncated, and it does not transfer to an unseen hospital. Removing the shortcut does not solve transfer; fine-tuning with a few thousand local ICU admissions does. Horizon-restricted evaluation, time-stratified discrimination, alarm-level explanations, multi-seed reporting and an explicit plan for local adaptation should accompany models developed on this benchmark.
+
+## Code and data availability
+
+All code, tests and reports are in the project repository (scripts `01`–`22`, run in order). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
+
+## References
+
+1. Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). *JAMA*. 2016;315(8):801–810.
+2. Reyna MA, Josef CS, Jeter R, Shashikumar SP, Westover MB, Nemati S, Clifford GD, Sharma A. Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. *Critical Care Medicine*. 2020;48(2):210–217.
+3. Geirhos R, Jacobsen JH, Michaelis C, et al. Shortcut learning in deep neural networks. *Nature Machine Intelligence*. 2020;2:665–673.
+4. Zech JR, Badgeley MA, Liu M, Costa AB, Titano JJ, Oermann EK. Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study. *PLOS Medicine*. 2018;15(11):e1002683.
+5. Wong A, Otles E, Donnelly JP, et al. External Validation of a Widely Implemented Proprietary Sepsis Prediction Model in Hospitalized Patients. *JAMA Internal Medicine*. 2021;181(8):1065–1070.
+6. Ke G, Meng Q, Finley T, et al. LightGBM: A Highly Efficient Gradient Boosting Decision Tree. *Advances in Neural Information Processing Systems* 30. 2017.
+7. Che Z, Purushotham S, Cho K, Sontag D, Liu Y. Recurrent Neural Networks for Multivariate Time Series with Missing Values. *Scientific Reports*. 2018;8:6085.
+8. Cho K, van Merriënboer B, Gulcehre C, et al. Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. *Proceedings of EMNLP*. 2014.
+9. Vaswani A, Shazeer N, Parmar N, et al. Attention Is All You Need. *Advances in Neural Information Processing Systems* 30. 2017.
+10. Lundberg SM, Lee SI. A Unified Approach to Interpreting Model Predictions. *Advances in Neural Information Processing Systems* 30. 2017.
+11. Lundberg SM, Erion G, Chen H, et al. From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*. 2020;2:56–67.
