@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="1200" height="330" role="img" aria-label="SepsisAI: predicting sepsis in the ICU hours before diagnosis">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0.35">
+      <stop offset="0" stop-color="#0e1729"/>
+      <stop offset="0.55" stop-color="#16294a"/>
+      <stop offset="1" stop-color="#1d5fa8"/>
+    </linearGradient>
+    <linearGradient id="risk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e34948" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#e34948" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#ffffff" fill-opacity="0.07"/>
+    </pattern>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="330" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="330" rx="18" fill="url(#dots)"/>
+  <circle cx="1140" cy="20" r="160" fill="#ffffff" fill-opacity="0.05"/>
+  <circle cx="-30" cy="360" r="130" fill="#ffffff" fill-opacity="0.04"/>
+
+  <!-- text -->
+  <text x="60" y="78" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="4" fill="#9cc6f5">ICU · EARLY WARNING · MACHINE LEARNING</text>
+  <text x="58" y="152" font-family="Georgia, 'Times New Roman', serif" font-size="74" font-weight="700" fill="#ffffff">SepsisAI</text>
+  <text x="60" y="194" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="25" fill="#e6eef8">Predicting sepsis hours before diagnosis,</text>
+  <text x="60" y="228" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#ffffff">and testing what the benchmark hides</text>
+
+  <!-- chips -->
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" font-weight="700">
+    <rect x="60" y="252" width="172" height="32" rx="16" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.5"/>
+    <text x="146" y="273" text-anchor="middle" fill="#ffffff">40,336 ICU patients</text>
+    <rect x="244" y="252" width="186" height="32" rx="16" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.5"/>
+    <text x="337" y="273" text-anchor="middle" fill="#ffffff">LightGBM · Transformer</text>
+    <rect x="442" y="252" width="214" height="32" rx="16" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.5"/>
+    <text x="549" y="273" text-anchor="middle" fill="#ffffff">SHAP · hospital adaptation</text>
+  </g>
+
+  <!-- monitor -->
+  <rect x="712" y="46" width="442" height="244" rx="16" fill="#0a1220" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.22"/>
+  <rect x="712" y="46" width="442" height="244" rx="16" fill="url(#grid)"/>
+  <circle cx="736" cy="68" r="5" fill="#1baf7a"/>
+  <text x="750" y="73" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#cfe3fb" letter-spacing="1">PATIENT · BED 4</text>
+  <text x="1134" y="73" text-anchor="end" font-family="Consolas, Menlo, monospace" font-size="15" font-weight="700" fill="#34d399">HR 92</text>
+
+  <!-- heartbeat -->
+  <polyline fill="none" stroke="#34d399" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"
+    points="732,112 790,112 800,104 808,112 830,112 838,88 846,132 854,112 900,112 910,104 918,112 940,112 948,88 956,132 964,112 1010,112 1020,104 1028,112 1050,112 1058,88 1066,132 1074,112 1134,112"/>
+
+  <!-- ideal alarm window and sepsis onset -->
+  <rect x="1012" y="140" width="96" height="130" fill="#1baf7a" fill-opacity="0.16"/>
+  <line x1="1084" y1="140" x2="1084" y2="270" stroke="#ff6b6b" stroke-width="2.2"/>
+  <text x="1090" y="156" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffb3b3">SEPSIS</text>
+
+  <!-- threshold -->
+  <line x1="732" y1="214" x2="1134" y2="214" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.4" stroke-dasharray="6 5"/>
+  <text x="736" y="208" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#ffffff" fill-opacity="0.7">alarm threshold</text>
+
+  <!-- risk curve -->
+  <path d="M732,256 C800,254 860,258 920,250 C960,244 990,236 1010,214 C1026,196 1036,166 1046,154 C1056,150 1070,158 1084,166 C1100,176 1116,182 1134,178 L1134,270 L732,270 Z" fill="url(#risk)"/>
+  <path d="M732,256 C800,254 860,258 920,250 C960,244 990,236 1010,214 C1026,196 1036,166 1046,154 C1056,150 1070,158 1084,166 C1100,176 1116,182 1134,178" fill="none" stroke="#ff6b6b" stroke-width="3"/>
+  <text x="736" y="282" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="11" fill="#ffffff" fill-opacity="0.7">sepsis risk</text>
+
+  <!-- alarm marker -->
+  <polygon points="1010,198 1020,216 1000,216" fill="#ffd166" stroke="#0a1220" stroke-width="1.5"/>
+  <rect x="954" y="226" width="112" height="24" rx="12" fill="#ffd166"/>
+  <text x="1010" y="243" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0a1220">ALARM · 6 h early</text>
+</svg>

@@ -1,4 +1,4 @@
-# SepsisAI: Proje Durumu ve Yol Haritası
+﻿# SepsisAI: Proje Durumu ve Yol Haritası
 
 > **Son güncelleme:** 29 Kasım 2026
 > **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor). Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI.
@@ -28,7 +28,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 22 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/22` arası; 16. adım README grafiklerini üretir)
+- 24 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/24` arası; 16, 23 ve 24. adımlar README görsellerini üretir)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
 - 11 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
@@ -180,7 +180,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 ### Sonrası: GitHub ve README'ler (6 Kasım 2026)
 
 - Proje gizli bir GitHub deposuna yüklendi.
-- `README.md` İngilizce ve ayrıntılı, `README.tr.md` aynı derinlikte Türkçe. Grafikleri `scripts/16_readme_figures.py` iki dilde üretiyor.
+- `README.md` İngilizce ve ayrıntılı, `README.tr.md` aynı derinlikte Türkçe. Üstte banner (`assets/banner*.svg`) ve hareketli hasta demosu (`assets/demo*.gif`, `scripts/23_readme_demo.py`), "dört grafikte hikâye" kartları (`scripts/24_readme_story.py`); aşamaların ayrıntıları açılır kapanır bölümlerde. Ayrıntılı grafikleri `scripts/16_readme_figures.py` iki dilde üretiyor.
 
 ### Aşama 9: Kısayolun etkisini ölçmek (28 Kasım 2026)
 
