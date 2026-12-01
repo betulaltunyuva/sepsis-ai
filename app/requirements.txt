@@ -1,7 +1,7 @@
-# Dependencies of the live demo on Streamlit Community Cloud (app/panel.py in demo mode).
+﻿# Dependencies of the live demo on Streamlit Community Cloud (app/panel.py in demo mode).
 # Streamlit Cloud reads this file because it sits next to the entrypoint; it does not need
 # PyTorch or LightGBM, because predictions and SHAP reasons are precomputed in demo/.
-streamlit==1.65.0
+streamlit==1.67.0
 pandas==2.3.3
 pyarrow==25.0.1
 numpy==2.2.6

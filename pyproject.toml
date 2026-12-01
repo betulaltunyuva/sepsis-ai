@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=84.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,9 +7,10 @@ name = "sepsisai"
 version = "0.1.0"
 description = "Early prediction of sepsis in the ICU on PhysioNet/CinC 2019 data: causal features, LightGBM, deep sequence models, SHAP and hospital adaptation"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Betül ALTUNYUVA" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
 where = ["src"]
