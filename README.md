@@ -5,7 +5,7 @@
 <br>
 <br>
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![LightGBM](https://img.shields.io/badge/LightGBM-4.7-2a78d6?style=for-the-badge)
 ![PyTorch](https://img.shields.io/badge/PyTorch-GRU%20·%20Transformer-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
 ![SHAP](https://img.shields.io/badge/SHAP-explanations-6250d6?style=for-the-badge)
@@ -510,7 +510,7 @@ The summary metrics at the top are computed on the **full** test sets, so they m
 
 ## 🚀 Getting started
 
-Python 3.10+ is enough; no GPU is needed and everything runs on a regular laptop.
+Python 3.11+ is enough; no GPU is needed and everything runs on a regular laptop.
 
 ```bash
 git clone https://github.com/betulaltunyuva/SepsisAI.git

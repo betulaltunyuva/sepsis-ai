@@ -278,7 +278,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ## 5. Teknik altyapı
 
-**Ortam:** Python 3.10, sanal ortam `C:\Users\huawei\.venvs\sepsisai`. GPU gerekmez.
+**Ortam:** Python 3.11, sanal ortam proje klasörünün dışında (OneDrive senkronize etmesin diye). GPU gerekmez. Python 3.10'dan 3.11'e, güvenlik düzeltmeleri (Pillow 13, Streamlit 1.67) 3.11 istediği için geçildi; kayıtlı modeller yeni ortamda birebir aynı skorları veriyor.
 
 **Depo:** https://github.com/betulaltunyuva/SepsisAI (gizli). Yerel `main` dalı `origin/main`'i takip ediyor; commit'ten sonra `git push` yeterli.
 
