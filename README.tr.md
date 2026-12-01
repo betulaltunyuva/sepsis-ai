@@ -10,7 +10,8 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-GRU%20·%20Transformer-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
 ![SHAP](https://img.shields.io/badge/SHAP-a%C3%A7%C4%B1klamalar-6250d6?style=for-the-badge)
 ![Streamlit](https://img.shields.io/badge/Streamlit-panel-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
-![Testler](https://img.shields.io/badge/testler-29%20ge%C3%A7ti-1baf7a?style=for-the-badge&logo=pytest&logoColor=white)
+[![Testler](https://img.shields.io/github/actions/workflow/status/betulaltunyuva/SepsisAI/tests.yml?branch=main&style=for-the-badge&label=testler&logo=githubactions&logoColor=white)](https://github.com/betulaltunyuva/SepsisAI/actions/workflows/tests.yml)
+[![Lisans](https://img.shields.io/badge/lisans-MIT-1baf7a?style=for-the-badge)](LICENSE)
 ![Veri](https://img.shields.io/badge/veri-PhysioNet%202019-52514e?style=for-the-badge)
 
 **[📖 Hakkında](#-proje-hakkında)** · **[📊 Sonuçlar](#-sonuçlar)** · **[🔍 Hikâye](#-dört-grafikte-hikâye)** · **[🧪 Neler yapıldı](#-neler-yapıldı)** · **[🩺 Panel](#-yoğun-bakım-paneli)** · **[🚀 Kurulum](#-kurulum)**
@@ -546,7 +547,7 @@ pip install -e .
 pytest tests
 ```
 
-29 test; vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini, özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi kullanmadığını**, bootstrap güven aralıklarının tutarlılığını ve panelin hatasız açıldığını doğrular.
+29 test; vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini, özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi kullanmadığını**, bootstrap güven aralıklarının tutarlılığını ve panelin hatasız açıldığını doğrular. Testler her push'ta GitHub Actions ile otomatik çalışır; veri depoda olmadığı için panel testleri orada atlanır.
 
 ---
 
@@ -636,7 +637,7 @@ SepsisAI/
 - [ ] **Hiperparametre araması** (Optuna) ve tohum toplulukları
 - [ ] **MIMIC-IV / eICU üzerinde dış doğrulama**
 - [ ] **Panel:** Canlı veri akışı simülasyonu, sade cümlelerle gerekçeler, küçük bir örnek setle herkese açık demo
-- [ ] **Sürekli entegrasyon:** Her push'ta testlerin GitHub Actions ile çalışması
+- [x] **Sürekli entegrasyon:** Testler her push'ta GitHub Actions ile otomatik çalışıyor
 
 ---
 
@@ -645,6 +646,12 @@ SepsisAI/
 [PhysioNet / Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/): İki hastaneden 40.336 anonim yoğun bakım hastası, saatlik 40 değişken (8 vital bulgu, 26 laboratuvar değeri, 6 demografi ve yatış bilgisi). Veri **Open Data Commons Open Database License (ODbL)** ile lisanslıdır ve bu depoda bulunmaz; 1. adım veriyi PhysioNet'ten indirir.
 
 > Reyna, M. A., Josef, C. S., Jeter, R., Shashikumar, S. P., Westover, M. B., Nemati, S., Clifford, G. D., & Sharma, A. (2020). Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. *Critical Care Medicine*, 48(2), 210–217.
+
+---
+
+## ⚖️ Lisans
+
+Kaynak kod [MIT lisansı](LICENSE) ile paylaşılıyor. PhysioNet verisi bu depoda yer almaz ve kendi ODbL lisansına tabidir; ondan türetilen dosyalar (hasta bölmeleri, sonuç dosyaları, grafikler ve demo animasyonu) yarışmaya atıf yapılarak ODbL ile paylaşılır.
 
 ---
 

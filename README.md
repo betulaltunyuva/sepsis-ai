@@ -10,7 +10,8 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-GRU%20·%20Transformer-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
 ![SHAP](https://img.shields.io/badge/SHAP-explanations-6250d6?style=for-the-badge)
 ![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-29%20passing-1baf7a?style=for-the-badge&logo=pytest&logoColor=white)
+[![Tests](https://img.shields.io/github/actions/workflow/status/betulaltunyuva/SepsisAI/tests.yml?branch=main&style=for-the-badge&label=tests&logo=githubactions&logoColor=white)](https://github.com/betulaltunyuva/SepsisAI/actions/workflows/tests.yml)
+[![License](https://img.shields.io/badge/license-MIT-1baf7a?style=for-the-badge)](LICENSE)
 ![Data](https://img.shields.io/badge/data-PhysioNet%202019-52514e?style=for-the-badge)
 
 **[📖 About](#-about)** · **[📊 Results](#-results)** · **[🔍 The story](#-the-story-in-four-figures)** · **[🧪 What was built](#-what-was-built)** · **[🩺 Dashboard](#-icu-dashboard)** · **[🚀 Getting started](#-getting-started)**
@@ -546,7 +547,7 @@ Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 pytest tests
 ```
 
-The 29 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals are consistent, and that the dashboard starts without errors.
+The 29 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; the dashboard tests are skipped there because the data is not in the repository.
 
 ---
 
@@ -638,7 +639,7 @@ Detailed reports are written in Turkish; the paper draft is in English.
 - [ ] **Hyperparameter search** (Optuna) and seed ensembles
 - [ ] **External validation on MIMIC-IV / eICU**
 - [ ] **Dashboard:** live streaming simulation, plain-language explanations, a public demo with a small sample
-- [ ] **CI:** run the test suite on every push with GitHub Actions
+- [x] **CI:** the test suite runs on every push with GitHub Actions
 
 ---
 
@@ -647,6 +648,12 @@ Detailed reports are written in Turkish; the paper draft is in English.
 [PhysioNet / Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/): 40,336 de-identified ICU patients from two hospitals, 40 hourly variables (8 vital signs, 26 laboratory values, 6 demographic/admission fields). The data is licensed under the **Open Data Commons Open Database License (ODbL)** and is not included in this repository; step 1 downloads it from PhysioNet.
 
 > Reyna, M. A., Josef, C. S., Jeter, R., Shashikumar, S. P., Westover, M. B., Nemati, S., Clifford, G. D., & Sharma, A. (2020). Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. *Critical Care Medicine*, 48(2), 210–217.
+
+---
+
+## ⚖️ License
+
+The source code is released under the [MIT License](LICENSE). The PhysioNet data is not part of this repository and keeps its own ODbL license; files derived from it (patient splits, result files, figures and the demo animation) are shared under ODbL with attribution to the challenge.
 
 ---
 

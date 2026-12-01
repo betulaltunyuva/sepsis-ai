@@ -1,29 +1,28 @@
-# Veri işleme
-pandas
-pyarrow
-numpy
+# Tested with Python 3.10. Install the CPU build of PyTorch first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
 
-# Görselleştirme
-matplotlib
-seaborn
+# Data
+pandas==2.3.3
+pyarrow==25.0.1
+numpy==2.2.6
 
-# Makine öğrenmesi
-scikit-learn
-lightgbm
-torch  # CPU sürümü yeterli: pip install torch --index-url https://download.pytorch.org/whl/cpu
+# Machine learning
+scikit-learn==1.7.2
+lightgbm==4.7.0
+torch==2.14.1
+joblib==1.6.0
 
-# Panel
-streamlit
-plotly
+# Visualization and dashboard
+matplotlib==3.10.9
+seaborn==0.13.2
+pillow==12.3.0
+plotly==7.1.0
+streamlit==1.65.0
 
-# Yardımcılar
-requests
-tqdm
-tabulate
-pytest
-jupyter
-ipykernel
+# Utilities
+requests==2.34.2
+tqdm==4.70.1
+tabulate==0.10.0
 
-joblib
-
-# Sonraki haftalarda eklenecek: shap
+# Tests
+pytest==9.1.1
