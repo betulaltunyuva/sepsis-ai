@@ -482,9 +482,29 @@ If the shortcut were the reason models fail on hospital B, models that *cannot* 
 | 📊 **Model comparison** | Scores of all models, alarm rules and summary charts |
 | ℹ️ **About** | Data, methods, findings and limitations |
 
+### ⚡ Try it in two minutes (demo mode)
+
+The full dashboard needs the dataset and trained models (about an hour of downloading and training). The repository also ships a **small demo bundle** ([`demo/`](demo/), 0.5 MB): 57 test patients from every outcome category, with their predictions and SHAP reasons precomputed. When the full data is not there, the dashboard opens in demo mode automatically, without LightGBM or PyTorch:
+
 ```bash
+git clone https://github.com/betulaltunyuva/SepsisAI.git
+cd SepsisAI
+pip install -r app/requirements.txt
 streamlit run app/panel.py        # opens at http://localhost:8501
 ```
+
+The summary metrics at the top are computed on the **full** test sets, so they match the reports. The bundle is rebuilt with `python scripts/25_demo_bundle.py`.
+
+<details>
+<summary><b>☁️ Deploy the demo on Streamlit Community Cloud</b></summary>
+
+<br>
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub.
+2. **Create app** → choose this repository, branch `main`, main file `app/panel.py`.
+3. **Deploy.** Streamlit Cloud installs `app/requirements.txt` (next to the entrypoint), so the build stays small.
+
+</details>
 
 ---
 
@@ -506,7 +526,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (24 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (25 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -536,6 +556,7 @@ pip install -e .
 | 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hastaneye_uyarlama.md` | sec |
 | 23 | `python scripts/23_readme_demo.py` | Animated patient replay (EN/TR) → `assets/demo*.gif` | 10 sec |
 | 24 | `python scripts/24_readme_story.py` | Story cards for the README (EN/TR) → `reports/figures/readme/story_*.png` | 10 sec |
+| 25 | `python scripts/25_demo_bundle.py` | Demo bundle for the dashboard (57 patients) → `demo/` | 1 min |
 
 Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 
@@ -547,7 +568,7 @@ Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 pytest tests
 ```
 
-The 29 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; the dashboard tests are skipped there because the data is not in the repository.
+The 31 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -560,7 +581,7 @@ The 29 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–24
+├── scripts/            pipeline steps 01–25
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -568,10 +589,11 @@ SepsisAI/
 │   ├── deep.py         GRU, Transformer
 │   ├── sequences.py    hourly sequences
 │   └── stats.py        bootstrap CIs
-├── tests/              29 tests
+├── tests/              31 tests
 ├── reports/            11 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper draft (EN)
+├── demo/               demo bundle (57 patients)
 └── assets/             banner, demo GIF
 ```
 
@@ -638,7 +660,8 @@ Detailed reports are written in Turkish; the paper draft is in English.
 - [ ] **Calibration:** reliable probabilities, calibration curves and decision-curve analysis
 - [ ] **Hyperparameter search** (Optuna) and seed ensembles
 - [ ] **External validation on MIMIC-IV / eICU**
-- [ ] **Dashboard:** live streaming simulation, plain-language explanations, a public demo with a small sample
+- [x] **Demo mode:** the dashboard runs from a 0.5 MB sample, ready for Streamlit Community Cloud
+- [ ] **Dashboard:** live streaming simulation, plain-language explanations, an English interface
 - [x] **CI:** the test suite runs on every push with GitHub Actions
 
 ---

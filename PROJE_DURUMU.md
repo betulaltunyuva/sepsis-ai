@@ -28,7 +28,8 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 24 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/24` arası; 16, 23 ve 24. adımlar README görsellerini üretir)
+- 25 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/25` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
+- Panelin **demo modu**: tam veri ve modeller yokken `demo/` klasöründeki 57 hastalık paketle (0,5 MB) çalışır; Streamlit Community Cloud'da yayınlanmaya hazır (`app/requirements.txt`)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
 - 11 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
@@ -302,7 +303,7 @@ src/sepsisai/
   modeling.py                LightGBM eğitimi/yükleme, SHAP
   metrics.py                 utility skoru, alarm yükü metrikleri
   stats.py                   bootstrap güven aralıkları
-tests/                       29 test
+tests/                       31 test
 reports/                     11 rapor, grafikler, sonuç dosyaları
 splits/patient_splits.csv    hasta bazlı bölmeler
 data/, models/               veri ve modeller (Git'e girmez)
