@@ -482,9 +482,29 @@ Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu 
 | 📊 **Model karşılaştırması** | Tüm modellerin skorları, alarm kuralları ve özet grafikler |
 | ℹ️ **Proje hakkında** | Veri, yöntem, bulgular ve sınırlılıklar |
 
+### ⚡ İki dakikada deneyin (demo modu)
+
+Tam panel, veri setini ve eğitilmiş modelleri gerektirir (yaklaşık bir saatlik indirme ve eğitim). Depoda ayrıca **küçük bir demo paketi** de var ([`demo/`](demo/), 0,5 MB): her sonuç türünden 57 test hastası, tahminleri ve SHAP gerekçeleri önceden hesaplanmış olarak. Tam veri yoksa panel kendiliğinden demo modunda açılır; LightGBM ya da PyTorch gerekmez:
+
 ```bash
+git clone https://github.com/betulaltunyuva/SepsisAI.git
+cd SepsisAI
+pip install -r app/requirements.txt
 streamlit run app/panel.py        # http://localhost:8501 adresinde açılır
 ```
+
+Üstteki özet metrikler **tüm** test setlerinden hesaplanır, yani raporlarla aynıdır. Paket `python scripts/25_demo_bundle.py` ile yeniden üretilir.
+
+<details>
+<summary><b>☁️ Demoyu Streamlit Community Cloud'da yayınlamak</b></summary>
+
+<br>
+
+1. [share.streamlit.io](https://share.streamlit.io) adresinde GitHub hesabıyla giriş yapın.
+2. **Create app** → bu depoyu, `main` dalını ve ana dosya olarak `app/panel.py`'yi seçin.
+3. **Deploy.** Streamlit Cloud, giriş dosyasının yanındaki `app/requirements.txt`'i kurar; böylece kurulum küçük kalır.
+
+</details>
 
 ---
 
@@ -506,7 +526,7 @@ pip install -e .
 > Proje OneDrive ya da Dropbox gibi senkronize edilen bir klasördeyse sanal ortamı bu klasörün dışında oluşturmak daha iyi olur; aksi halde binlerce kütüphane dosyası senkronize edilmeye çalışılır.
 
 <details>
-<summary><b>▶️ Analiz hattını çalıştır (24 adım, sabit tohumlar, her seferinde aynı sonuç)</b></summary>
+<summary><b>▶️ Analiz hattını çalıştır (25 adım, sabit tohumlar, her seferinde aynı sonuç)</b></summary>
 
 <br>
 
@@ -536,6 +556,7 @@ pip install -e .
 | 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hastaneye_uyarlama.md` | sn |
 | 23 | `python scripts/23_readme_demo.py` | Hareketli hasta oynatması (İngilizce ve Türkçe) → `assets/demo*.gif` | 10 sn |
 | 24 | `python scripts/24_readme_story.py` | README hikâye kartları (İngilizce ve Türkçe) → `reports/figures/readme/story_*.png` | 10 sn |
+| 25 | `python scripts/25_demo_bundle.py` | Panel için demo paketi (57 hasta) → `demo/` | 1 dk |
 
 16. ve 24. adımlar, 13, 14, 17, 19 ve 21. adımların sonuçlarını kullanır.
 
@@ -547,7 +568,7 @@ pip install -e .
 pytest tests
 ```
 
-29 test; vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini, özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi kullanmadığını**, bootstrap güven aralıklarının tutarlılığını ve panelin hatasız açıldığını doğrular. Testler her push'ta GitHub Actions ile otomatik çalışır; veri depoda olmadığı için panel testleri orada atlanır.
+31 test; vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini, özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi kullanmadığını**, bootstrap güven aralıklarının tutarlılığını ve panelin hatasız açıldığını doğrular. Testler her push'ta GitHub Actions ile otomatik çalışır; orada tam veri isteyen panel testleri atlanır, panel demo modunda test edilir.
 
 ---
 
@@ -560,7 +581,7 @@ pytest tests
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit paneli
-├── scripts/            analiz hattı, 01–24
+├── scripts/            analiz hattı, 01–25
 ├── src/sepsisai/
 │   ├── features.py     194 nedensel özellik
 │   ├── metrics.py      utility, alarm yükü
@@ -568,10 +589,11 @@ SepsisAI/
 │   ├── deep.py         GRU, Transformer
 │   ├── sequences.py    saatlik diziler
 │   └── stats.py        bootstrap aralıkları
-├── tests/              29 test
+├── tests/              31 test
 ├── reports/            11 rapor + grafikler
 ├── splits/             sabit hasta bölmeleri
 ├── paper/              makale taslağı (EN)
+├── demo/               demo paketi (57 hasta)
 └── assets/             banner, demo GIF
 ```
 
@@ -636,7 +658,8 @@ SepsisAI/
 - [ ] **Kalibrasyon:** Güvenilir olasılıklar, kalibrasyon eğrileri ve karar eğrisi analizi
 - [ ] **Hiperparametre araması** (Optuna) ve tohum toplulukları
 - [ ] **MIMIC-IV / eICU üzerinde dış doğrulama**
-- [ ] **Panel:** Canlı veri akışı simülasyonu, sade cümlelerle gerekçeler, küçük bir örnek setle herkese açık demo
+- [x] **Demo modu:** Panel 0,5 MB'lık bir örnekle çalışıyor, Streamlit Community Cloud'a hazır
+- [ ] **Panel:** Canlı veri akışı simülasyonu, sade cümlelerle gerekçeler, İngilizce arayüz
 - [x] **Sürekli entegrasyon:** Testler her push'ta GitHub Actions ile otomatik çalışıyor
 
 ---

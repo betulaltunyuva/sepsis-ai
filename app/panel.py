@@ -7,22 +7,33 @@ Sekmeler:
   Proje hakkında         veri, yöntem ve sınırlılıklar
 
 Çalıştırma:  streamlit run app/panel.py
-Gereken: scripts/08, 10 ve 13 çalıştırılmış olmalı (modeller ve test tahminleri).
+
+İki modda çalışır:
+  Tam mod   veri ve modeller varsa (scripts/02, 06, 08 ve 13 çalıştırılmışsa) tüm test hastaları
+  Demo modu bunlar yoksa demo/ klasöründeki küçük paketle (scripts/25): birkaç düzine hasta, önceden hesaplanmış
+            tahminler ve SHAP gerekçeleri. Streamlit Community Cloud'daki canlı demo bu moddadır.
+            SEPSISAI_DEMO=1 ortam değişkeni demo modunu zorlar.
 
 ⚠️ Eğitim ve araştırma amaçlıdır; klinik karar için kullanılamaz.
 """
 
 import json
+import os
+import sys
+from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from sepsisai.config import DATASET_PARQUET, FEATURES_PARQUET, FIGURES_DIR, LABEL, MODELS_DIR, REPORTS_DIR
-from sepsisai.features import feature_label
-from sepsisai.modeling import load_lgbm, shap_values
+# Paket kurulu değilse (ör. Streamlit Community Cloud) src/ klasöründen yüklenir
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from sepsisai.config import DATASET_PARQUET, FEATURES_PARQUET, FIGURES_DIR, MODELS_DIR, REPORTS_DIR  # noqa: E402
+from sepsisai.dashboard import (CATEGORIES, DEMO_DIR, apply_policy, overview_metrics,  # noqa: E402
+                                patient_summary as summarize, threshold_for)
+from sepsisai.features import feature_label  # noqa: E402
 
 RESULTS_DIR = REPORTS_DIR / "results"
 SETUPS = {
@@ -46,14 +57,6 @@ VITAL_ROWS = [
     ("O₂ sat. (%)", ["O2Sat"]),
 ]
 LABS_SHOWN = ["Lactate", "WBC", "Creatinine", "Platelets", "Bilirubin_total"]
-CATEGORIES = [  # sepsis hastaları ilk alarmın zamanına göre sınıflanır
-    "İlk alarm zamanında (sepsisten 0-12 sa önce)",
-    "İlk alarm çok erken (sepsisten 12+ sa önce)",
-    "İlk alarm geç (sepsisten sonra)",
-    "Kaçırıldı (hiç alarm yok)",
-    "Yanlış alarm (sepsis değil)",
-    "Doğru sessiz (sepsis değil, alarm yok)",
-]
 REQUIRED = {
     DATASET_PARQUET: "scripts/02_build_parquet.py",
     FEATURES_PARQUET: "scripts/06_build_features.py",
@@ -62,6 +65,8 @@ REQUIRED = {
     RESULTS_DIR / "06_predictions_internal.parquet": "scripts/13_alarm_policy.py",
     RESULTS_DIR / "06_alarm_policies.json": "scripts/13_alarm_policy.py",
 }
+FULL_READY = all(path.exists() for path in REQUIRED)
+DEMO = os.environ.get("SEPSISAI_DEMO") == "1" or (not FULL_READY and (DEMO_DIR / "overview.json").exists())
 
 st.set_page_config(page_title="SepsisAI Paneli", page_icon="🩺", layout="wide")
 
@@ -76,67 +81,52 @@ def load_json(name: str) -> pd.DataFrame:
 
 @st.cache_data
 def load_predictions(setup: str, model: str, policy: str) -> pd.DataFrame:
-    df = pd.read_parquet(RESULTS_DIR / f"06_predictions_{setup}.parquet")
-    df = df[["patient_id", "hour", LABEL]].assign(raw=df[f"score_{model}"])
-    if policy == "ort3":
-        roll = df.groupby("patient_id", sort=False)["raw"].rolling(3, min_periods=1).mean()
-        df["score"] = roll.reset_index(level=0, drop=True).sort_index()
-    else:
-        df["score"] = df["raw"]
-    policies = load_json("06_alarm_policies.json")
-    row = policies.query("setup == @setup and model == @model and policy == @policy and rule == 'utility_en_iyi'")
-    df["threshold"] = float(row["threshold"].iloc[0])
-    df["alarm"] = df["score"] >= df["threshold"]
-    return df
+    source = DEMO_DIR / f"predictions_{setup}.parquet" if DEMO else RESULTS_DIR / f"06_predictions_{setup}.parquet"
+    threshold = threshold_for(load_json("06_alarm_policies.json"), setup, model, policy)
+    return apply_policy(pd.read_parquet(source), model, policy, threshold)
 
 
 @st.cache_data
 def patient_summary(setup: str, model: str, policy: str) -> pd.DataFrame:
-    df = load_predictions(setup, model, policy)
-    g = df.groupby("patient_id", sort=False)
-    s = pd.DataFrame({"saat": g.size(), "sepsis": g[LABEL].max().astype(bool), "en_yuksek_risk": g["score"].max()})
-    s["t_sepsis"] = df[df[LABEL] == 1].groupby("patient_id")["hour"].min() + 6
-    s["ilk_alarm"] = df[df["alarm"]].groupby("patient_id")["hour"].min()
-    # Raporlardaki tanımla aynı: ideal pencerede (sepsisten 12 sa önce → 3 sa sonra) en az bir alarm
-    dt = df["hour"] - df["patient_id"].map(s["t_sepsis"])
-    s["pencerede_alarm"] = (df["alarm"] & dt.between(-12, 3)).groupby(df["patient_id"], sort=False).any()
-    s["alarm_saati"] = g["alarm"].sum()
-    onsets = df["alarm"] & ~g["alarm"].shift(fill_value=False)
-    s["yeni_alarm"] = onsets.groupby(df["patient_id"], sort=False).sum()
-    lead = s["t_sepsis"] - s["ilk_alarm"]
-    s["erken_uyari_saat"] = lead
-    s["kategori"] = np.select(
-        [
-            s["sepsis"] & (lead >= 0) & (lead <= 12),
-            s["sepsis"] & (lead > 12),
-            s["sepsis"] & (lead < 0),
-            s["sepsis"] & lead.isna(),
-            ~s["sepsis"] & (s["alarm_saati"] > 0),
-        ],
-        CATEGORIES[:5],
-        default=CATEGORIES[5],
-    )
-    return s
+    return summarize(load_predictions(setup, model, policy))
+
+
+@st.cache_data
+def cohort_metrics(setup: str, model: str, policy: str) -> dict:
+    """Üstteki metrikler: demo modunda da tüm test setinden (demo/overview.json)."""
+    if DEMO:
+        return json.loads((DEMO_DIR / "overview.json").read_text(encoding="utf-8"))[f"{setup}|{model}|{policy}"]
+    return overview_metrics(patient_summary(setup, model, policy))
 
 
 @st.cache_data
 def load_patient(pid: str) -> pd.DataFrame:
-    return pd.read_parquet(DATASET_PARQUET, filters=[("patient_id", "==", pid)]).sort_values("hour")
+    source = DEMO_DIR / "patients.parquet" if DEMO else DATASET_PARQUET
+    return pd.read_parquet(source, filters=[("patient_id", "==", pid)]).sort_values("hour")
 
 
 @st.cache_resource
 def get_model(name: str):
+    from sepsisai.modeling import load_lgbm  # sadece tam modda gerekir (demo LightGBM'siz çalışır)
     return load_lgbm(name)
 
 
 @st.cache_data
-def patient_shap(model_name: str, pid: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Hastanın her saati için SHAP değerleri ve özellik değerleri."""
-    booster = get_model(model_name)
+def patient_reasons(model: str, setup: str, pid: str) -> pd.DataFrame:
+    """Hastanın her saati için SHAP'a göre en etkili özellikler: saat, özellik, katkı ve özelliğin değeri."""
+    if DEMO:
+        r = pd.read_parquet(DEMO_DIR / "reasons.parquet",
+                            filters=[("setup", "==", setup), ("model", "==", model), ("patient_id", "==", pid)])
+        return r[["hour", "feature", "shap", "value"]]
+    from sepsisai.modeling import shap_values
+    booster = get_model(f"{model}_{setup}")
     X = pd.read_parquet(FEATURES_PARQUET, columns=["hour"] + booster.feature_name(),
                         filters=[("patient_id", "==", pid)]).sort_values("hour").set_index("hour")
     shap, _ = shap_values(booster, X)
-    return shap, X
+    long = shap.stack().rename("shap").rename_axis(["hour", "feature"]).reset_index()
+    long["value"] = X.to_numpy().ravel()  # shap.stack() ile aynı sıra: saat saat, özellik sütun sırasıyla
+    long["rank"] = long.groupby("hour")["shap"].transform(lambda v: v.abs().rank(ascending=False, method="first"))
+    return long[long["rank"] <= N_REASONS][["hour", "feature", "shap", "value"]]
 
 
 # ---------------------------------------------------------------- grafikler
@@ -183,14 +173,14 @@ def patient_figure(raw: pd.DataFrame, pred: pd.DataFrame, info: pd.Series, upto:
     return fig
 
 
-def reasons_figure(shap_row: pd.Series, x_row: pd.Series) -> go.Figure:
-    """Seçilen saatte riski en çok artıran ve azaltan özellikler."""
-    top = shap_row.reindex(shap_row.abs().sort_values(ascending=False).index[:N_REASONS])[::-1]
+def reasons_figure(reasons: pd.DataFrame) -> go.Figure:
+    """Seçilen saatte riski en çok artıran ve azaltan özellikler (sütunlar: feature, shap, value)."""
+    top = reasons.reindex(reasons["shap"].abs().sort_values(ascending=False).index[:N_REASONS])[::-1]
     fmt = lambda v: "ölçülmedi" if pd.isna(v) else f"{v:.3g}"  # noqa: E731
-    labels = [f"{feature_label(f)} = {fmt(x_row[f])}" for f in top.index]
+    labels = [f"{feature_label(f)} = {fmt(v)}" for f, v in zip(top["feature"], top["value"])]
     fig = go.Figure(go.Bar(
-        x=top.values, y=labels, orientation="h",
-        marker_color=["#c0392b" if v > 0 else "#2980b9" for v in top.values],
+        x=top["shap"], y=labels, orientation="h",
+        marker_color=["#c0392b" if v > 0 else "#2980b9" for v in top["shap"]],
         hovertemplate="%{y}<br>katkı: %{x:+.2f}<extra></extra>",
     ))
     fig.add_vline(x=0, line=dict(color="#555555", width=1))
@@ -201,21 +191,16 @@ def reasons_figure(shap_row: pd.Series, x_row: pd.Series) -> go.Figure:
 
 # ---------------------------------------------------------------- sekmeler
 
-def overview(summary: pd.DataFrame) -> None:
-    septic, non = summary[summary["sepsis"]], summary[~summary["sepsis"]]
-    on_time = septic["pencerede_alarm"].mean()
-    too_early = septic["kategori"].eq(CATEGORIES[1]).mean()
-    false_alarm = (non["alarm_saati"] > 0).mean()
-    alarms_per_day = summary["yeni_alarm"].sum() / (summary["saat"].sum() / 24)
+def overview(m: dict) -> None:
     c = st.columns(5)
-    c[0].metric("Hasta", f"{len(summary):,}".replace(",", "."), f"{len(septic)} sepsis", delta_color="off")
-    c[1].metric("Zamanında yakalanan", f"%{100 * on_time:.0f}",
+    c[0].metric("Hasta", f"{m['hasta']:,}".replace(",", "."), f"{m['sepsis']} sepsis", delta_color="off")
+    c[1].metric("Zamanında yakalanan", f"%{100 * m['zamaninda']:.0f}",
                 help="Sepsis hastalarından, ideal pencerede (sepsisten 12 sa önce → 3 sa sonra) en az bir alarm alanlar")
-    c[2].metric("İlk alarmı çok erken", f"%{100 * too_early:.0f}",
+    c[2].metric("İlk alarmı çok erken", f"%{100 * m['cok_erken']:.0f}",
                 help="Sepsis hastalarından, ilk alarmı sepsisten 12 saatten daha önce gelenler")
-    c[3].metric("Yanlış alarm alan hasta", f"%{100 * false_alarm:.0f}",
+    c[3].metric("Yanlış alarm alan hasta", f"%{100 * m['yanlis_alarm']:.0f}",
                 help="Sepsis olmayan hastalardan en az bir alarm alanlar")
-    c[4].metric("Günlük yeni alarm", f"{alarms_per_day:.2f}",
+    c[4].metric("Günlük yeni alarm", f"{m['gunluk_alarm']:.2f}",
                 help="Hasta-günü başına yeni başlayan alarm sayısı (hemşirenin duyduğu alarm)")
 
 
@@ -240,7 +225,10 @@ def patient_tab(setup: str, model: str, policy: str) -> None:
             "- ▲ Koyu kırmızı üçgen: modelin alarm verdiği saatler"
         )
 
-    overview(summary)
+    overview(cohort_metrics(setup, model, policy))
+    if DEMO:
+        st.caption(f"Metrikler tüm test setinden hesaplandı. Demoda bu setten seçilmiş {len(summary)} hasta "
+                   "incelenebilir; soldaki listede her sonuç türünden örnekler var.")
     st.divider()
 
     info = summary.loc[pid]
@@ -282,8 +270,8 @@ def patient_tab(setup: str, model: str, policy: str) -> None:
         st.caption("SHAP: her çubuk, o özelliğin bu saatteki tahmini ne kadar yukarı (kırmızı) ya da aşağı "
                    "(mavi) ittiğini gösterir. En etkili özellikler gösteriliyor"
                    + (" (3 saatlik ortalama değil, o saatin ham skoru açıklanıyor)." if policy == "ort3" else "."))
-        shap, X = patient_shap(f"{model}_{setup}", pid)
-        st.plotly_chart(reasons_figure(shap.loc[upto], X.loc[upto]), width="stretch")
+        reasons = patient_reasons(model, setup, pid)
+        st.plotly_chart(reasons_figure(reasons[reasons["hour"] == upto]), width="stretch")
 
 
 def comparison_tab(setup: str) -> None:
@@ -368,11 +356,16 @@ def main() -> None:
     st.caption("Test setindeki gerçek (anonim) yoğun bakım hastaları üzerinde LightGBM modelinin saat saat tahminleri. "
                "⚠️ Eğitim ve araştırma amaçlıdır; klinik karar için kullanılamaz.")
 
-    missing = {path: script for path, script in REQUIRED.items() if not path.exists()}
-    if missing:
-        st.error("Panel için gereken dosyalar eksik. Önce şu script'leri sırayla çalıştırın:\n\n"
-                 + "\n".join(f"- `python {s}` → `{p.name}`" for p, s in missing.items()))
-        st.stop()
+    if DEMO:
+        st.info("**Demo modu:** Bu sürüm, tam veri seti yerine test setinden seçilmiş birkaç düzine hastayla çalışıyor. "
+                "Tahminler ve SHAP gerekçeleri projenin modellerinden önceden hesaplandı. "
+                "Kaynak kod: [github.com/betulaltunyuva/SepsisAI](https://github.com/betulaltunyuva/SepsisAI)", icon="🧪")
+    else:
+        missing = {path: script for path, script in REQUIRED.items() if not path.exists()}
+        if missing:
+            st.error("Panel için gereken dosyalar eksik. Önce şu script'leri sırayla çalıştırın:\n\n"
+                     + "\n".join(f"- `python {s}` → `{p.name}`" for p, s in missing.items()))
+            st.stop()
 
     with st.sidebar:
         st.header("Ayarlar")

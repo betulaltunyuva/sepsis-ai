@@ -1,0 +1,66 @@
+{
+ "internal|lgbm|ham": {
+  "hasta": 6051,
+  "sepsis": 440,
+  "zamaninda": 0.8227272727272728,
+  "cok_erken": 0.575,
+  "yanlis_alarm": 0.3024416325075744,
+  "gunluk_alarm": 0.469116982107099
+ },
+ "internal|lgbm|ort3": {
+  "hasta": 6051,
+  "sepsis": 440,
+  "zamaninda": 0.8022727272727272,
+  "cok_erken": 0.5636363636363636,
+  "yanlis_alarm": 0.28069862769559795,
+  "gunluk_alarm": 0.3314514566242491
+ },
+ "internal|lgbm_no_time|ham": {
+  "hasta": 6051,
+  "sepsis": 440,
+  "zamaninda": 0.8818181818181818,
+  "cok_erken": 0.5977272727272728,
+  "yanlis_alarm": 0.3783639279985742,
+  "gunluk_alarm": 0.6108132549576901
+ },
+ "internal|lgbm_no_time|ort3": {
+  "hasta": 6051,
+  "sepsis": 440,
+  "zamaninda": 0.8477272727272728,
+  "cok_erken": 0.5727272727272728,
+  "yanlis_alarm": 0.32578862947781145,
+  "gunluk_alarm": 0.39832052193010786
+ },
+ "external|lgbm|ham": {
+  "hasta": 20000,
+  "sepsis": 1142,
+  "zamaninda": 0.6900175131348512,
+  "cok_erken": 0.4903677758318739,
+  "yanlis_alarm": 0.35740799660621486,
+  "gunluk_alarm": 0.48025511978425056
+ },
+ "external|lgbm|ort3": {
+  "hasta": 20000,
+  "sepsis": 1142,
+  "zamaninda": 0.659369527145359,
+  "cok_erken": 0.47197898423817863,
+  "yanlis_alarm": 0.3236292289744406,
+  "gunluk_alarm": 0.3330415553907834
+ },
+ "external|lgbm_no_time|ham": {
+  "hasta": 20000,
+  "sepsis": 1142,
+  "zamaninda": 0.6322241681260946,
+  "cok_erken": 0.4404553415061296,
+  "yanlis_alarm": 0.2515643228338106,
+  "gunluk_alarm": 0.38529386675765587
+ },
+ "external|lgbm_no_time|ort3": {
+  "hasta": 20000,
+  "sepsis": 1142,
+  "zamaninda": 0.5683012259194395,
+  "cok_erken": 0.3809106830122592,
+  "yanlis_alarm": 0.1860218474917807,
+  "gunluk_alarm": 0.21911954802853037
+ }
+}
