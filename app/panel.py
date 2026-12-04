@@ -359,7 +359,7 @@ def main() -> None:
     if DEMO:
         st.info("**Demo modu:** Bu sürüm, tam veri seti yerine test setinden seçilmiş birkaç düzine hastayla çalışıyor. "
                 "Tahminler ve SHAP gerekçeleri projenin modellerinden önceden hesaplandı. "
-                "Kaynak kod: [github.com/betulaltunyuva/SepsisAI](https://github.com/betulaltunyuva/SepsisAI)", icon="🧪")
+                "Kaynak kod: [github.com/betulaltunyuva/sepsis-ai](https://github.com/betulaltunyuva/sepsis-ai)", icon="🧪")
     else:
         missing = {path: script for path, script in REQUIRED.items() if not path.exists()}
         if missing:

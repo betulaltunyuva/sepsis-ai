@@ -10,7 +10,7 @@
 ![PyTorch](https://img.shields.io/badge/PyTorch-GRU%20·%20Transformer-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)
 ![SHAP](https://img.shields.io/badge/SHAP-explanations-6250d6?style=for-the-badge)
 ![Streamlit](https://img.shields.io/badge/Streamlit-dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
-[![Tests](https://img.shields.io/github/actions/workflow/status/betulaltunyuva/SepsisAI/tests.yml?branch=main&style=for-the-badge&label=tests&logo=githubactions&logoColor=white)](https://github.com/betulaltunyuva/SepsisAI/actions/workflows/tests.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/betulaltunyuva/sepsis-ai/tests.yml?branch=main&style=for-the-badge&label=tests&logo=githubactions&logoColor=white)](https://github.com/betulaltunyuva/sepsis-ai/actions/workflows/tests.yml)
 [![License](https://img.shields.io/badge/license-MIT-1baf7a?style=for-the-badge)](LICENSE)
 ![Data](https://img.shields.io/badge/data-PhysioNet%202019-52514e?style=for-the-badge)
 
@@ -527,8 +527,8 @@ If the shortcut were the reason models fail on hospital B, models that *cannot* 
 The full dashboard needs the dataset and trained models (about an hour of downloading and training). The repository also ships a **small demo bundle** ([`demo/`](demo/), 0.5 MB): 57 test patients from every outcome category, with their predictions and SHAP reasons precomputed. When the full data is not there, the dashboard opens in demo mode automatically, without LightGBM or PyTorch:
 
 ```bash
-git clone https://github.com/betulaltunyuva/SepsisAI.git
-cd SepsisAI
+git clone https://github.com/betulaltunyuva/sepsis-ai.git
+cd sepsis-ai
 pip install -r app/requirements.txt
 streamlit run app/panel.py        # opens at http://localhost:8501
 ```
@@ -553,8 +553,8 @@ The summary metrics at the top are computed on the **full** test sets, so they m
 Python 3.11+ is enough; no GPU is needed and everything runs on a regular laptop.
 
 ```bash
-git clone https://github.com/betulaltunyuva/SepsisAI.git
-cd SepsisAI
+git clone https://github.com/betulaltunyuva/sepsis-ai.git
+cd sepsis-ai
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
