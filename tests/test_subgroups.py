@@ -2,7 +2,9 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from sepsisai.subgroups import bootstrap_auroc, patient_table
+from sepsisai.metrics import UtilityScorer, alarm_rates
+from sepsisai.subgroups import (apply_thresholds, bootstrap_auroc, equal_alarm_thresholds, group_thresholds,
+                                patient_table)
 
 
 def test_patient_table_groups():
@@ -30,3 +32,45 @@ def test_bootstrap_auroc_centered_on_point_estimate():
     boot = bootstrap_auroc(y, s, codes, n_boot=50)
     assert len(boot) == 50
     assert abs(np.median(boot) - roc_auc_score(y, s)) < 0.01
+
+
+def two_group_frame(seed: int = 0):
+    """İki grup: 'noisy' grubunda sepsis olmayan hastaların skorları da yüksek, yani daha yüksek eşik gerekiyor."""
+    rng = np.random.default_rng(seed)
+    rows, scores, groups = [], [], []
+    for pid in range(600):
+        g = "noisy" if pid % 2 else "clean"
+        septic = rng.random() < 0.2
+        n = 30
+        noise = 0.1 * rng.random()  # hasta başına sabit gürültü: yanlış alarm oranı eşikle düzgün değişir
+        onset = 20 if septic else n
+        for h in range(n):
+            label = int(septic and h >= onset - 6)
+            rows.append({"patient_id": pid, "SepsisLabel": label})
+            base = 0.4 if g == "noisy" else 0.0
+            scores.append(base + 0.5 * (septic and h >= onset - 12) + noise + 0.01 * rng.random())
+            groups.append(g)
+    return pd.DataFrame(rows), np.array(scores), np.array(groups)
+
+
+def test_group_thresholds_beat_single_threshold():
+    f, s, g = two_group_frame()
+    grid = np.quantile(s, np.linspace(0.3, 0.99, 100))
+    th = group_thresholds(f, s, g, grid, fallback=0.5)
+    assert th["noisy"] > th["clean"]
+    scorer = UtilityScorer(f)
+    best_single = max(scorer(s >= t) for t in grid)
+    assert scorer(apply_thresholds(s, g, th)) >= best_single
+    # Az sepsis hastası olan grup yedek eşiği alır
+    assert group_thresholds(f, s, g, grid, fallback=0.123, min_septic=10_000) == {"clean": 0.123, "noisy": 0.123}
+
+
+def test_equal_alarm_thresholds_balance_false_alarms():
+    f, s, g = two_group_frame(1)
+    grid = np.quantile(s, np.linspace(0.0, 0.999, 300))
+    th = equal_alarm_thresholds(f, s, g, grid, target=10.0)
+    pred = apply_thresholds(s, g, th)
+    for grp in ("clean", "noisy"):
+        m = g == grp
+        rate = alarm_rates(UtilityScorer(f[m].reset_index(drop=True)), pred[m])["false_alarm_%"]
+        assert abs(rate - 10.0) < 3

@@ -76,11 +76,12 @@ The project did not stop at a good score. It followed the evidence:
 | 🔧 | **Fine-tuning with local data does** | B's first 48 h: 0.023 → **0.134** (5,000 B patients) → **0.173** (10,000), above the model's home score (0.149) |
 | 🎯 | **Calibrated at home, not in a new hospital** | Internal E/O 0.98; on hospital B 0.72 with slope 0.66. Local recalibration fixes the numbers but not the alarms (utility 0.023 → 0.021) |
 | ⚖️ | **No age or sex gap; ICU type matters** | On hospital B: medical ICU 0.178 vs. 0.312 (unit not recorded) at equal AUROC; 46% vs. 20% of non-septic patients get an alarm |
+| 🚦 | **Equal alarm burden per ICU unit, at no cost** | Per-unit thresholds from ~1,000 local patients: false-alarm spread 24 → **3** points on hospital B, utility 0.277 → 0.286 |
 | 🔔 | **Fewer alarms at almost no cost** | 3-hour average: **−29%** new alarms, utility 0.451 → 0.450 |
 | 📏 | **Claims are tested, not eyeballed** | Patient-level bootstrap + 3 seeds showed "Transformer beats LightGBM on B" was noise |
 
 <details>
-<summary><b>📋 All 18 findings with their evidence</b></summary>
+<summary><b>📋 All 19 findings with their evidence</b></summary>
 
 <br>
 
@@ -104,6 +105,7 @@ The project did not stop at a good score. It followed the evidence:
 | 16 | **Recalibration fixes probabilities, not alarms** | Platt with 5,000 B patients: E/O 1.04 ± 0.06, slope 1.02; utility 0.021 ± 0.002 vs. 0.023 without adaptation |
 | 17 | **No significant age or sex gap; ICU type matters on B** | Medical ICU 0.178 vs. 0.312 for unit not recorded (difference 0.134 [0.069, 0.199]) at equal AUROC, driven by false alarms (46% vs. 20%) |
 | 18 | **The ICU unit fields are not the main cause** | Without them: overall utility unchanged (A → B 0.268 → 0.255, within seed noise), false alarms shift from medical to surgical ICU, unit gap 0.115 → 0.093; a seed-42 "significant" gain did not replicate |
+| 19 | **Equalizing false alarms per unit balances the burden** | Thresholds that give each ICU type the same false-alarm rate, chosen on B data: spread 24 → 3 points, utility +0.013 [0.003, 0.022]; utility-maximizing per-unit thresholds do not help, and thresholds from hospital A backfire |
 
 </details>
 
@@ -179,6 +181,7 @@ flowchart LR
         K --> L["🏥 Hospital adaptation"]
         L --> N["🎯 Calibration · subgroups"]
         N --> O["🏷️ ICU-unit test"]
+        O --> P["🚦 Per-unit thresholds"]
     end
     D --> M --> V
     V --> P(["🩺 ICU dashboard"])
@@ -192,7 +195,7 @@ flowchart LR
 
 ## 🧪 What was built
 
-The project was developed in **thirteen stages**. Each stage has its own script(s), a written report and, where relevant, tests. Open a stage to read the details.
+The project was developed in **fourteen stages**. Each stage has its own script(s), a written report and, where relevant, tests. Open a stage to read the details.
 
 <details>
 <summary><b>1 · 🗄️ Data pipeline</b>: resumable download of ~40,000 patient files, one 1.55 M-row table</summary>
@@ -508,6 +511,35 @@ Stage 12 found that, on hospital B, medical-ICU patients got far more false alar
 </details>
 
 <details>
+<summary><b>14 · 🚦 Per-unit alarm thresholds</b>: can a threshold per ICU type balance the alarm burden?</summary>
+
+<br>
+
+(`scripts/30`, report: [`14_unite_esikleri.md`](reports/14_unite_esikleri.md))
+
+Stage 13 pointed to one alarm threshold for every ICU type as the likely cause of the medical-ICU gap. Here the model stays the same and **only the threshold changes**. Three rules were compared: one threshold (today), per-unit thresholds that maximize utility, and per-unit thresholds that give every unit **the same false-alarm rate** as the single threshold has overall. Thresholds were chosen on hospital A, or on 1,000–10,000 hospital-B patients (stage 11's adaptation pool), and tested on the held-out half of hospital B, with 3 seeds.
+
+<p align="center"><img src="reports/figures/readme/unit_thresholds.png" alt="False alarms and utility by ICU unit under three threshold rules" width="760"></p>
+
+| Hospital B, mean of 3 seeds | Utility | Non-septic patients alarmed: medical / surgical / unit not recorded |
+|---|:---:|:---:|
+| One threshold, from A | 0.274 | 43% / 35% / 18% |
+| One threshold, from 10,000 B patients | 0.277 | 38% / 30% / 14% |
+| Per-unit, max utility, from B | 0.274 | 43% / 26% / 13% |
+| **Per-unit, equal false alarms, from B** | **0.286** | **30% / 27% / 28%** |
+| Per-unit, equal false alarms, from A | 0.244 | 27% / 69% / 14% |
+
+- **Maximizing utility per unit does not help.** The seed-42 difference is −0.001 [−0.004, 0.002], and with 1,000 local patients the rule is harmful (0.257 vs. 0.270). Utility barely penalizes false alarms, so this rule does not try to equalize them, and each unit has less data to choose from.
+- **Equalizing false alarms works, with local data.** The spread between units drops from 24 to 3 points, while the overall false-alarm rate and timely detection stay the same. Utility rises by +0.013 [0.003, 0.022] with seed 42 and is higher in all three seeds. 1,000 local patients are enough.
+- **It has to be local.** The same rule tuned on hospital A doubles surgical-ICU false alarms on B (69%).
+- **The utility gap between units remains** (0.197 → 0.201 with seed 42). At the same false-alarm rate, medical-ICU sepsis is caught in time less often (58% vs. 64% and 72%). That is a model problem, not a threshold problem.
+- **At home, one threshold is best.** On the internal test, equalizing costs −0.018 [−0.031, −0.006].
+
+**Takeaway:** the unequal alarm burden really does come from a single threshold, and a fairness-style rule fixes it in a new hospital at no cost: choose, on ~1,000 local patients, per-unit thresholds that give every ICU type the same false-alarm rate. The threshold that is best on the selection data is not the best on new patients.
+
+</details>
+
+<details>
 <summary><b>🛠️ Engineering challenges and design decisions</b></summary>
 
 <br>
@@ -593,7 +625,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (29 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (31 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -628,6 +660,8 @@ pip install -e .
 | 27 | `python scripts/27_report_calibration.py` | → `reports/12_kalibrasyon_alt_gruplar.md` and its figures (EN/TR) | 10 sec |
 | 28 | `python scripts/28_no_unit_features.py` | LightGBM without the ICU unit fields, 3 seeds, 2 setups | 15 min |
 | 29 | `python scripts/29_report_no_unit.py` | → `reports/13_unite_bilgisi.md` and its figure (EN/TR) | sec |
+| 30 | `python scripts/30_unit_thresholds.py` | Three alarm-threshold rules per ICU unit, 3 seeds, 1,000–10,000 local B patients | 47 min |
+| 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unite_esikleri.md` and its figure (EN/TR) | sec |
 
 Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 
@@ -639,7 +673,7 @@ Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 pytest tests
 ```
 
-The 40 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 43 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -652,7 +686,7 @@ The 40 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–29
+├── scripts/            pipeline steps 01–31
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -660,10 +694,10 @@ SepsisAI/
 │   ├── deep.py         GRU, Transformer
 │   ├── sequences.py    hourly sequences
 │   ├── calibration.py  E/O, slope, recalibration
-│   ├── subgroups.py    patient groups, bootstrap AUROC
+│   ├── subgroups.py    patient groups, bootstrap AUROC, per-unit thresholds
 │   └── stats.py        bootstrap CIs
-├── tests/              40 tests
-├── reports/            13 reports + figures
+├── tests/              43 tests
+├── reports/            14 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper draft (EN)
 ├── demo/               demo bundle (57 patients)
@@ -707,6 +741,7 @@ Detailed reports are written in Turkish; the paper draft is in English.
 | 11 | [**Hospital adaptation**](reports/11_hastaneye_uyarlama.md) | Threshold, fine-tuning, B-only model; how much local data is needed |
 | 12 | [**Calibration and subgroups**](reports/12_kalibrasyon_alt_gruplar.md) | Calibration curves, recalibration on hospital B, performance by age, sex and ICU type |
 | 13 | [**ICU unit fields**](reports/13_unite_bilgisi.md) | Retraining without the unit fields: overall cost, effect on the ICU-type gap |
+| 14 | [**Per-unit alarm thresholds**](reports/14_unite_esikleri.md) | One threshold vs. one per ICU type: utility, alarm balance and how much local data it takes |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) | All findings written up as a short research paper |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
 | 🗒️ | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
@@ -728,12 +763,13 @@ Detailed reports are written in Turkish; the paper draft is in English.
 ## 🗺️ Roadmap
 
 <p align="center">
-✅ Data → ✅ Evaluation → ✅ Features → ✅ LightGBM → ✅ Deep models → ✅ SHAP → ✅ Alarms → ✅ Robustness → ✅ Shortcut impact → ✅ Shortcut-free training → ✅ Hospital adaptation → ✅ Calibration & subgroups → ✅ ICU-unit test → ⏳ Next
+✅ Data → ✅ Evaluation → ✅ Features → ✅ LightGBM → ✅ Deep models → ✅ SHAP → ✅ Alarms → ✅ Robustness → ✅ Shortcut impact → ✅ Shortcut-free training → ✅ Hospital adaptation → ✅ Calibration & subgroups → ✅ ICU-unit test → ✅ Per-unit thresholds → ⏳ Next
 </p>
 
 - [ ] ⭐ **Adaptation with less data:** steadier threshold selection (e.g. cross-validation), more conservative fine-tuning, continual updating as local data accumulates
 - [ ] **Better alarm timing:** a timing-aware loss or a time-to-event (survival) model to reduce very early alarms
-- [ ] **Per-unit alarm thresholds or recalibration** to balance alarm burden across ICU types (removing the unit fields alone did not, see stage 13)
+- [ ] **Earlier detection in the medical ICU:** equal per-unit thresholds balance the alarms (stage 14), but medical-ICU sepsis is still caught later; this needs model-side work
+- [ ] **Per-unit thresholds in the dashboard**
 - [ ] **Decision-curve analysis**
 - [ ] **Hyperparameter search** (Optuna) and seed ensembles
 - [ ] **External validation on MIMIC-IV / eICU**

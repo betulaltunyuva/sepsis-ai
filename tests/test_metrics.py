@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sepsisai.metrics import alarm_summary, normalized_utility, patient_utility
+from sepsisai.metrics import UtilityScorer, alarm_rates, alarm_summary, normalized_utility, patient_utility
 
 
 def reference_utility(labels, predictions, dt_early=-12, dt_optimal=-6, dt_late=3.0,
@@ -106,6 +106,19 @@ def test_alarm_summary_counts():
     assert m["yanlis_alarm_hasta_%"] == 100
     assert m["alarm_saati_gunluk"] == pytest.approx(7 / (54 / 24))
     assert m["yeni_alarm_gunluk"] == pytest.approx(4 / (54 / 24))  # 1-2, 10-12, 5, 7
+
+
+def test_alarm_rates_match_alarm_summary():
+    rng = np.random.default_rng(3)
+    rows = []
+    for pid in range(300):
+        labels, preds = random_patient(rng)
+        rows += [{"patient_id": pid, "SepsisLabel": lab, "pred": p} for lab, p in zip(labels, preds)]
+    df = pd.DataFrame(rows)
+    fast = alarm_rates(UtilityScorer(df), df["pred"].to_numpy())
+    slow = alarm_summary(df, "pred")
+    assert fast["timely_%"] == pytest.approx(slow["zamaninda_yakalanan_%"])
+    assert fast["false_alarm_%"] == pytest.approx(slow["yanlis_alarm_hasta_%"])
 
 
 def test_normalized_utility_bounds():

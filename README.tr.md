@@ -76,11 +76,12 @@ Proje iyi bir skorda durmadı, kanıtın peşinden gitti:
 | 🔧 | **Yerel veriyle ince ayar düzeltiyor** | B'nin ilk 48 saati: 0,023 → **0,134** (B'den 5.000 hasta) → **0,173** (10.000); modelin kendi hastanesindeki skorunun (0,149) üstünde |
 | 🎯 | **Kendi hastanesinde kalibre, yeni hastanede değil** | İç testte E/O 0,98; B hastanesinde 0,72, eğim 0,66. Yerel yeniden kalibrasyon sayıları düzeltiyor, alarmları değil (utility 0,023 → 0,021) |
 | ⚖️ | **Yaş ve cinsiyet farkı yok; yoğun bakım tipi önemli** | B hastanesinde dahili YBÜ 0,178, ünitesi kayıtlı olmayanlar 0,312; AUROC aynı, sepsis olmayanlarda alarm %46 ve %20 |
+| 🚦 | **Her üniteye eşit alarm yükü, bedelsiz** | ~1.000 yerel hastayla seçilen ünite eşikleri: B'de üniteler arası yanlış alarm farkı 24 → **3** puan, utility 0,277 → 0,286 |
 | 🔔 | **Neredeyse bedelsiz daha az alarm** | 3 saatlik ortalama: yeni alarm **−%29**, utility 0,451 → 0,450 |
 | 📏 | **İddialar göz kararı değil, test edildi** | Hasta bazlı bootstrap ve 3 tohum, "Transformer B'de LightGBM'den iyi" sonucunun gürültü olduğunu gösterdi |
 
 <details>
-<summary><b>📋 18 bulgunun tamamı ve kanıtları</b></summary>
+<summary><b>📋 19 bulgunun tamamı ve kanıtları</b></summary>
 
 <br>
 
@@ -104,6 +105,7 @@ Proje iyi bir skorda durmadı, kanıtın peşinden gitti:
 | 16 | **Yeniden kalibrasyon olasılıkları düzeltiyor, alarmları değil** | B'den 5.000 hastayla Platt: E/O 1,04 ± 0,06, eğim 1,02; utility 0,021 ± 0,002, uyarlama olmadan 0,023 |
 | 17 | **Yaş ve cinsiyete göre anlamlı fark yok; B'de yoğun bakım tipi önemli** | Dahili YBÜ 0,178, ünitesi kayıtlı olmayanlar 0,312 (fark 0,134 [0,069, 0,199]); AUROC aynı, fark yanlış alarmlardan (%46 ve %20) |
 | 18 | **Asıl sebep ünite alanları değil** | Onlarsız: genel utility değişmiyor (A → B 0,268 → 0,255, tohum oynaması içinde), yanlış alarmlar dahili YBÜ'den cerrahi YBÜ'ye kayıyor, ünite farkı 0,115 → 0,093; tohum 42'deki "anlamlı" iyileşme tekrarlanmadı |
+| 19 | **Ünite başına yanlış alarmı eşitlemek yükü dengeliyor** | Her yoğun bakım tipine aynı yanlış alarm oranını veren, B verisiyle seçilen eşikler: fark 24 → 3 puan, utility +0,013 [0,003, 0,022]; utility'yi en yüksek yapan ünite eşikleri işe yaramıyor, A'da seçilen eşikler ters tepiyor |
 
 </details>
 
@@ -179,6 +181,7 @@ flowchart LR
         K --> L["🏥 Hastaneye uyarlama"]
         L --> N["🎯 Kalibrasyon · alt gruplar"]
         N --> O["🏷️ Ünite bilgisi testi"]
+        O --> P["🚦 Ünite bazında eşik"]
     end
     D --> M --> V
     V --> P(["🩺 Yoğun bakım paneli"])
@@ -192,7 +195,7 @@ flowchart LR
 
 ## 🧪 Neler yapıldı?
 
-Proje **on üç aşamada** geliştirildi. Her aşamanın kendi script'i, yazılı bir raporu ve gerektiğinde testleri var. Ayrıntıları okumak için bir aşamayı açın.
+Proje **on dört aşamada** geliştirildi. Her aşamanın kendi script'i, yazılı bir raporu ve gerektiğinde testleri var. Ayrıntıları okumak için bir aşamayı açın.
 
 <details>
 <summary><b>1 · 🗄️ Veri hattı</b>: ~40.000 hasta dosyasının kaldığı yerden devam eden indirilmesi, 1,55 milyon satırlık tek tablo</summary>
@@ -508,6 +511,35 @@ Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu 
 </details>
 
 <details>
+<summary><b>14 · 🚦 Ünite bazında alarm eşiği</b>: Her yoğun bakım tipine ayrı eşik, alarm yükünü dengeleyebilir mi?</summary>
+
+<br>
+
+(`scripts/30`, rapor: [`14_unite_esikleri.md`](reports/14_unite_esikleri.md))
+
+13. aşama, dahili YBÜ farkının muhtemel sebebi olarak tüm yoğun bakım tiplerine tek bir alarm eşiği uygulanmasını göstermişti. Bu aşamada model aynı kalıyor, **sadece eşik değişiyor**. Üç kural karşılaştırıldı: tek eşik (bugünkü durum), utility'yi en yüksek yapan ünite eşikleri ve her ünitede tek eşiğin genel oranıyla **aynı yanlış alarm oranını** veren ünite eşikleri. Eşikler A hastanesinde ya da B'nin 1.000–10.000 hastasında (11. aşamanın uyarlama havuzu) seçildi, B'nin ayrılmış test yarısında, 3 tohumla test edildi.
+
+<p align="center"><img src="reports/figures/readme/tr/unit_thresholds.png" alt="Üç eşik kuralında yoğun bakım tipine göre yanlış alarm ve utility" width="760"></p>
+
+| B hastanesi, 3 tohum ortalaması | Utility | Alarm alan sepsis olmayan hasta: dahili / cerrahi / ünite kayıtlı değil |
+|---|:---:|:---:|
+| Tek eşik, A'dan | 0,274 | %43 / %35 / %18 |
+| Tek eşik, B'nin 10.000 hastasından | 0,277 | %38 / %30 / %14 |
+| Ünite bazında, en yüksek utility, B'den | 0,274 | %43 / %26 / %13 |
+| **Ünite bazında, eşit yanlış alarm, B'den** | **0,286** | **%30 / %27 / %28** |
+| Ünite bazında, eşit yanlış alarm, A'dan | 0,244 | %27 / %69 / %14 |
+
+- **Ünite başına utility'yi en yüksek yapmak işe yaramıyor.** Tohum 42'de fark −0,001 [−0,004, 0,002]; 1.000 yerel hastayla ise zararlı (0,257 ve 0,270). Utility yanlış alarmı çok az cezalandırdığı için bu kural alarmları eşitlemeye çalışmıyor; üstelik her ünitede seçim için daha az veri var.
+- **Yanlış alarmları eşitlemek yerel veriyle işe yarıyor.** Üniteler arasındaki fark 24 puandan 3 puana iniyor; genel yanlış alarm oranı ve zamanında yakalama aynı kalıyor. Utility tohum 42'de +0,013 [0,003, 0,022] artıyor ve üç tohumun hepsinde daha yüksek. 1.000 yerel hasta yetiyor.
+- **Yerel olmak zorunda.** Aynı kural A'da ayarlanırsa B'de cerrahi YBÜ'nün yanlış alarmlarını ikiye katlıyor (%69).
+- **Ünitelerin utility farkı sürüyor** (tohum 42'de 0,197 → 0,201). Aynı yanlış alarm oranında dahili YBÜ'de sepsis daha az zamanında yakalanıyor (%58; diğerlerinde %64 ve %72). Bu bir eşik sorunu değil, model sorunu.
+- **Kendi hastanesinde tek eşik en iyisi.** İç testte eşitlemenin bedeli −0,018 [−0,031, −0,006].
+
+**Çıkarım:** Alarm yükünün ünitelere dengesiz dağılması gerçekten tek eşikten geliyor; yeni hastanede adalet odaklı bir kural bunu bedelsiz düzeltiyor: ~1.000 yerel hastayla, her yoğun bakım tipine aynı yanlış alarm oranını veren eşikler seçmek. Seçim verisinde en iyi olan eşik, yeni hastalarda en iyisi değil.
+
+</details>
+
+<details>
 <summary><b>🛠️ Mühendislik sorunları ve tasarım kararları</b></summary>
 
 <br>
@@ -593,7 +625,7 @@ pip install -e .
 > Proje OneDrive ya da Dropbox gibi senkronize edilen bir klasördeyse sanal ortamı bu klasörün dışında oluşturmak daha iyi olur; aksi halde binlerce kütüphane dosyası senkronize edilmeye çalışılır.
 
 <details>
-<summary><b>▶️ Analiz hattını çalıştır (29 adım, sabit tohumlar, her seferinde aynı sonuç)</b></summary>
+<summary><b>▶️ Analiz hattını çalıştır (31 adım, sabit tohumlar, her seferinde aynı sonuç)</b></summary>
 
 <br>
 
@@ -628,6 +660,8 @@ pip install -e .
 | 27 | `python scripts/27_report_calibration.py` | → `reports/12_kalibrasyon_alt_gruplar.md` ve grafikleri (İngilizce ve Türkçe) | 10 sn |
 | 28 | `python scripts/28_no_unit_features.py` | Ünite bilgisi olmadan LightGBM, 3 tohum, 2 düzen | 15 dk |
 | 29 | `python scripts/29_report_no_unit.py` | → `reports/13_unite_bilgisi.md` ve grafiği (İngilizce ve Türkçe) | sn |
+| 30 | `python scripts/30_unit_thresholds.py` | Ünite bazında üç alarm eşiği kuralı, 3 tohum, B'den 1.000–10.000 yerel hasta | 47 dk |
+| 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unite_esikleri.md` ve grafiği (İngilizce ve Türkçe) | sn |
 
 16. ve 24. adımlar, 13, 14, 17, 19 ve 21. adımların sonuçlarını kullanır.
 
@@ -639,7 +673,7 @@ pip install -e .
 pytest tests
 ```
 
-40 test; vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini, özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi kullanmadığını**, bootstrap güven aralıklarının ve kalibrasyon ölçülerinin tutarlılığını ve panelin hatasız açıldığını doğrular. Testler her push'ta GitHub Actions ile otomatik çalışır; orada tam veri isteyen panel testleri atlanır, panel demo modunda test edilir.
+43 test; vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini, özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi kullanmadığını**, bootstrap güven aralıklarının ve kalibrasyon ölçülerinin tutarlılığını ve panelin hatasız açıldığını doğrular. Testler her push'ta GitHub Actions ile otomatik çalışır; orada tam veri isteyen panel testleri atlanır, panel demo modunda test edilir.
 
 ---
 
@@ -652,7 +686,7 @@ pytest tests
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit paneli
-├── scripts/            analiz hattı, 01–29
+├── scripts/            analiz hattı, 01–31
 ├── src/sepsisai/
 │   ├── features.py     194 nedensel özellik
 │   ├── metrics.py      utility, alarm yükü
@@ -660,10 +694,10 @@ SepsisAI/
 │   ├── deep.py         GRU, Transformer
 │   ├── sequences.py    saatlik diziler
 │   ├── calibration.py  E/O, eğim, yeniden kalibrasyon
-│   ├── subgroups.py    hasta grupları, bootstrap AUROC
+│   ├── subgroups.py    hasta grupları, bootstrap AUROC, ünite eşikleri
 │   └── stats.py        bootstrap aralıkları
-├── tests/              40 test
-├── reports/            13 rapor + grafikler
+├── tests/              43 test
+├── reports/            14 rapor + grafikler
 ├── splits/             sabit hasta bölmeleri
 ├── paper/              makale taslağı (EN)
 ├── demo/               demo paketi (57 hasta)
@@ -705,6 +739,7 @@ SepsisAI/
 | 11 | [**Hastaneye uyarlama**](reports/11_hastaneye_uyarlama.md) | Eşik, ince ayar, sadece B modeli; ne kadar yerel veri gerekiyor |
 | 12 | [**Kalibrasyon ve alt gruplar**](reports/12_kalibrasyon_alt_gruplar.md) | Kalibrasyon eğrileri, B'de yeniden kalibrasyon, yaş, cinsiyet ve yoğun bakım tipine göre performans |
 | 13 | [**Ünite bilgisi**](reports/13_unite_bilgisi.md) | Ünite alanları olmadan yeniden eğitim: genel bedeli ve yoğun bakım tipi farkına etkisi |
+| 14 | [**Ünite bazında alarm eşiği**](reports/14_unite_esikleri.md) | Tek eşik mi, her yoğun bakım tipine ayrı eşik mi: utility, alarm dengesi ve gereken yerel veri |
 | 📝 | [**Makale taslağı (İngilizce)**](paper/SepsisAI_paper.md) | Tüm bulguların kısa bir araştırma makalesi olarak yazılmış hali |
 | 🪪 | [**Model kartı**](MODEL_CARD.tr.md) | Tek sayfada kullanım amacı, performans, kalibrasyon, alt gruplar, bilinen başarısızlık durumları |
 | 🗒️ | [**Proje durumu ve yol haritası**](PROJE_DURUMU.md) | Yapılanlar, kararlar, sonraki adımlar |
@@ -726,12 +761,13 @@ SepsisAI/
 ## 🗺️ Yol haritası
 
 <p align="center">
-✅ Veri → ✅ Değerlendirme → ✅ Özellikler → ✅ LightGBM → ✅ Derin modeller → ✅ SHAP → ✅ Alarmlar → ✅ Sağlamlık → ✅ Kısayolun etkisi → ✅ Kısayolsuz eğitim → ✅ Hastaneye uyarlama → ✅ Kalibrasyon ve alt gruplar → ✅ Ünite bilgisi testi → ⏳ Sıradaki
+✅ Veri → ✅ Değerlendirme → ✅ Özellikler → ✅ LightGBM → ✅ Derin modeller → ✅ SHAP → ✅ Alarmlar → ✅ Sağlamlık → ✅ Kısayolun etkisi → ✅ Kısayolsuz eğitim → ✅ Hastaneye uyarlama → ✅ Kalibrasyon ve alt gruplar → ✅ Ünite bilgisi testi → ✅ Ünite bazında eşik → ⏳ Sıradaki
 </p>
 
 - [ ] ⭐ **Daha az veriyle uyarlama:** Daha kararlı eşik seçimi (ör. çapraz doğrulama), daha temkinli ince ayar ve yerel veri biriktikçe güncellenen bir model
 - [ ] **Daha iyi alarm zamanlaması:** Zamanlamayı hedefleyen bir kayıp fonksiyonu ya da "sepsise kaç saat var" tahmini (survival modeli) ile çok erken alarmları azaltmak
-- [ ] **Ünite bazında alarm eşiği ya da yeniden kalibrasyon:** Alarm yükünü yoğun bakım tipleri arasında dengelemek (ünite alanlarını çıkarmak tek başına yetmedi, bkz. 13. aşama)
+- [ ] **Dahili YBÜ'de daha erken yakalama:** Eşit yanlış alarm veren ünite eşikleri alarmları dengeliyor (14. aşama), ama dahili YBÜ'de sepsis hâlâ daha geç yakalanıyor; model tarafında çalışma gerekiyor
+- [ ] **Panelde ünite bazında eşik**
 - [ ] **Karar eğrisi analizi**
 - [ ] **Hiperparametre araması** (Optuna) ve tohum toplulukları
 - [ ] **MIMIC-IV / eICU üzerinde dış doğrulama**

@@ -151,6 +151,22 @@ def alarm_summary(df: pd.DataFrame, pred_col: str, label_col: str = "SepsisLabel
     }
 
 
+def alarm_rates(scorer: UtilityScorer, predictions) -> dict:
+    """alarm_summary'nin iki hasta oranı, hazır bir UtilityScorer ile (eşik ararken yüzlerce kez çağrılabilir).
+
+    timely_%        sepsis hastalarından, ideal pencerede (t_sepsis -12 .. +3 sa) en az bir alarm alanlar
+    false_alarm_%   sepsis olmayan hastalardan en az bir alarm alanlar
+    """
+    pred = np.asarray(predictions, dtype=bool)
+    n = len(scorer.patient_ids)
+    septic = np.bincount(scorer.codes, weights=scorer.septic, minlength=n) > 0
+    any_alarm = np.bincount(scorer.codes, weights=pred, minlength=n) > 0
+    window = pred & scorer.septic & (scorer.dt >= DT_EARLY) & (scorer.dt <= DT_LATE)
+    timely = np.bincount(scorer.codes, weights=window, minlength=n) > 0
+    return {"timely_%": 100 * timely[septic].mean() if septic.any() else float("nan"),
+            "false_alarm_%": 100 * any_alarm[~septic].mean() if (~septic).any() else float("nan")}
+
+
 def evaluate(df: pd.DataFrame, score_col: str, threshold: float, label_col: str = "SepsisLabel") -> dict:
     """Bir skor sütunu için tüm metrikleri döndürür."""
     y = df[label_col].to_numpy()

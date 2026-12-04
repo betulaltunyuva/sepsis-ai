@@ -1,7 +1,7 @@
 ﻿# SepsisAI: Proje Durumu ve Yol Haritası
 
 > **Son güncelleme:** 4 Aralık 2026
-> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor), 12. aşamada kalibrasyon ve alt grup analizi, 13. aşamada ünite bilgisi olmadan eğitim denendi. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/sepsis-ai.
+> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor), 12. aşamada kalibrasyon ve alt grup analizi, 13. aşamada ünite bilgisi olmadan eğitim denendi, 14. aşamada ünite bazında alarm eşiği seçildi. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/sepsis-ai.
 
 Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden alındığını, yolda çıkan sorunları ve projeyi geliştirmek için sonraki adımları bir arada tutar. Projeye bir süre ara verip döndüğünde ilk okunacak dosya budur.
 
@@ -28,12 +28,12 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 29 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/29` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
+- 31 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/31` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
 - Panelin **demo modu**: tam veri ve modeller yokken `demo/` klasöründeki 57 hastalık paketle (0,5 MB) çalışır; Streamlit Community Cloud'da yayınlanmaya hazır (`app/requirements.txt`)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
-- 13 rapor (`reports/`)
+- 14 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
-- 40 otomatik test (`tests/`)
+- 43 otomatik test (`tests/`)
 
 **Ana sonuçlar** (normalize utility; 1 = kusursuz, 0 = hiç alarm vermemek; köşeli parantezde %95 güven aralığı):
 
@@ -57,6 +57,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 8. Yeni hastanenin verisiyle ince ayar taşınmayı düzeltiyor: B'den 5.000 hastayla 0,023 → 0,134, 10.000 ile 0,173. Sadece eşik ayarı yetmiyor.
 9. Model kendi hastanesinde iyi kalibre (E/O 0,98), B'de değil (0,72). Yerel yeniden kalibrasyon sayıları düzeltiyor ama alarmları değil. Yaş ve cinsiyete göre anlamlı fark yok; B'de alarm yükü yoğun bakım tipine göre değişiyor.
 10. Ünite alanlarını modelden çıkarmak bedelsiz ama bu farkı kapatmıyor; yanlış alarmlar üniteler arasında yer değiştiriyor. Asıl sorun tek eşik gibi görünüyor.
+11. Yeni hastanede ~1.000 yerel hastayla her üniteye aynı yanlış alarm oranını veren eşikler seçmek, alarm yükünü dengeliyor (fark 24 → 3 puan) ve utility'yi biraz artırıyor.
 
 ---
 
@@ -283,6 +284,25 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ---
 
+### Aşama 14: Ünite bazında alarm eşiği (4 Aralık 2026)
+
+**Amaç:** 13. aşamaya göre ünite farkının asıl sebebi tek bir alarm eşiği. Model aynı kalırken her yoğun bakım tipine ayrı eşik seçmek alarm yükünü dengeler mi, utility'yi artırır mı?
+
+**Yapılanlar:**
+- Üç eşik kuralı: tek eşik, utility'yi en yüksek yapan ünite eşikleri, her üniteye aynı yanlış alarm oranını veren ünite eşikleri.
+- Eşikler A'da ya da B'nin 1.000–10.000 hastasında (11. aşamanın havuzu ve örnekleri) seçildi; B'nin ayrılmış test yarısında, 3 tohumla değerlendirildi.
+- `src/sepsisai/subgroups.py`: `group_thresholds`, `equal_alarm_thresholds`, `apply_thresholds`; `src/sepsisai/metrics.py`: hızlı `alarm_rates` (3 yeni test).
+- `scripts/30_unit_thresholds.py` ve `scripts/31_report_unit_thresholds.py` → [reports/14_unite_esikleri.md](reports/14_unite_esikleri.md)
+
+**Bulgular:**
+- **Utility'yi en yüksek yapan ünite eşikleri işe yaramıyor:** B'de −0,001 [−0,004, 0,002]; 1.000 hastayla zararlı (0,257 ve 0,270).
+- **Eşit yanlış alarm kuralı yerel veriyle işe yarıyor:** Üniteler arası yanlış alarm farkı 24 → 3 puan, utility 0,277 → 0,286 (tohum 42'de +0,013 [0,003, 0,022]; üç tohumda da artış). 1.000 yerel hasta yetiyor.
+- **A'da seçilirse ters tepiyor:** B'nin cerrahi YBÜ'sünde yanlış alarm %69.
+- **Ünitelerin utility farkı sürüyor:** Dahili YBÜ'de aynı yanlış alarm oranında sepsis daha az zamanında yakalanıyor (%58; diğerlerinde %64 ve %72). Bu model tarafında bir sorun.
+- **Ders:** Seçim verisinde en iyi olan eşik testte en iyisi değil; sepsis olmayan hastaların skor dağılımına bağlanan kural daha kararlı.
+
+---
+
 ## 3. Önemli kararlar ve nedenleri
 
 | Karar | Neden |
@@ -316,6 +336,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 | Zaman özelliklerini çıkarınca skor az düştü, "model bağımlı değil" sanıldı | SHAP, alarmların %40'ının ICULOS'a dayandığını gösterdi | Toplam skor ile tek tek tahminlerin gerekçesi farklı hikâyeler anlatabilir |
 | Ölçüm sayıları "en güçlü özellik" göründü | Saate bölünce çoğu sinyal kayboldu; sinyal yatış süresinden geliyordu | Güçlü görünen bir özelliğin neyi temsil ettiğini sorgula |
 | Ünite bilgisini çıkarınca dahili YBÜ'de "anlamlı" iyileşme göründü (tohum 42) | Üç tohumda tekrarlandı; sadece birinde vardı | Bootstrap güven aralığı tohum oynamasını kapsamaz; önemli sonucu birkaç tohumla doğrula |
+| Utility'yi en yüksek yapan ünite eşikleri yeni hastalarda tek eşikten iyi değildi | Hedefi doğrudan "eşit yanlış alarm" koyan kural hem dengeledi hem biraz iyileştirdi | Seçim verisinde en iyi olan, testte en iyisi olmayabilir; az parametreli, kararlı kurallar tercih edilmeli |
 
 ---
 
@@ -336,7 +357,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ```
 app/panel.py                 Streamlit paneli (3 sekme)
-scripts/01-29                sırayla çalışan adımlar
+scripts/01-31                sırayla çalışan adımlar
 src/sepsisai/
   config.py                  yollar, değişken listeleri, tohum
   features.py                194 saatlik özellik + Türkçe özellik adları
@@ -346,10 +367,10 @@ src/sepsisai/
   modeling.py                LightGBM eğitimi/yükleme, SHAP
   metrics.py                 utility skoru, alarm yükü metrikleri
   calibration.py             kalibrasyon ölçüleri, yeniden kalibrasyon
-  subgroups.py               hasta grupları, bootstrap AUROC
+  subgroups.py               hasta grupları, bootstrap AUROC, ünite eşikleri
   stats.py                   bootstrap güven aralıkları
-tests/                       40 test
-reports/                     13 rapor, grafikler, sonuç dosyaları
+tests/                       43 test
+reports/                     14 rapor, grafikler, sonuç dosyaları
 splits/patient_splits.csv    hasta bazlı bölmeler
 data/, models/               veri ve modeller (Git'e girmez)
 ```
@@ -401,7 +422,9 @@ data/, models/               veri ve modeller (Git'e girmez)
 ### C. Değerlendirmeyi derinleştirmek
 - [x] ⭐ **Alt grup analizi:** Aşama 12'de yapıldı; yaş ve cinsiyete göre anlamlı fark yok, B'de yoğun bakım tipine göre alarm yükü değişiyor.
 - [x] **Ünite bilgisini modelden çıkarmak:** Aşama 13'te denendi; bedelsiz ama ünite farkını kapatmıyor.
-- [ ] ⭐ **Ünite bazında eşik ya da yeniden kalibrasyon:** Alarm yükünü yoğun bakım tipleri arasında dengelemek.
+- [x] **Ünite bazında eşik:** Aşama 14'te yapıldı; yerel veriyle yanlış alarmı eşitleyen eşikler alarm yükünü dengeliyor.
+- [ ] ⭐ **Dahili YBÜ'de daha erken yakalama:** Eşik alarmları dengeliyor ama dahili YBÜ'de sepsis hâlâ daha geç yakalanıyor; model tarafında çalışma gerekiyor.
+- [ ] **Panelde ünite bazında eşik.**
 - [ ] **Karar eğrisi analizi** (decision curve analysis); kalibrasyon eğrileri Aşama 12'de yapıldı.
 - [ ] **Alarm bazlı metrikler:** Bir alarm çaldığında gerçekten sepsis olma olasılığı (PPV); hemşire açısından en anlamlı metrik.
 - [ ] **Başka veri setinde dış doğrulama:** MIMIC-IV ya da eICU. PhysioNet kimlik doğrulaması ve kısa bir eğitim gerekir.
