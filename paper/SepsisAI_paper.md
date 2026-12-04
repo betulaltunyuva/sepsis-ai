@@ -161,7 +161,9 @@ Recalibrating the hospital-A first-48-hour model with hospital-B patients (the s
 
 ![Subgroup performance](../reports/figures/readme/subgroups.png)
 
-Across subgroups of the main model, no difference by age or sex was significant on the internal test set; the lowest group was age 80 and over (0.371 vs. 0.485 for ages 65–79; difference 0.114, CI −0.002 to 0.230). On hospital B, patients in the medical ICU scored 0.178 versus 0.312 for patients with no recorded ICU unit (difference 0.134, CI 0.069 to 0.199), at nearly identical AUROC (0.688 vs. 0.675). The gap came from false alarms (46% vs. 20% of non-septic patients alarmed). The unit fields are model inputs and are missing for about half of hospital A's patients; the model appears to have learned "unit not recorded" as a sign of low risk. Younger patients on hospital B had lower AUROC (0.648 under 45 vs. 0.723 for 80 and over; difference 0.074, CI 0.010 to 0.143), a borderline result given that 14 group differences were tested without correction.
+Across subgroups of the main model, no difference by age or sex was significant on the internal test set; the lowest group was age 80 and over (0.371 vs. 0.485 for ages 65–79; difference 0.114, CI −0.002 to 0.230). On hospital B, patients in the medical ICU scored 0.178 versus 0.312 for patients with no recorded ICU unit (difference 0.134, CI 0.069 to 0.199), at nearly identical AUROC (0.688 vs. 0.675). The gap came from false alarms (46% vs. 20% of non-septic patients alarmed). The unit fields are model inputs and are missing for about half of hospital A's patients; one explanation is that the model learned "unit not recorded" as a sign of low risk, which we test below. Younger patients on hospital B had lower AUROC (0.648 under 45 vs. 0.723 for 80 and over; difference 0.074, CI 0.010 to 0.143), a borderline result given that 14 group differences were tested without correction.
+
+To test whether the ICU-unit gap was caused by the unit fields themselves, we retrained LightGBM without `Unit1` and `Unit2` (192 features, three seeds, both setups). Overall utility was unchanged within seed variation (internal 0.440 vs. 0.439; hospital B 0.268 vs. 0.255, means of three seeds). With seed 42, medical-ICU utility on hospital B improved significantly (+0.037, CI +0.018 to +0.057), but this did not replicate across seeds (0.178 → 0.174, 0.178 → 0.215, 0.224 → 0.216). False alarms moved between units (medical ICU 42% → 32%, surgical ICU 36% → 48% of non-septic patients), within-unit AUROC was unchanged, and the gap between patients with no recorded unit and medical-ICU patients narrowed only from 0.115 to 0.093. The unit fields are therefore not the main cause; a single threshold for all ICU types is a more likely one.
 
 ### 3.7 Alarm burden
 
@@ -173,7 +175,7 @@ At the utility-optimal threshold on complete records, LightGBM alarmed 82% of se
 
 **Hospital shift is the larger problem, and it is not caused by the shortcut.** Models that could not learn the shortcut transferred no better. The two hospitals differ in patient mix and measurement practice (for example, EtCO2 is never recorded in hospital A), and the hospital-A model's ranking of hospital-B patients is weak. Re-tuning the threshold, the cheapest form of local calibration, cannot fix a ranking problem.
 
-**Calibration and transfer are different problems.** A model can be well calibrated at home and miscalibrated in a new hospital, and the record-length artifact can even flip the direction of the error. Local recalibration is cheap (two parameters) and makes displayed risk percentages meaningful with roughly 1,000–5,000 local patients, but it leaves the ranking, and therefore alarm utility, unchanged. Subgroup results point the same way: the largest gap on hospital B was explained by ICU-type-dependent false alarms, likely driven by a record-keeping feature (a missing unit field) rather than by physiology.
+**Calibration and transfer are different problems.** A model can be well calibrated at home and miscalibrated in a new hospital, and the record-length artifact can even flip the direction of the error. Local recalibration is cheap (two parameters) and makes displayed risk percentages meaningful with roughly 1,000–5,000 local patients, but it leaves the ranking, and therefore alarm utility, unchanged. Subgroup results point the same way: the largest gap on hospital B was explained by ICU-type-dependent false alarms, which removing the unit fields did not resolve; per-unit thresholds or recalibration are a more promising remedy than feature removal.
 
 **Local fine-tuning is effective but needs data.** Starting from the hospital-A model was better than training locally from scratch at every sample size, and a few thousand local admissions were enough to exceed the original hospital's performance. With fewer patients the result was unreliable, mainly because too few septic cases were available to choose an operating point.
 
@@ -187,7 +189,7 @@ On the PhysioNet/CinC 2019 data, a strong gradient-boosted model clearly outperf
 
 ## Code and data availability
 
-All code, tests and reports are in the project repository (scripts `01`–`27`, run in order). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
+All code, tests and reports are in the project repository (scripts `01`–`29`, run in order). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
 
 ## References
 

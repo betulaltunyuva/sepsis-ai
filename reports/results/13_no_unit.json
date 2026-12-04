@@ -1,0 +1,1147 @@
+{
+  "rows": [
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "utility_full": 0.4508897740293551,
+      "utility_48": 0.23350255145769325,
+      "auroc_full": 0.8518192186720086,
+      "auroc_48": 0.814825262346256
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "utility_full": 0.4363166551044111,
+      "utility_48": 0.21095346721343883,
+      "auroc_full": 0.8481316839583963,
+      "auroc_48": 0.8085711184619904
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "utility_full": 0.4323530099539328,
+      "utility_48": 0.2145202336528699,
+      "auroc_full": 0.8492819040262475,
+      "auroc_48": 0.8114217447847267
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "utility_full": 0.43780779633801276,
+      "utility_48": 0.21134376771845612,
+      "auroc_full": 0.8499233799838118,
+      "auroc_48": 0.8113508327917455
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "utility_full": 0.4407815045482535,
+      "utility_48": 0.21630955049512776,
+      "auroc_full": 0.8468090840888869,
+      "auroc_48": 0.8064712756908721
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "utility_full": 0.43794420497151004,
+      "utility_48": 0.2131897836205645,
+      "auroc_full": 0.8439878184654944,
+      "auroc_48": 0.8020435187918261
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "utility_full": 0.42167961337010706,
+      "utility_48": 0.16512964591331208,
+      "auroc_full": 0.8216055656721954,
+      "auroc_48": 0.7732155272438698
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "utility_full": 0.26224392188122786,
+      "utility_48": 0.01235938933331969,
+      "auroc_full": 0.7617102423943342,
+      "auroc_48": 0.6830807586980561
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "utility_full": 0.4222615824498368,
+      "utility_48": 0.16882064040148415,
+      "auroc_full": 0.8183644686122623,
+      "auroc_48": 0.7669758367577661
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "utility_full": 0.2575298157402585,
+      "utility_48": 0.013270572077219853,
+      "auroc_full": 0.7633258846704208,
+      "auroc_48": 0.6877138817154231
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "utility_full": 0.4306191644948255,
+      "utility_48": 0.18226778475990305,
+      "auroc_full": 0.8202312102350953,
+      "auroc_48": 0.7707842064843126
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "utility_full": 0.282737529509152,
+      "utility_48": 0.054144139065550975,
+      "auroc_full": 0.7777172761202917,
+      "auroc_48": 0.7079052432770798
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "utility_full": 0.42725386503377955,
+      "utility_48": 0.1731164346837669,
+      "auroc_full": 0.8197330713324484,
+      "auroc_48": 0.7663631672686819
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "utility_full": 0.2652865070362084,
+      "utility_48": 0.019341365544172994,
+      "auroc_full": 0.7651316194295852,
+      "auroc_48": 0.6885360540794772
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "utility_full": 0.4102325346018572,
+      "utility_48": 0.15054367641066338,
+      "auroc_full": 0.8150392230516678,
+      "auroc_48": 0.7612721307834379
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "utility_full": 0.2284465156206889,
+      "utility_48": 0.008945785139214199,
+      "auroc_full": 0.7464434581963614,
+      "auroc_48": 0.6625634197313419
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "utility_full": 0.42263100630044786,
+      "utility_48": 0.17091599287966203,
+      "auroc_full": 0.8198404726218659,
+      "auroc_48": 0.7680945992798118
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "utility_full": 0.270108532360426,
+      "utility_48": 0.032626799432176404,
+      "auroc_full": 0.7660057483623592,
+      "auroc_48": 0.6903746764879221
+    }
+  ],
+  "units": [
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "micu",
+      "utility": 0.4503670624115021,
+      "false_alarm_%": 38.452588714368815,
+      "timely_%": 83.54430379746836,
+      "e_o48": 0.8925011373101991,
+      "auroc48": 0.8002448322410312
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "sicu",
+      "utility": 0.3907932229495571,
+      "false_alarm_%": 20.6858407079646,
+      "timely_%": 75.28089887640449,
+      "e_o48": 1.2195320141944097,
+      "auroc48": 0.814052708533892
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "unknown",
+      "utility": 0.47897936755530335,
+      "false_alarm_%": 31.765834932821495,
+      "timely_%": 84.4559585492228,
+      "e_o48": 0.9554783689180995,
+      "auroc48": 0.8136744738633791
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "micu",
+      "utility": 0.4271626184511491,
+      "false_alarm_%": 40.72134962187318,
+      "timely_%": 84.17721518987342,
+      "e_o48": 0.8872450530927389,
+      "auroc48": 0.7982575609163469
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "sicu",
+      "utility": 0.37428186368887173,
+      "false_alarm_%": 23.285398230088493,
+      "timely_%": 77.52808988764045,
+      "e_o48": 1.3350676147113072,
+      "auroc48": 0.8008007407977493
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "unknown",
+      "utility": 0.47232168179239925,
+      "false_alarm_%": 34.357005758157385,
+      "timely_%": 86.01036269430051,
+      "e_o48": 1.0047568800563214,
+      "auroc48": 0.8060887813197238
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "micu",
+      "utility": 0.41971027121228627,
+      "false_alarm_%": 34.55497382198953,
+      "timely_%": 82.27848101265823,
+      "e_o48": 0.8878834511279554,
+      "auroc48": 0.8018935092446322
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "sicu",
+      "utility": 0.3747785906815556,
+      "false_alarm_%": 19.303097345132745,
+      "timely_%": 70.78651685393258,
+      "e_o48": 1.3713828757565982,
+      "auroc48": 0.794799770363287
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "unknown",
+      "utility": 0.46914350538854216,
+      "false_alarm_%": 29.654510556621883,
+      "timely_%": 83.93782383419689,
+      "e_o48": 1.00353648263914,
+      "auroc48": 0.8125294876044008
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "micu",
+      "utility": 0.43336020041389833,
+      "false_alarm_%": 40.954043048283886,
+      "timely_%": 84.17721518987342,
+      "e_o48": 0.8261836979642851,
+      "auroc48": 0.7980364721780906
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "sicu",
+      "utility": 0.3893800539083557,
+      "false_alarm_%": 28.650442477876105,
+      "timely_%": 84.26966292134831,
+      "e_o48": 1.3150210409389733,
+      "auroc48": 0.8125382168449548
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "unknown",
+      "utility": 0.46371951219512186,
+      "false_alarm_%": 35.65259117082534,
+      "timely_%": 86.52849740932642,
+      "e_o48": 0.9348094907801554,
+      "auroc48": 0.8104750814090147
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "micu",
+      "utility": 0.43509203790436773,
+      "false_alarm_%": 32.75159976730657,
+      "timely_%": 81.0126582278481,
+      "e_o48": 0.8523975193801475,
+      "auroc48": 0.7991343708596204
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "sicu",
+      "utility": 0.4055679630342703,
+      "false_alarm_%": 25.442477876106196,
+      "timely_%": 80.89887640449437,
+      "e_o48": 1.5426076784314746,
+      "auroc48": 0.7950080267586777
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "unknown",
+      "utility": 0.4616208167895631,
+      "false_alarm_%": 29.798464491362765,
+      "timely_%": 83.93782383419689,
+      "e_o48": 0.9959741144225757,
+      "auroc48": 0.8080591617279979
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "micu",
+      "utility": 0.4390567476309771,
+      "false_alarm_%": 35.25305410122164,
+      "timely_%": 79.74683544303798,
+      "e_o48": 0.8577483154359754,
+      "auroc48": 0.8017265066242747
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "sicu",
+      "utility": 0.39073931459376193,
+      "false_alarm_%": 26.548672566371685,
+      "timely_%": 82.02247191011236,
+      "e_o48": 1.6183400128210026,
+      "auroc48": 0.7832379633759949
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "unknown",
+      "utility": 0.4587687889960294,
+      "false_alarm_%": 32.149712092130514,
+      "timely_%": 83.93782383419689,
+      "e_o48": 1.0169236842122227,
+      "auroc48": 0.8005358715697686
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "micu",
+      "utility": 0.4386756803605478,
+      "false_alarm_%": 66.71232876712328,
+      "timely_%": 89.8989898989899,
+      "e_o48": 0.7368372897740166,
+      "auroc48": 0.7347954287183343
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "sicu",
+      "utility": 0.23390425382563532,
+      "false_alarm_%": 26.25,
+      "timely_%": 70.83333333333334,
+      "e_o48": 1.264290260925323,
+      "auroc48": 0.7668608688442184
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "unknown",
+      "utility": 0.4413497701629753,
+      "false_alarm_%": 54.87220447284346,
+      "timely_%": 89.04109589041096,
+      "e_o48": 0.8396106539029687,
+      "auroc48": 0.7609717950911501
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "micu",
+      "utility": 0.17813877206967008,
+      "false_alarm_%": 45.84417572325118,
+      "timely_%": 70.51282051282051,
+      "e_o48": 0.8007456309574197,
+      "auroc48": 0.6876231707236403
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "sicu",
+      "utility": 0.29866325690959833,
+      "false_alarm_%": 39.27372596887397,
+      "timely_%": 71.26168224299066,
+      "e_o48": 0.7528109579641367,
+      "auroc48": 0.676078989477523
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 42,
+      "unit": "unknown",
+      "utility": 0.3123682429165457,
+      "false_alarm_%": 20.29111072604401,
+      "timely_%": 64.19753086419753,
+      "e_o48": 0.558002552553051,
+      "auroc48": 0.6750306680650421
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "micu",
+      "utility": 0.43319119431443925,
+      "false_alarm_%": 63.287671232876704,
+      "timely_%": 84.84848484848484,
+      "e_o48": 0.7507483516459885,
+      "auroc48": 0.7307163343217734
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "sicu",
+      "utility": 0.263400252702513,
+      "false_alarm_%": 22.375,
+      "timely_%": 62.5,
+      "e_o48": 1.2039211264697045,
+      "auroc48": 0.7263012452777388
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "unknown",
+      "utility": 0.4412127965826252,
+      "false_alarm_%": 50.798722044728436,
+      "timely_%": 90.41095890410958,
+      "e_o48": 0.804202005598527,
+      "auroc48": 0.7588695658600992
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "micu",
+      "utility": 0.17804806538211335,
+      "false_alarm_%": 42.59911219960202,
+      "timely_%": 68.97435897435898,
+      "e_o48": 0.7893130553207782,
+      "auroc48": 0.7031273290777527
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "sicu",
+      "utility": 0.2966391842398231,
+      "false_alarm_%": 32.91119926762283,
+      "timely_%": 68.22429906542055,
+      "e_o48": 0.7432237459540728,
+      "auroc48": 0.6697446233089349
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 7,
+      "unit": "unknown",
+      "utility": 0.29864938916287914,
+      "false_alarm_%": 17.518627620862937,
+      "timely_%": 58.95061728395061,
+      "e_o48": 0.5418907418169716,
+      "auroc48": 0.6769848552808901
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "micu",
+      "utility": 0.4208285664759924,
+      "false_alarm_%": 58.49315068493151,
+      "timely_%": 82.82828282828282,
+      "e_o48": 0.7979089591700838,
+      "auroc48": 0.7294263801980719
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "sicu",
+      "utility": 0.3061069773971641,
+      "false_alarm_%": 17.75,
+      "timely_%": 58.333333333333336,
+      "e_o48": 1.3883647784159432,
+      "auroc48": 0.7273928713938508
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "unknown",
+      "utility": 0.45776570553001805,
+      "false_alarm_%": 46.48562300319489,
+      "timely_%": 85.61643835616438,
+      "e_o48": 0.8719038187976489,
+      "auroc48": 0.767950827629574
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "micu",
+      "utility": 0.22368544020230324,
+      "false_alarm_%": 36.8896372263891,
+      "timely_%": 68.2051282051282,
+      "e_o48": 0.8809626734150767,
+      "auroc48": 0.7245618219877679
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "sicu",
+      "utility": 0.31170315752109584,
+      "false_alarm_%": 35.520292950869695,
+      "timely_%": 71.02803738317756,
+      "e_o48": 0.9491508449208598,
+      "auroc48": 0.6847394333399035
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "seed": 123,
+      "unit": "unknown",
+      "utility": 0.3134094059246365,
+      "false_alarm_%": 15.387281233754981,
+      "timely_%": 59.876543209876544,
+      "e_o48": 0.6485086464840637,
+      "auroc48": 0.7072836459038865
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "micu",
+      "utility": 0.4606240249609985,
+      "false_alarm_%": 55.75342465753425,
+      "timely_%": 87.87878787878788,
+      "e_o48": 0.6960240424247224,
+      "auroc48": 0.7404087295450825
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "sicu",
+      "utility": 0.23540642987505267,
+      "false_alarm_%": 26.875,
+      "timely_%": 70.83333333333334,
+      "e_o48": 1.4431428476200785,
+      "auroc48": 0.7344901253569226
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "unknown",
+      "utility": 0.43663230719227375,
+      "false_alarm_%": 51.75718849840255,
+      "timely_%": 84.93150684931507,
+      "e_o48": 0.8382416939354875,
+      "auroc48": 0.7562523549433524
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "micu",
+      "utility": 0.2154467075304874,
+      "false_alarm_%": 29.404561457217206,
+      "timely_%": 61.794871794871796,
+      "e_o48": 0.6428429116921671,
+      "auroc48": 0.7099566764641756
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "sicu",
+      "utility": 0.2798617273592668,
+      "false_alarm_%": 46.00244125724748,
+      "timely_%": 69.85981308411215,
+      "e_o48": 0.8669095591602267,
+      "auroc48": 0.6773608615889183
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 42,
+      "unit": "unknown",
+      "utility": 0.3043215248901352,
+      "false_alarm_%": 19.234101542193727,
+      "timely_%": 59.876543209876544,
+      "e_o48": 0.5759384116917786,
+      "auroc48": 0.667928680467664
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "micu",
+      "utility": 0.4281989946264517,
+      "false_alarm_%": 64.10958904109589,
+      "timely_%": 90.9090909090909,
+      "e_o48": 0.6305588627460387,
+      "auroc48": 0.7313147794320793
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "sicu",
+      "utility": 0.14618840376245962,
+      "false_alarm_%": 35.875,
+      "timely_%": 75.0,
+      "e_o48": 1.2314365766493216,
+      "auroc48": 0.7040053065518296
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "unknown",
+      "utility": 0.44186516227886885,
+      "false_alarm_%": 61.26198083067093,
+      "timely_%": 90.41095890410958,
+      "e_o48": 0.746697402882728,
+      "auroc48": 0.7593040706001795
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "micu",
+      "utility": 0.1740441439212774,
+      "false_alarm_%": 40.348997397826416,
+      "timely_%": 64.87179487179488,
+      "e_o48": 0.5790751410642904,
+      "auroc48": 0.6877730193895262
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "sicu",
+      "utility": 0.23711660401103588,
+      "false_alarm_%": 57.55263960939884,
+      "timely_%": 74.76635514018692,
+      "e_o48": 0.7655919934811218,
+      "auroc48": 0.6459515079146698
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 7,
+      "unit": "unknown",
+      "utility": 0.2806971171926205,
+      "false_alarm_%": 28.279327672846993,
+      "timely_%": 59.5679012345679,
+      "e_o48": 0.4893759839921334,
+      "auroc48": 0.6430740113354323
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "micu",
+      "utility": 0.43417230022534237,
+      "false_alarm_%": 51.23287671232877,
+      "timely_%": 82.82828282828282,
+      "e_o48": 0.7262181376126677,
+      "auroc48": 0.7406567292103544
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "sicu",
+      "utility": 0.2540783377790256,
+      "false_alarm_%": 22.625,
+      "timely_%": 62.5,
+      "e_o48": 1.5472426823555032,
+      "auroc48": 0.7478189501940726
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "unknown",
+      "utility": 0.4427752240330593,
+      "false_alarm_%": 43.9297124600639,
+      "timely_%": 83.56164383561644,
+      "e_o48": 0.8890119570472036,
+      "auroc48": 0.7575706383408785
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "micu",
+      "utility": 0.21602668059334984,
+      "false_alarm_%": 27.720802081738867,
+      "timely_%": 58.71794871794872,
+      "e_o48": 0.7608056946363785,
+      "auroc48": 0.7062129068008478
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "sicu",
+      "utility": 0.29660772197034474,
+      "false_alarm_%": 41.943851083307905,
+      "timely_%": 71.26168224299066,
+      "e_o48": 1.039237106698857,
+      "auroc48": 0.6793194298590115
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "seed": 123,
+      "unit": "unknown",
+      "utility": 0.2982367920575056,
+      "false_alarm_%": 15.612545486050944,
+      "timely_%": 56.79012345679012,
+      "e_o48": 0.6719051434779192,
+      "auroc48": 0.6823189191287824
+    }
+  ],
+  "intervals": [
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "utility": 0.4508897740293551,
+      "alt_%95": 0.4138377807042503,
+      "\u00fcst_%95": 0.48937859187383054
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "utility": 0.43780779633801276,
+      "alt_%95": 0.39877063213625624,
+      "\u00fcst_%95": 0.4745545511160781
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "utility": 0.42167961337010706,
+      "alt_%95": 0.3740632661347739,
+      "\u00fcst_%95": 0.46842733241465206
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "utility": 0.42725386503377955,
+      "alt_%95": 0.3812349029898748,
+      "\u00fcst_%95": 0.47389663362414036
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "utility": 0.26224392188122786,
+      "alt_%95": 0.23730917813808786,
+      "\u00fcst_%95": 0.2898749085004625
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "utility": 0.2652865070362084,
+      "alt_%95": 0.240995318576098,
+      "\u00fcst_%95": 0.29210307512022876
+    }
+  ],
+  "comparisons": [
+    {
+      "test": "internal",
+      "a": "lgbm_no_unit",
+      "b": "lgbm",
+      "fark": -0.013202315729762923,
+      "alt_%95": -0.025931350900566412,
+      "\u00fcst_%95": -0.00023902194963903572,
+      "P(fark<=0)": 0.978
+    },
+    {
+      "test": "same_hospital",
+      "a": "lgbm_no_unit",
+      "b": "lgbm",
+      "fark": 0.005150653927626284,
+      "alt_%95": -0.016426671415854487,
+      "\u00fcst_%95": 0.026005163981723232,
+      "P(fark<=0)": 0.311
+    },
+    {
+      "test": "external",
+      "a": "lgbm_no_unit",
+      "b": "lgbm",
+      "fark": 0.0030567288746046243,
+      "alt_%95": -0.006490281392856498,
+      "\u00fcst_%95": 0.011786184000756525,
+      "P(fark<=0)": 0.25
+    }
+  ],
+  "unit_intervals": [
+    {
+      "test": "internal",
+      "unit": "micu",
+      "variant": "lgbm",
+      "utility": 0.4503670624115021,
+      "alt_%95": 0.38577416998099195,
+      "\u00fcst_%95": 0.5067866479865755
+    },
+    {
+      "test": "internal",
+      "unit": "micu",
+      "variant": "lgbm_no_unit",
+      "utility": 0.43336020041389833,
+      "alt_%95": 0.36755470437672844,
+      "\u00fcst_%95": 0.48967061186349814
+    },
+    {
+      "test": "internal",
+      "unit": "micu",
+      "variant": "diff",
+      "fark": -0.01712346943225447,
+      "alt_%95": -0.03897070948676409,
+      "\u00fcst_%95": 0.004509044492303724,
+      "P(fark<=0)": 0.938
+    },
+    {
+      "test": "internal",
+      "unit": "sicu",
+      "variant": "lgbm",
+      "utility": 0.3907932229495571,
+      "alt_%95": 0.29506379384883824,
+      "\u00fcst_%95": 0.46604082351199816
+    },
+    {
+      "test": "internal",
+      "unit": "sicu",
+      "variant": "lgbm_no_unit",
+      "utility": 0.3893800539083557,
+      "alt_%95": 0.2912617886770202,
+      "\u00fcst_%95": 0.4688376144822012
+    },
+    {
+      "test": "internal",
+      "unit": "sicu",
+      "variant": "diff",
+      "fark": -0.0014777843824703887,
+      "alt_%95": -0.030187241554766778,
+      "\u00fcst_%95": 0.029602928195752595,
+      "P(fark<=0)": 0.548
+    },
+    {
+      "test": "internal",
+      "unit": "unknown",
+      "variant": "lgbm",
+      "utility": 0.47897936755530335,
+      "alt_%95": 0.419925391535282,
+      "\u00fcst_%95": 0.5339095143041924
+    },
+    {
+      "test": "internal",
+      "unit": "unknown",
+      "variant": "lgbm_no_unit",
+      "utility": 0.46371951219512186,
+      "alt_%95": 0.40697966402770636,
+      "\u00fcst_%95": 0.5158127538322816
+    },
+    {
+      "test": "internal",
+      "unit": "unknown",
+      "variant": "diff",
+      "fark": -0.015355275313804135,
+      "alt_%95": -0.035615301814490685,
+      "\u00fcst_%95": 0.004872562881677404,
+      "P(fark<=0)": 0.94
+    },
+    {
+      "test": "same_hospital",
+      "unit": "micu",
+      "variant": "lgbm",
+      "utility": 0.4386756803605478,
+      "alt_%95": 0.3483909713494837,
+      "\u00fcst_%95": 0.5189309202295768
+    },
+    {
+      "test": "same_hospital",
+      "unit": "micu",
+      "variant": "lgbm_no_unit",
+      "utility": 0.4606240249609985,
+      "alt_%95": 0.37893405255038437,
+      "\u00fcst_%95": 0.5397151662279389
+    },
+    {
+      "test": "same_hospital",
+      "unit": "micu",
+      "variant": "diff",
+      "fark": 0.02156694036893402,
+      "alt_%95": -0.014256530862219912,
+      "\u00fcst_%95": 0.0633989293065282,
+      "P(fark<=0)": 0.144
+    },
+    {
+      "test": "same_hospital",
+      "unit": "sicu",
+      "variant": "lgbm",
+      "utility": 0.23390425382563532,
+      "alt_%95": 0.018857646656855007,
+      "\u00fcst_%95": 0.42348983962387443
+    },
+    {
+      "test": "same_hospital",
+      "unit": "sicu",
+      "variant": "lgbm_no_unit",
+      "utility": 0.23540642987505267,
+      "alt_%95": 0.02829650992935369,
+      "\u00fcst_%95": 0.4135247794318931
+    },
+    {
+      "test": "same_hospital",
+      "unit": "sicu",
+      "variant": "diff",
+      "fark": 0.0010814264513644123,
+      "alt_%95": -0.044711502052260585,
+      "\u00fcst_%95": 0.045933812063373186,
+      "P(fark<=0)": 0.474
+    },
+    {
+      "test": "same_hospital",
+      "unit": "unknown",
+      "variant": "lgbm",
+      "utility": 0.4413497701629753,
+      "alt_%95": 0.3666422141047797,
+      "\u00fcst_%95": 0.5025326138732871
+    },
+    {
+      "test": "same_hospital",
+      "unit": "unknown",
+      "variant": "lgbm_no_unit",
+      "utility": 0.43663230719227375,
+      "alt_%95": 0.36462026545311865,
+      "\u00fcst_%95": 0.4985613193098311
+    },
+    {
+      "test": "same_hospital",
+      "unit": "unknown",
+      "variant": "diff",
+      "fark": -0.004315868429555203,
+      "alt_%95": -0.035396886393581475,
+      "\u00fcst_%95": 0.023242789788395418,
+      "P(fark<=0)": 0.607
+    },
+    {
+      "test": "external",
+      "unit": "micu",
+      "variant": "lgbm",
+      "utility": 0.17813877206967008,
+      "alt_%95": 0.13024237527298496,
+      "\u00fcst_%95": 0.22469978332601315
+    },
+    {
+      "test": "external",
+      "unit": "micu",
+      "variant": "lgbm_no_unit",
+      "utility": 0.2154467075304874,
+      "alt_%95": 0.17256406905299718,
+      "\u00fcst_%95": 0.2592364017774968
+    },
+    {
+      "test": "external",
+      "unit": "micu",
+      "variant": "diff",
+      "fark": 0.03746452063192558,
+      "alt_%95": 0.017748027266981596,
+      "\u00fcst_%95": 0.05738843549946287,
+      "P(fark<=0)": 0.0
+    },
+    {
+      "test": "external",
+      "unit": "sicu",
+      "variant": "lgbm",
+      "utility": 0.29866325690959833,
+      "alt_%95": 0.25293033481846433,
+      "\u00fcst_%95": 0.3392707787884092
+    },
+    {
+      "test": "external",
+      "unit": "sicu",
+      "variant": "lgbm_no_unit",
+      "utility": 0.2798617273592668,
+      "alt_%95": 0.23502977708761064,
+      "\u00fcst_%95": 0.32262300347835204
+    },
+    {
+      "test": "external",
+      "unit": "sicu",
+      "variant": "diff",
+      "fark": -0.01850620192706601,
+      "alt_%95": -0.03328156595818254,
+      "\u00fcst_%95": -0.004993680314765355,
+      "P(fark<=0)": 0.998
+    },
+    {
+      "test": "external",
+      "unit": "unknown",
+      "variant": "lgbm",
+      "utility": 0.3123682429165457,
+      "alt_%95": 0.2684295030828439,
+      "\u00fcst_%95": 0.3584806144200205
+    },
+    {
+      "test": "external",
+      "unit": "unknown",
+      "variant": "lgbm_no_unit",
+      "utility": 0.3043215248901352,
+      "alt_%95": 0.2616486990831803,
+      "\u00fcst_%95": 0.3504497988751127
+    },
+    {
+      "test": "external",
+      "unit": "unknown",
+      "variant": "diff",
+      "fark": -0.008074846553011366,
+      "alt_%95": -0.01998802929314117,
+      "\u00fcst_%95": 0.004070763799584945,
+      "P(fark<=0)": 0.909
+    }
+  ],
+  "unit_gaps": [
+    {
+      "test": "internal",
+      "variant": "lgbm",
+      "best": "unknown",
+      "worst": "sicu",
+      "diff": 0.08818614460574625,
+      "lo": -0.009505898131671365,
+      "hi": 0.19869233157160684
+    },
+    {
+      "test": "internal",
+      "variant": "lgbm_no_unit",
+      "best": "unknown",
+      "worst": "sicu",
+      "diff": 0.07433945828676614,
+      "lo": -0.02509845399980069,
+      "hi": 0.1830531587083382
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm",
+      "best": "unknown",
+      "worst": "sicu",
+      "diff": 0.20744551633733996,
+      "lo": 0.018370775811422255,
+      "hi": 0.4335462086891257
+    },
+    {
+      "test": "same_hospital",
+      "variant": "lgbm_no_unit",
+      "best": "micu",
+      "worst": "sicu",
+      "diff": 0.22521759508594585,
+      "lo": 0.036771671242609265,
+      "hi": 0.4661978382299445
+    },
+    {
+      "test": "external",
+      "variant": "lgbm",
+      "best": "unknown",
+      "worst": "micu",
+      "diff": 0.13422947084687561,
+      "lo": 0.06927474546904792,
+      "hi": 0.19924723959851867
+    },
+    {
+      "test": "external",
+      "variant": "lgbm_no_unit",
+      "best": "unknown",
+      "worst": "micu",
+      "diff": 0.0888748173596478,
+      "lo": 0.024302997835547603,
+      "hi": 0.15202146236015862
+    }
+  ],
+  "seeds": [
+    42,
+    7,
+    123
+  ],
+  "horizon": 48,
+  "n_boot": 1000,
+  "n_features": {
+    "lgbm": 194,
+    "lgbm_no_unit": 192
+  }
+}

@@ -80,7 +80,7 @@ The project did not stop at a good score. It followed the evidence:
 | 📏 | **Claims are tested, not eyeballed** | Patient-level bootstrap + 3 seeds showed "Transformer beats LightGBM on B" was noise |
 
 <details>
-<summary><b>📋 All 17 findings with their evidence</b></summary>
+<summary><b>📋 All 18 findings with their evidence</b></summary>
 
 <br>
 
@@ -103,6 +103,7 @@ The project did not stop at a good score. It followed the evidence:
 | 15 | **Well calibrated at home, miscalibrated elsewhere** | First 48 h E/O: 0.98 internal, 0.83 A → A, 0.72 [0.67, 0.79] A → B (slope 0.66); on B's full records E/O flips to 1.25 (shortcut) |
 | 16 | **Recalibration fixes probabilities, not alarms** | Platt with 5,000 B patients: E/O 1.04 ± 0.06, slope 1.02; utility 0.021 ± 0.002 vs. 0.023 without adaptation |
 | 17 | **No significant age or sex gap; ICU type matters on B** | Medical ICU 0.178 vs. 0.312 for unit not recorded (difference 0.134 [0.069, 0.199]) at equal AUROC, driven by false alarms (46% vs. 20%) |
+| 18 | **The ICU unit fields are not the main cause** | Without them: overall utility unchanged (A → B 0.268 → 0.255, within seed noise), false alarms shift from medical to surgical ICU, unit gap 0.115 → 0.093; a seed-42 "significant" gain did not replicate |
 
 </details>
 
@@ -177,6 +178,7 @@ flowchart LR
         J --> K["First-48 h scores"]
         K --> L["🏥 Hospital adaptation"]
         L --> N["🎯 Calibration · subgroups"]
+        N --> O["🏷️ ICU-unit test"]
     end
     D --> M --> V
     V --> P(["🩺 ICU dashboard"])
@@ -190,7 +192,7 @@ flowchart LR
 
 ## 🧪 What was built
 
-The project was developed in **twelve stages**. Each stage has its own script(s), a written report and, where relevant, tests. Open a stage to read the details.
+The project was developed in **thirteen stages**. Each stage has its own script(s), a written report and, where relevant, tests. Open a stage to read the details.
 
 <details>
 <summary><b>1 · 🗄️ Data pipeline</b>: resumable download of ~40,000 patient files, one 1.55 M-row table</summary>
@@ -474,9 +476,34 @@ If the shortcut were the reason models fail on hospital B, models that *cannot* 
 - **The shortcut distorts calibration too.** On B's full records the same model *over*estimates risk (E/O 1.25); on the first 48 hours it underestimates it (0.72).
 - **Recalibration fixes the numbers, not the alarms.** With 5,000 B patients, Platt scaling brings E/O to 1.04 ± 0.06 and the slope to 1.02, but utility stays at 0.021 (0.023 without adaptation). The threshold does not transfer because the model ranks B's patients poorly (AUROC 0.70), not because of calibration. This supports stage 11: fine-tune, don't just move the threshold.
 - **No significant gap by age or sex.** On the internal test the lowest group is 80+ (0.371 vs. 0.485; difference 0.114 [−0.002, 0.230], borderline).
-- **Alarm burden depends on ICU type.** On hospital B, medical-ICU patients score 0.178 vs. 0.312 for patients with no recorded unit (difference 0.134 [0.069, 0.199]) at the same AUROC (0.69 vs. 0.68): 46% of their non-septic patients get an alarm, vs. 20%. The unit fields are model inputs and are missing for about half of hospital A's patients, so the model seems to treat "unit not recorded" as low risk.
+- **Alarm burden depends on ICU type.** On hospital B, medical-ICU patients score 0.178 vs. 0.312 for patients with no recorded unit (difference 0.134 [0.069, 0.199]) at the same AUROC (0.69 vs. 0.68): 46% of their non-septic patients get an alarm, vs. 20%. The unit fields are model inputs and are missing for about half of hospital A's patients, so the model seems to treat "unit not recorded" as low risk (stage 13 tests this: removing the fields does not close the gap).
 
 **Practical takeaway:** the risk *percentage* shown in the dashboard needs local recalibration before it is used in a new hospital (~1,000–5,000 patients, two fitted numbers). Good *alarms* still need fine-tuning.
+
+</details>
+
+<details>
+<summary><b>13 · 🏷️ Training without the ICU unit fields</b>: is "unit not recorded" a record-keeping shortcut?</summary>
+
+<br>
+
+(`scripts/28`, report: [`13_unite_bilgisi.md`](reports/13_unite_bilgisi.md))
+
+Stage 12 found that, on hospital B, medical-ICU patients got far more false alarms at the same AUROC, and that the unit fields (missing for ~47% of hospital A's patients) are model inputs. Here the main LightGBM was retrained **without `Unit1` and `Unit2`** (192 features), with three seeds in both setups.
+
+<p align="center"><img src="reports/figures/readme/no_unit.png" alt="Utility and false alarms by ICU unit, with and without the unit fields" width="680"></p>
+
+| Mean of 3 seeds | Internal test | A → B | B, medical ICU | B, unit not recorded |
+|---|:---:|:---:|:---:|:---:|
+| With unit fields | 0.440 | 0.268 | 0.193 | 0.308 |
+| Without unit fields | 0.439 | 0.255 | 0.202 | 0.294 |
+
+- **The unit fields add almost nothing overall.** Differences stay within seed-to-seed variation.
+- **A "significant" improvement that did not replicate.** With seed 42, medical-ICU utility on B rose by +0.037 [0.018, 0.057]; across the three seeds it went 0.178 → 0.174, 0.178 → 0.215 and 0.224 → 0.216.
+- **False alarms move between units.** Medical ICU 42% → 32% of non-septic patients alarmed, surgical ICU 36% → 48%. Ranking within each unit is unchanged (medical-ICU AUROC 0.705 vs. 0.701).
+- **The unit gap narrows but does not close:** 0.115 → 0.093 on average, still significant with seed 42 (0.089 [0.024, 0.152]).
+
+**Takeaway:** the unit fields are not the main cause of the medical-ICU gap. Removing them is free and makes the model more defensible, but a single alarm threshold for all ICU types is the bigger issue; per-unit thresholds or recalibration are the more promising fix.
 
 </details>
 
@@ -566,7 +593,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (27 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (29 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -599,6 +626,8 @@ pip install -e .
 | 25 | `python scripts/25_demo_bundle.py` | Demo bundle for the dashboard (57 patients) → `demo/` | 1 min |
 | 26 | `python scripts/26_calibration_subgroups.py` | Calibration, recalibration on hospital B, subgroups with bootstrap CIs | 6 min |
 | 27 | `python scripts/27_report_calibration.py` | → `reports/12_kalibrasyon_alt_gruplar.md` and its figures (EN/TR) | 10 sec |
+| 28 | `python scripts/28_no_unit_features.py` | LightGBM without the ICU unit fields, 3 seeds, 2 setups | 15 min |
+| 29 | `python scripts/29_report_no_unit.py` | → `reports/13_unite_bilgisi.md` and its figure (EN/TR) | sec |
 
 Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 
@@ -610,7 +639,7 @@ Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 pytest tests
 ```
 
-The 38 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 40 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -623,7 +652,7 @@ The 38 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–27
+├── scripts/            pipeline steps 01–29
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -631,9 +660,10 @@ SepsisAI/
 │   ├── deep.py         GRU, Transformer
 │   ├── sequences.py    hourly sequences
 │   ├── calibration.py  E/O, slope, recalibration
+│   ├── subgroups.py    patient groups, bootstrap AUROC
 │   └── stats.py        bootstrap CIs
-├── tests/              38 tests
-├── reports/            12 reports + figures
+├── tests/              40 tests
+├── reports/            13 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper draft (EN)
 ├── demo/               demo bundle (57 patients)
@@ -676,6 +706,7 @@ Detailed reports are written in Turkish; the paper draft is in English.
 | 10 | [**Shortcut-free training**](reports/10_kisayolsuz_egitim.md) | Four LightGBM variants, 3 seeds, transfer to hospital B |
 | 11 | [**Hospital adaptation**](reports/11_hastaneye_uyarlama.md) | Threshold, fine-tuning, B-only model; how much local data is needed |
 | 12 | [**Calibration and subgroups**](reports/12_kalibrasyon_alt_gruplar.md) | Calibration curves, recalibration on hospital B, performance by age, sex and ICU type |
+| 13 | [**ICU unit fields**](reports/13_unite_bilgisi.md) | Retraining without the unit fields: overall cost, effect on the ICU-type gap |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) | All findings written up as a short research paper |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
 | 🗒️ | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
@@ -697,12 +728,13 @@ Detailed reports are written in Turkish; the paper draft is in English.
 ## 🗺️ Roadmap
 
 <p align="center">
-✅ Data → ✅ Evaluation → ✅ Features → ✅ LightGBM → ✅ Deep models → ✅ SHAP → ✅ Alarms → ✅ Robustness → ✅ Shortcut impact → ✅ Shortcut-free training → ✅ Hospital adaptation → ✅ Calibration & subgroups → ⏳ Next
+✅ Data → ✅ Evaluation → ✅ Features → ✅ LightGBM → ✅ Deep models → ✅ SHAP → ✅ Alarms → ✅ Robustness → ✅ Shortcut impact → ✅ Shortcut-free training → ✅ Hospital adaptation → ✅ Calibration & subgroups → ✅ ICU-unit test → ⏳ Next
 </p>
 
 - [ ] ⭐ **Adaptation with less data:** steadier threshold selection (e.g. cross-validation), more conservative fine-tuning, continual updating as local data accumulates
 - [ ] **Better alarm timing:** a timing-aware loss or a time-to-event (survival) model to reduce very early alarms
-- [ ] **Decision-curve analysis**, per-unit alarm thresholds, and removing record-keeping signals such as a missing ICU unit
+- [ ] **Per-unit alarm thresholds or recalibration** to balance alarm burden across ICU types (removing the unit fields alone did not, see stage 13)
+- [ ] **Decision-curve analysis**
 - [ ] **Hyperparameter search** (Optuna) and seed ensembles
 - [ ] **External validation on MIMIC-IV / eICU**
 - [x] **Calibration:** calibration curves, E/O and slope, local recalibration for a new hospital
