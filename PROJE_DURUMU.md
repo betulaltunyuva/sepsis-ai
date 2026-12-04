@@ -1,7 +1,7 @@
 ﻿# SepsisAI: Proje Durumu ve Yol Haritası
 
 > **Son güncelleme:** 4 Aralık 2026
-> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor), 12. aşamada kalibrasyon ve alt grup analizi yapıldı. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI.
+> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor), 12. aşamada kalibrasyon ve alt grup analizi yapıldı. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/sepsis-ai.
 
 Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden alındığını, yolda çıkan sorunları ve projeyi geliştirmek için sonraki adımları bir arada tutar. Projeye bir süre ara verip döndüğünde ilk okunacak dosya budur.
 
@@ -303,7 +303,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 **Ortam:** Python 3.11, sanal ortam proje klasörünün dışında (OneDrive senkronize etmesin diye). GPU gerekmez. Python 3.10'dan 3.11'e, güvenlik düzeltmeleri (Pillow 13, Streamlit 1.67) 3.11 istediği için geçildi; kayıtlı modeller yeni ortamda birebir aynı skorları veriyor.
 
-**Depo:** https://github.com/betulaltunyuva/SepsisAI (gizli). Yerel `main` dalı `origin/main`'i takip ediyor; commit'ten sonra `git push` yeterli.
+**Depo:** https://github.com/betulaltunyuva/sepsis-ai (gizli). Yerel `main` dalı `origin/main`'i takip ediyor; commit'ten sonra `git push` yeterli.
 
 **Kütüphaneler:** pandas, pyarrow, scikit-learn, LightGBM, PyTorch (CPU), Streamlit, Plotly, matplotlib/seaborn, pytest
 
