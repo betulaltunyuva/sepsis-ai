@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: ALTUNYUVA
     given-names: Betül
-version: "stage-12"
+version: "stage-13"
 date-released: "2026-12-04"
 license: MIT
 repository-code: "https://github.com/betulaltunyuva/sepsis-ai"

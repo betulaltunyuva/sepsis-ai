@@ -1,7 +1,7 @@
 ﻿# SepsisAI: Proje Durumu ve Yol Haritası
 
 > **Son güncelleme:** 4 Aralık 2026
-> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor), 12. aşamada kalibrasyon ve alt grup analizi yapıldı. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/sepsis-ai.
+> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor), 12. aşamada kalibrasyon ve alt grup analizi, 13. aşamada ünite bilgisi olmadan eğitim denendi. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/sepsis-ai.
 
 Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden alındığını, yolda çıkan sorunları ve projeyi geliştirmek için sonraki adımları bir arada tutar. Projeye bir süre ara verip döndüğünde ilk okunacak dosya budur.
 
@@ -28,12 +28,12 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 27 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/27` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
+- 29 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/29` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
 - Panelin **demo modu**: tam veri ve modeller yokken `demo/` klasöründeki 57 hastalık paketle (0,5 MB) çalışır; Streamlit Community Cloud'da yayınlanmaya hazır (`app/requirements.txt`)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
-- 12 rapor (`reports/`)
+- 13 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
-- 38 otomatik test (`tests/`)
+- 40 otomatik test (`tests/`)
 
 **Ana sonuçlar** (normalize utility; 1 = kusursuz, 0 = hiç alarm vermemek; köşeli parantezde %95 güven aralığı):
 
@@ -56,6 +56,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 7. Kısayolu öğrenemeyecek şekilde eğitmek (ilk 48 saatle eğitim) aynı hastanede neredeyse bedelsiz, ama başka hastaneye taşınmayı düzeltmiyor.
 8. Yeni hastanenin verisiyle ince ayar taşınmayı düzeltiyor: B'den 5.000 hastayla 0,023 → 0,134, 10.000 ile 0,173. Sadece eşik ayarı yetmiyor.
 9. Model kendi hastanesinde iyi kalibre (E/O 0,98), B'de değil (0,72). Yerel yeniden kalibrasyon sayıları düzeltiyor ama alarmları değil. Yaş ve cinsiyete göre anlamlı fark yok; B'de alarm yükü yoğun bakım tipine göre değişiyor.
+10. Ünite alanlarını modelden çıkarmak bedelsiz ama bu farkı kapatmıyor; yanlış alarmlar üniteler arasında yer değiştiriyor. Asıl sorun tek eşik gibi görünüyor.
 
 ---
 
@@ -264,6 +265,24 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ---
 
+### Aşama 13: Ünite bilgisi olmadan eğitim (4 Aralık 2026)
+
+**Amaç:** 12. aşamada B'deki dahili YBÜ farkının "ünite kayıtlı değil" sinyalinden geldiği tahmin edilmişti. Ünite alanları çıkarılınca fark kapanır mı?
+
+**Yapılanlar:**
+- Ana LightGBM, Unit1 ve Unit2 olmadan (192 özellik) 3 tohumla, iki düzende yeniden eğitildi; mevcut modelle karşılaştırıldı.
+- Ortak alt grup kodu `src/sepsisai/subgroups.py` modülüne taşındı (2 test: `tests/test_subgroups.py`).
+- `scripts/28_no_unit_features.py` ve `scripts/29_report_no_unit.py` → [reports/13_unite_bilgisi.md](reports/13_unite_bilgisi.md)
+
+**Bulgular (karışık sonuç):**
+- **Genel bedeli yok:** İç test 0,440 → 0,439, A → B 0,268 → 0,255 (3 tohum ortalaması; tohum oynaması içinde).
+- **Tohum 42'deki iyileşme tekrarlanmadı:** Dahili YBÜ'de +0,037 [0,018, 0,057] "anlamlı" iyileşme vardı; üç tohumda 0,178 → 0,174, 0,178 → 0,215, 0,224 → 0,216.
+- **Yanlış alarmlar yer değiştiriyor:** Dahili YBÜ %42 → %32, cerrahi YBÜ %36 → %48. Ünite içi AUROC değişmiyor.
+- **Fark daralıyor ama kapanmıyor:** 0,115 → 0,093.
+- **Çıkarım:** Asıl sebep ünite alanları değil, tüm yoğun bakım tiplerine tek eşik uygulanması. Sıradaki doğal adım ünite bazında eşik ya da yeniden kalibrasyon.
+
+---
+
 ## 3. Önemli kararlar ve nedenleri
 
 | Karar | Neden |
@@ -296,6 +315,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 | "Transformer B'de daha iyi" izlenimi | 8. haftada güven aralığı ve çoklu tohumla test edildi; ayırt edilemedi | Tek çalıştırmadan sonuç çıkarma |
 | Zaman özelliklerini çıkarınca skor az düştü, "model bağımlı değil" sanıldı | SHAP, alarmların %40'ının ICULOS'a dayandığını gösterdi | Toplam skor ile tek tek tahminlerin gerekçesi farklı hikâyeler anlatabilir |
 | Ölçüm sayıları "en güçlü özellik" göründü | Saate bölünce çoğu sinyal kayboldu; sinyal yatış süresinden geliyordu | Güçlü görünen bir özelliğin neyi temsil ettiğini sorgula |
+| Ünite bilgisini çıkarınca dahili YBÜ'de "anlamlı" iyileşme göründü (tohum 42) | Üç tohumda tekrarlandı; sadece birinde vardı | Bootstrap güven aralığı tohum oynamasını kapsamaz; önemli sonucu birkaç tohumla doğrula |
 
 ---
 
@@ -316,7 +336,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ```
 app/panel.py                 Streamlit paneli (3 sekme)
-scripts/01-27                sırayla çalışan adımlar
+scripts/01-29                sırayla çalışan adımlar
 src/sepsisai/
   config.py                  yollar, değişken listeleri, tohum
   features.py                194 saatlik özellik + Türkçe özellik adları
@@ -326,9 +346,10 @@ src/sepsisai/
   modeling.py                LightGBM eğitimi/yükleme, SHAP
   metrics.py                 utility skoru, alarm yükü metrikleri
   calibration.py             kalibrasyon ölçüleri, yeniden kalibrasyon
+  subgroups.py               hasta grupları, bootstrap AUROC
   stats.py                   bootstrap güven aralıkları
-tests/                       38 test
-reports/                     12 rapor, grafikler, sonuç dosyaları
+tests/                       40 test
+reports/                     13 rapor, grafikler, sonuç dosyaları
 splits/patient_splits.csv    hasta bazlı bölmeler
 data/, models/               veri ve modeller (Git'e girmez)
 ```
@@ -379,7 +400,8 @@ data/, models/               veri ve modeller (Git'e girmez)
 
 ### C. Değerlendirmeyi derinleştirmek
 - [x] ⭐ **Alt grup analizi:** Aşama 12'de yapıldı; yaş ve cinsiyete göre anlamlı fark yok, B'de yoğun bakım tipine göre alarm yükü değişiyor.
-- [ ] **Ünite bazında eşik ve kayıt sinyalleri:** Alarm eşiğini yoğun bakım tipine göre izlemek; "ünite kayıtlı değil" gibi kayıt alışkanlığı sinyallerini modelden çıkarıp etkisini ölçmek.
+- [x] **Ünite bilgisini modelden çıkarmak:** Aşama 13'te denendi; bedelsiz ama ünite farkını kapatmıyor.
+- [ ] ⭐ **Ünite bazında eşik ya da yeniden kalibrasyon:** Alarm yükünü yoğun bakım tipleri arasında dengelemek.
 - [ ] **Karar eğrisi analizi** (decision curve analysis); kalibrasyon eğrileri Aşama 12'de yapıldı.
 - [ ] **Alarm bazlı metrikler:** Bir alarm çaldığında gerçekten sepsis olma olasılığı (PPV); hemşire açısından en anlamlı metrik.
 - [ ] **Başka veri setinde dış doğrulama:** MIMIC-IV ya da eICU. PhysioNet kimlik doğrulaması ve kısa bir eğitim gerekir.

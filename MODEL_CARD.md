@@ -14,7 +14,7 @@ A one-page summary of what the main SepsisAI model is, what it was tested on, wh
 | | |
 |---|---|
 | **Developer** | Betül ALTUNYUVA |
-| **Version / date** | Stage 12, December 2026 |
+| **Version / date** | Stage 13, December 2026 |
 | **Type** | Gradient-boosted decision trees (LightGBM 4.7, binary objective) |
 | **Input** | 194 features per ICU hour, computed only from data available up to that hour: last values, measurement history, 6-hour vital-sign trends, lab changes, clinical scores (SIRS, qSOFA, partial SOFA) and admission fields ([report 3](reports/03_ozellikler.md)) |
 | **Output** | A risk score every hour; an alarm when the score is above a threshold chosen on validation data |
@@ -78,7 +78,7 @@ Splits are by patient and stratified by hospital and sepsis status; they are fix
 Evaluated by age, sex, ICU type and hospital ([report 12](reports/12_kalibrasyon_alt_gruplar.md)):
 
 - **Age and sex:** no significant utility difference on the internal test. Lowest group: age 80+ (0.371 vs. 0.485; difference 0.114 [−0.002, 0.230]).
-- **ICU type:** on hospital B, medical-ICU patients score 0.178 vs. 0.312 for patients with no recorded unit (difference 0.134 [0.069, 0.199]) at the same AUROC. 46% vs. 20% of non-septic patients get an alarm. The unit fields are model inputs and are missing for about half of hospital A's patients.
+- **ICU type:** on hospital B, medical-ICU patients score 0.178 vs. 0.312 for patients with no recorded unit (difference 0.134 [0.069, 0.199]) at the same AUROC. 46% vs. 20% of non-septic patients get an alarm. The unit fields are model inputs and are missing for about half of hospital A's patients, but retraining without them did not close the gap: false alarms moved from the medical to the surgical ICU and the gap shrank only from 0.115 to 0.093 (mean of 3 seeds; [report 13](reports/13_unite_bilgisi.md)). A single threshold for all ICU types appears to be the main issue.
 - **Hospital:** the largest factor. Performance and calibration drop sharply in the unseen hospital.
 - **Not available:** ethnicity, insurance, socioeconomic status. Sex is recorded as binary.
 
@@ -88,12 +88,12 @@ Evaluated by age, sex, ICU type and hospital ([report 12](reports/12_kalibrasyon
 2. **New hospitals.** Without local data the model is no better than SIRS on hospital B's first 48 hours. Re-tuning the threshold does not help; fine-tuning with about **5,000 local patients** does ([report 11](reports/11_hastaneye_uyarlama.md)).
 3. **Miscalibration elsewhere.** Risk percentages are reliable in the training hospitals but underestimate risk by ~28% on hospital B. Local recalibration (~1,000–5,000 patients) fixes the numbers but not the alarms ([report 12](reports/12_kalibrasyon_alt_gruplar.md)).
 4. **Early alarms.** More than half of septic patients are alarmed more than 12 hours before onset, which the utility metric treats as false alarms.
-5. **Record-keeping signals.** Features such as a missing ICU unit or the number of lab measurements reflect documentation habits as well as physiology, and they may not transfer.
+5. **Record-keeping signals and one threshold for every unit.** Features such as a missing ICU unit or the number of lab measurements reflect documentation habits as well as physiology. Removing the unit fields costs nothing but does not balance alarm burden across ICU types; per-unit thresholds or recalibration are likely needed.
 
 ## 8. Recommendations
 
 - Report scores on the first 48 hours and time-stratified AUROC, not only complete-record utility.
-- Before any use in a new hospital: validate locally, recalibrate the risk score, fine-tune with several thousand local admissions, and monitor alarm burden per ICU unit.
+- Before any use in a new hospital: validate locally, recalibrate the risk score, fine-tune with several thousand local admissions, and monitor alarm burden per ICU unit (consider per-unit thresholds).
 - Treat SHAP reasons as a description of the model, not of the patient's physiology.
 
 ## 9. Ethical considerations
@@ -104,4 +104,4 @@ Evaluated by age, sex, ICU type and hospital ([report 12](reports/12_kalibrasyon
 
 ## 10. How to reproduce
 
-Run the 27-step pipeline in [README.md](README.md#-getting-started). Trained models are not included; they are rebuilt from the public data with fixed seeds.
+Run the 29-step pipeline in [README.md](README.md#-getting-started). Trained models are not included; they are rebuilt from the public data with fixed seeds.

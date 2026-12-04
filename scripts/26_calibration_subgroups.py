@@ -34,6 +34,7 @@ from sepsisai.config import FEATURES_PARQUET, LABEL, REPORTS_DIR, ROOT, SEED, SP
 from sepsisai.metrics import UtilityScorer, alarm_summary, best_threshold
 from sepsisai.modeling import load_lgbm
 from sepsisai.stats import bootstrap_utility
+from sepsisai.subgroups import bootstrap_auroc, patient_table
 
 RESULTS_DIR = REPORTS_DIR / "results"
 B_SPLIT_CSV = ROOT / "splits" / "hospital_b_adaptation.csv"
@@ -47,38 +48,15 @@ N_BINS = 20
 RECAL_SIZES = [250, 1000, 5000]
 RECAL_REPEATS = 5         # 21. aşamayla aynı tohumlar -> aynı B örnekleri
 RECAL_CURVE_N = 1000      # grafikteki "önce/sonra" eğrisi için örnek büyüklüğü
-AGE_BINS, AGE_LABELS = [0, 45, 65, 80, 200], ["<45", "45-64", "65-79", "80+"]
 
 
 def within(df: pd.DataFrame, h) -> np.ndarray:
     return np.ones(len(df), bool) if h is None else (df["hour"] < h).to_numpy()
 
 
-def patient_table(data: pd.DataFrame) -> pd.DataFrame:
-    """Hasta başına demografi ve gruplar (ilk dolu değer)."""
-    p = data.groupby("patient_id", sort=False).agg(
-        hospital=("hospital", "first"), age=("Age", "first"), gender=("Gender", "first"),
-        unit1=("Unit1", "first"), unit2=("Unit2", "first"), sepsis=(LABEL, "max"), stay=("hour", "size"))
-    p["hospital"] = p["hospital"].astype(str)
-    p["age_group"] = pd.cut(p["age"], AGE_BINS, labels=AGE_LABELS, right=False).astype(str)
-    p["sex"] = np.where(p["gender"] == 1, "male", "female")      # PhysioNet: 0 = kadın, 1 = erkek
-    p["unit"] = np.select([p["unit1"] == 1, p["unit2"] == 1], ["micu", "sicu"], "unknown")
-    return p
-
-
 def ci(values: pd.Series) -> tuple[float, float]:
     return float(values.quantile(0.025)), float(values.quantile(0.975))
 
-
-def bootstrap_auroc(y, s, codes, n_boot=N_BOOT_AUROC, seed=SEED) -> np.ndarray:
-    """Hasta bazlı bootstrap AUROC: çekilme sayıları saat ağırlığı olarak verilir."""
-    n = codes.max() + 1
-    rng = np.random.default_rng(seed)
-    out = []
-    for _ in range(n_boot):
-        w = np.bincount(rng.integers(0, n, n), minlength=n)[codes]
-        out.append(roc_auc_score(y, s, sample_weight=w))
-    return np.array(out)
 
 
 # ---------------------------------------------------------------- 1) kalibrasyon
@@ -186,7 +164,7 @@ def subgroup_part(data, scores, thresholds, tests, patients) -> tuple[list, list
                 bu = bootstrap_utility(scorer, {"u": g["alarm"].to_numpy()}, n_boot=N_BOOT_UTIL, seed=seed)["u"]
                 g48 = g[g["hour"] < HORIZON].reset_index(drop=True)
                 y48, s48 = g48[LABEL].to_numpy(), g48["score"].to_numpy()
-                ba = bootstrap_auroc(y48, s48, pd.factorize(g48["patient_id"])[0], seed=seed)
+                ba = bootstrap_auroc(y48, s48, pd.factorize(g48["patient_id"])[0], n_boot=N_BOOT_AUROC, seed=seed)
                 boots_u[group], boots_a[group] = bu.to_numpy(), ba
                 al = alarm_summary(g, "alarm")
                 gp = info.loc[pids]
