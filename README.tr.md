@@ -14,7 +14,7 @@
 [![Lisans](https://img.shields.io/badge/lisans-MIT-1baf7a?style=for-the-badge)](LICENSE)
 ![Veri](https://img.shields.io/badge/veri-PhysioNet%202019-52514e?style=for-the-badge)
 
-**[📖 Hakkında](#-proje-hakkında)** · **[📊 Sonuçlar](#-sonuçlar)** · **[🔍 Hikâye](#-dört-grafikte-hikâye)** · **[🧪 Neler yapıldı](#-neler-yapıldı)** · **[🩺 Panel](#-yoğun-bakım-paneli)** · **[🚀 Kurulum](#-kurulum)**
+**[📖 Hakkında](#-proje-hakkında)** · **[📊 Sonuçlar](#-sonuçlar)** · **[🔍 Hikâye](#-dört-grafikte-hikâye)** · **[🧪 Neler yapıldı](#-neler-yapıldı)** · **[🩺 Panel](#-yoğun-bakım-paneli)** · **[🚀 Kurulum](#-kurulum)** · **[🪪 Model kartı](MODEL_CARD.tr.md)**
 
 **🇬🇧 [English](README.md)** · 🇹🇷 Türkçe
 
@@ -675,6 +675,7 @@ SepsisAI/
 | 11 | [**Hastaneye uyarlama**](reports/11_hastaneye_uyarlama.md) | Eşik, ince ayar, sadece B modeli; ne kadar yerel veri gerekiyor |
 | 12 | [**Kalibrasyon ve alt gruplar**](reports/12_kalibrasyon_alt_gruplar.md) | Kalibrasyon eğrileri, B'de yeniden kalibrasyon, yaş, cinsiyet ve yoğun bakım tipine göre performans |
 | 📝 | [**Makale taslağı (İngilizce)**](paper/SepsisAI_paper.md) | Tüm bulguların kısa bir araştırma makalesi olarak yazılmış hali |
+| 🪪 | [**Model kartı**](MODEL_CARD.tr.md) | Tek sayfada kullanım amacı, performans, kalibrasyon, alt gruplar, bilinen başarısızlık durumları |
 | 🗒️ | [**Proje durumu ve yol haritası**](PROJE_DURUMU.md) | Yapılanlar, kararlar, sonraki adımlar |
 
 ---
@@ -715,6 +716,8 @@ SepsisAI/
 [PhysioNet / Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/): İki hastaneden 40.336 anonim yoğun bakım hastası, saatlik 40 değişken (8 vital bulgu, 26 laboratuvar değeri, 6 demografi ve yatış bilgisi). Veri **Open Data Commons Open Database License (ODbL)** ile lisanslıdır ve bu depoda bulunmaz; 1. adım veriyi PhysioNet'ten indirir.
 
 > Reyna, M. A., Josef, C. S., Jeter, R., Shashikumar, S. P., Westover, M. B., Nemati, S., Clifford, G. D., & Sharma, A. (2020). Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. *Critical Care Medicine*, 48(2), 210–217.
+
+Bu projeye kaynak göstermek için GitHub'daki **Cite this repository** düğmesini kullanabilirsiniz ([`CITATION.cff`](CITATION.cff) dosyasından üretilir); yukarıdaki yarışma makalesine de kaynak gösterilmesi rica olunur.
 
 ---
 

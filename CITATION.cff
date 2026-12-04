@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: "If you use this software or its findings, please cite it as below, and also cite the PhysioNet/CinC Challenge 2019 data."
+title: "SepsisAI: early sepsis prediction, record-length shortcuts and hospital shift on the PhysioNet/CinC 2019 data"
+type: software
+authors:
+  - family-names: ALTUNYUVA
+    given-names: Betül
+version: "stage-12"
+date-released: "2026-12-04"
+license: MIT
+repository-code: "https://github.com/betulaltunyuva/sepsis-ai"
+keywords:
+  - sepsis
+  - early warning
+  - intensive care
+  - machine learning
+  - LightGBM
+  - shortcut learning
+  - external validation
+  - calibration
+references:
+  - type: article
+    title: "Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019"
+    authors:
+      - family-names: Reyna
+        given-names: Matthew A.
+      - family-names: Josef
+        given-names: Christopher S.
+      - family-names: Jeter
+        given-names: Russell
+      - family-names: Shashikumar
+        given-names: Supreeth P.
+      - family-names: Westover
+        given-names: M. Brandon
+      - family-names: Nemati
+        given-names: Shamim
+      - family-names: Clifford
+        given-names: Gari D.
+      - family-names: Sharma
+        given-names: Ashish
+    journal: "Critical Care Medicine"
+    volume: 48
+    issue: 2
+    start: 210
+    end: 217
+    year: 2020
+    doi: "10.1097/CCM.0000000000004145"

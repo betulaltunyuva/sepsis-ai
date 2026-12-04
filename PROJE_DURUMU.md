@@ -356,14 +356,15 @@ data/, models/               veri ve modeller (Git'e girmez)
 Öncelik sırasına göre. ⭐ ile işaretliler en çok değer katacak olanlar.
 
 ### A. Görünürlük (kısa vadeli, birkaç saat)
-- [ ] ⭐ **Kod lisansı seçmek:** Portföy için genelde MIT. Veri lisansı ODbL, veri depoya girmiyor.
+- [x] ⭐ **Kod lisansı seçmek:** Kod MIT; veri ve türetilmiş dosyalar ODbL (`LICENSE`).
 - [x] ⭐ **GitHub'a yüklemek:** 6 Kasım 2026'da gizli depo olarak yüklendi.
-- [ ] **Depoyu herkese açık yapmak:** Önce lisans seçilmeli. Ayrıca `splits/patient_splits.csv` veri setinden türetildiği için README'ye ODbL kaynak ve lisans notu eklenmeli (ODbL, türetilmiş verinin aynı lisansla paylaşılmasını istiyor).
+- [ ] **Depoyu herkese açık yapmak:** Lisans, ODbL kaynak notu ve güvenlik güncellemeleri hazır; sadece GitHub'da görünürlüğü değiştirmek kalıyor (Settings → General → Danger Zone).
 - [x] ⭐ **İngilizce README:** `README.md` artık İngilizce ve ayrıntılı (6 İngilizce grafik, akış diyagramı, aşama aşama anlatım). Türkçe sürüm `README.tr.md`. Ayrıntılı raporlar Türkçe kaldı.
 - [x] **Panel ekran görüntüsü:** README'nin en üstünde; README ayrıca sonuç ve kısayol grafikleri ile bir akış diyagramı içeriyor.
-- [ ] **Panelin kısa GIF'i:** Hastanın saat saat oynatıldığı bir animasyon README'yi daha da canlandırır.
-- [ ] **GitHub Actions:** Her push'ta testleri otomatik çalıştırmak. Veri gerektirmeyen 24 test CI'da çalışır; panel testleri veri yoksa kendiliğinden atlanır.
-- [ ] **Kütüphane sürümlerini sabitlemek:** `requirements.txt`'e kesin sürümler yazmak, ileride kurulum bozulmasın diye.
+- [x] **Panelin kısa GIF'i:** README'nin üstünde hareketli hasta oynatması (`assets/demo*.gif`).
+- [x] **GitHub Actions:** Testler her push'ta Python 3.11 ile çalışıyor; tam veri isteyen panel testleri atlanıyor, panel demo modunda test ediliyor.
+- [x] **Kütüphane sürümlerini sabitlemek:** `requirements.txt` ve `app/requirements.txt` kesin sürümlerle.
+- [x] **Model kartı ve kaynak gösterme:** `MODEL_CARD.md` / `MODEL_CARD.tr.md` (kullanım amacı, performans, kalibrasyon, alt gruplar, başarısızlık durumları) ve GitHub'ın "Cite this repository" düğmesi için `CITATION.cff`.
 
 ### B. Modeli geliştirmek
 - [x] ⭐ **Kayıt kesilmesinden etkilenmeyen değerlendirme:** Aşama 9'da zaman ufukları ve saat katmanlı AUROC ile yapıldı.

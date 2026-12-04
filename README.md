@@ -14,7 +14,7 @@
 [![License](https://img.shields.io/badge/license-MIT-1baf7a?style=for-the-badge)](LICENSE)
 ![Data](https://img.shields.io/badge/data-PhysioNet%202019-52514e?style=for-the-badge)
 
-**[📖 About](#-about)** · **[📊 Results](#-results)** · **[🔍 The story](#-the-story-in-four-figures)** · **[🧪 What was built](#-what-was-built)** · **[🩺 Dashboard](#-icu-dashboard)** · **[🚀 Getting started](#-getting-started)**
+**[📖 About](#-about)** · **[📊 Results](#-results)** · **[🔍 The story](#-the-story-in-four-figures)** · **[🧪 What was built](#-what-was-built)** · **[🩺 Dashboard](#-icu-dashboard)** · **[🚀 Getting started](#-getting-started)** · **[🪪 Model card](MODEL_CARD.md)**
 
 🇬🇧 English · **🇹🇷 [Türkçe](README.tr.md)**
 
@@ -677,6 +677,7 @@ Detailed reports are written in Turkish; the paper draft is in English.
 | 11 | [**Hospital adaptation**](reports/11_hastaneye_uyarlama.md) | Threshold, fine-tuning, B-only model; how much local data is needed |
 | 12 | [**Calibration and subgroups**](reports/12_kalibrasyon_alt_gruplar.md) | Calibration curves, recalibration on hospital B, performance by age, sex and ICU type |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) | All findings written up as a short research paper |
+| 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
 | 🗒️ | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
 
 ---
@@ -717,6 +718,8 @@ Detailed reports are written in Turkish; the paper draft is in English.
 [PhysioNet / Computing in Cardiology Challenge 2019](https://physionet.org/content/challenge-2019/1.0.0/): 40,336 de-identified ICU patients from two hospitals, 40 hourly variables (8 vital signs, 26 laboratory values, 6 demographic/admission fields). The data is licensed under the **Open Data Commons Open Database License (ODbL)** and is not included in this repository; step 1 downloads it from PhysioNet.
 
 > Reyna, M. A., Josef, C. S., Jeter, R., Shashikumar, S. P., Westover, M. B., Nemati, S., Clifford, G. D., & Sharma, A. (2020). Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. *Critical Care Medicine*, 48(2), 210–217.
+
+To cite this project, use GitHub's **Cite this repository** button (generated from [`CITATION.cff`](CITATION.cff)), and please cite the challenge paper above as well.
 
 ---
 
