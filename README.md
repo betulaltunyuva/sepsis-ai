@@ -59,6 +59,7 @@ The project did not stop at a good score. It followed the evidence:
 3. 📉 **Measured** it: on each patient's first 48 hours, where the shortcut cannot act, the score halves, and on the unseen hospital every model falls to the level of the clinical rule.
 4. 🧪 **Tested a fix that failed:** training without the shortcut does not make models transfer (a documented negative result).
 5. 🏥 **Found what works:** fine-tuning with about **5,000 patients from the new hospital** restores performance; re-tuning the alarm threshold alone does not.
+6. 🎯 **Checked the numbers and the patients:** risk percentages are well calibrated in the home hospital but need local recalibration elsewhere; there is no significant gap by age or sex, but alarm burden varies by ICU type.
 
 ---
 
@@ -73,11 +74,13 @@ The project did not stop at a good score. It followed the evidence:
 | 💓 | **...but the physiological signal is real** | With ICU time held constant, AUROC stays at **0.79–0.84**; "hour only" scores 0.48–0.56 |
 | 🧪 | **Removing the shortcut does not fix transfer** | Four shortcut-free variants, 3 seeds: 0.009–0.036 on hospital B vs. 0.023 for SIRS |
 | 🔧 | **Fine-tuning with local data does** | B's first 48 h: 0.023 → **0.134** (5,000 B patients) → **0.173** (10,000), above the model's home score (0.149) |
+| 🎯 | **Calibrated at home, not in a new hospital** | Internal E/O 0.98; on hospital B 0.72 with slope 0.66. Local recalibration fixes the numbers but not the alarms (utility 0.023 → 0.021) |
+| ⚖️ | **No age or sex gap; ICU type matters** | On hospital B: medical ICU 0.178 vs. 0.312 (unit not recorded) at equal AUROC; 46% vs. 20% of non-septic patients get an alarm |
 | 🔔 | **Fewer alarms at almost no cost** | 3-hour average: **−29%** new alarms, utility 0.451 → 0.450 |
 | 📏 | **Claims are tested, not eyeballed** | Patient-level bootstrap + 3 seeds showed "Transformer beats LightGBM on B" was noise |
 
 <details>
-<summary><b>📋 All 14 findings with their evidence</b></summary>
+<summary><b>📋 All 17 findings with their evidence</b></summary>
 
 <br>
 
@@ -97,6 +100,9 @@ The project did not stop at a good score. It followed the evidence:
 | 12 | **Single-seed confidence intervals can mislead** | A seed-42 "significant" difference on hospital B (+0.037 [+0.022, +0.053]) did not hold across 3 seeds |
 | 13 | **Fine-tuning with local data fixes transfer** | B's first 48 h: 0.023 → 0.134 ± 0.007 (5,000 B patients) → 0.173 ± 0.020 (10,000); re-tuning only the threshold: 0.011–0.022 |
 | 14 | **About 5,000 patients (~190 septic) are needed** | Below 2,500 B patients the fine-tuned score varies by ±0.04–0.06 between repeats |
+| 15 | **Well calibrated at home, miscalibrated elsewhere** | First 48 h E/O: 0.98 internal, 0.83 A → A, 0.72 [0.67, 0.79] A → B (slope 0.66); on B's full records E/O flips to 1.25 (shortcut) |
+| 16 | **Recalibration fixes probabilities, not alarms** | Platt with 5,000 B patients: E/O 1.04 ± 0.06, slope 1.02; utility 0.021 ± 0.002 vs. 0.023 without adaptation |
+| 17 | **No significant age or sex gap; ICU type matters on B** | Medical ICU 0.178 vs. 0.312 for unit not recorded (difference 0.134 [0.069, 0.199]) at equal AUROC, driven by false alarms (46% vs. 20%) |
 
 </details>
 
@@ -170,6 +176,7 @@ flowchart LR
         I["Utility · bootstrap · 3 seeds"] --> J["🔍 SHAP → shortcut"]
         J --> K["First-48 h scores"]
         K --> L["🏥 Hospital adaptation"]
+        L --> N["🎯 Calibration · subgroups"]
     end
     D --> M --> V
     V --> P(["🩺 ICU dashboard"])
@@ -183,7 +190,7 @@ flowchart LR
 
 ## 🧪 What was built
 
-The project was developed in **eleven stages**. Each stage has its own script(s), a written report and, where relevant, tests. Open a stage to read the details.
+The project was developed in **twelve stages**. Each stage has its own script(s), a written report and, where relevant, tests. Open a stage to read the details.
 
 <details>
 <summary><b>1 · 🗄️ Data pipeline</b>: resumable download of ~40,000 patient files, one 1.55 M-row table</summary>
@@ -441,6 +448,39 @@ If the shortcut were the reason models fail on hospital B, models that *cannot* 
 </details>
 
 <details>
+<summary><b>12 · 🎯 Calibration and subgroups</b>: does "5% risk" mean 5%, and does the model work equally well for everyone?</summary>
+
+<br>
+
+(`scripts/26`, report: [`12_kalibrasyon_alt_gruplar.md`](reports/12_kalibrasyon_alt_gruplar.md))
+
+- **Calibration** of the main LightGBM and the "first 48 h" LightGBM on the internal test, A → A and A → B: E/O (mean prediction ÷ observed rate), calibration slope, Brier score, ECE and reliability curves, with patient-level bootstrap CIs. Main results use each patient's first 48 hours, because the shortcut distorts full-record calibration.
+- **Local recalibration on hospital B:** the A model is recalibrated (Platt or isotonic) with 250–5,000 B patients (the same samples as stage 11), keeping hospital A's probability threshold.
+- **Subgroups:** age, sex, ICU type (medical / surgical / not recorded) and hospital; utility and first-48 h AUROC with 95% CIs, plus false alarms and timely detection for each group.
+
+<p align="center"><img src="reports/figures/readme/calibration.png" alt="Calibration curves on three test sets" width="680"></p>
+
+| Main LightGBM, first 48 h | E/O [95% CI] | Slope [95% CI] |
+|---|:---:|:---:|
+| Internal test | 0.98 [0.88, 1.12] | 1.05 [0.98, 1.13] |
+| A → A (same hospital) | 0.83 [0.72, 1.00] | 0.83 [0.73, 0.93] |
+| A → B (unseen hospital) | **0.72** [0.67, 0.79] | **0.66** [0.60, 0.73] |
+
+<p align="center"><img src="reports/figures/readme/recalibration.png" alt="Recalibration on hospital B" width="680"></p>
+
+<p align="center"><img src="reports/figures/readme/subgroups.png" alt="Utility and AUROC by subgroup" width="620"></p>
+
+- **Well calibrated at home, not elsewhere.** On the internal test a predicted 5% means about 5%. On hospital B the model underestimates risk by ~28% and its predictions are too extreme (slope 0.66).
+- **The shortcut distorts calibration too.** On B's full records the same model *over*estimates risk (E/O 1.25); on the first 48 hours it underestimates it (0.72).
+- **Recalibration fixes the numbers, not the alarms.** With 5,000 B patients, Platt scaling brings E/O to 1.04 ± 0.06 and the slope to 1.02, but utility stays at 0.021 (0.023 without adaptation). The threshold does not transfer because the model ranks B's patients poorly (AUROC 0.70), not because of calibration. This supports stage 11: fine-tune, don't just move the threshold.
+- **No significant gap by age or sex.** On the internal test the lowest group is 80+ (0.371 vs. 0.485; difference 0.114 [−0.002, 0.230], borderline).
+- **Alarm burden depends on ICU type.** On hospital B, medical-ICU patients score 0.178 vs. 0.312 for patients with no recorded unit (difference 0.134 [0.069, 0.199]) at the same AUROC (0.69 vs. 0.68): 46% of their non-septic patients get an alarm, vs. 20%. The unit fields are model inputs and are missing for about half of hospital A's patients, so the model seems to treat "unit not recorded" as low risk.
+
+**Practical takeaway:** the risk *percentage* shown in the dashboard needs local recalibration before it is used in a new hospital (~1,000–5,000 patients, two fitted numbers). Good *alarms* still need fine-tuning.
+
+</details>
+
+<details>
 <summary><b>🛠️ Engineering challenges and design decisions</b></summary>
 
 <br>
@@ -526,7 +566,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (25 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (27 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -557,6 +597,8 @@ pip install -e .
 | 23 | `python scripts/23_readme_demo.py` | Animated patient replay (EN/TR) → `assets/demo*.gif` | 10 sec |
 | 24 | `python scripts/24_readme_story.py` | Story cards for the README (EN/TR) → `reports/figures/readme/story_*.png` | 10 sec |
 | 25 | `python scripts/25_demo_bundle.py` | Demo bundle for the dashboard (57 patients) → `demo/` | 1 min |
+| 26 | `python scripts/26_calibration_subgroups.py` | Calibration, recalibration on hospital B, subgroups with bootstrap CIs | 6 min |
+| 27 | `python scripts/27_report_calibration.py` | → `reports/12_kalibrasyon_alt_gruplar.md` and its figures (EN/TR) | 10 sec |
 
 Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 
@@ -568,7 +610,7 @@ Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 pytest tests
 ```
 
-The 31 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 38 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -581,16 +623,17 @@ The 31 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–25
+├── scripts/            pipeline steps 01–27
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
 │   ├── modeling.py     LightGBM, SHAP
 │   ├── deep.py         GRU, Transformer
 │   ├── sequences.py    hourly sequences
+│   ├── calibration.py  E/O, slope, recalibration
 │   └── stats.py        bootstrap CIs
-├── tests/              31 tests
-├── reports/            11 reports + figures
+├── tests/              38 tests
+├── reports/            12 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper draft (EN)
 ├── demo/               demo bundle (57 patients)
@@ -632,6 +675,7 @@ Detailed reports are written in Turkish; the paper draft is in English.
 | 9 | [**Shortcut impact**](reports/09_kisayol_etkisi.md) | Time horizons, time-stratified AUROC, honest scores |
 | 10 | [**Shortcut-free training**](reports/10_kisayolsuz_egitim.md) | Four LightGBM variants, 3 seeds, transfer to hospital B |
 | 11 | [**Hospital adaptation**](reports/11_hastaneye_uyarlama.md) | Threshold, fine-tuning, B-only model; how much local data is needed |
+| 12 | [**Calibration and subgroups**](reports/12_kalibrasyon_alt_gruplar.md) | Calibration curves, recalibration on hospital B, performance by age, sex and ICU type |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) | All findings written up as a short research paper |
 | 🗒️ | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
 
@@ -642,6 +686,7 @@ Detailed reports are written in Turkish; the paper draft is in English.
 - **Two hospitals only:** external validation uses a single unseen hospital (B).
 - **Record truncation:** full-record scores are optimistic. On the first 48 hours LightGBM scores 0.234 instead of 0.451, and on the unseen hospital it is not distinguishable from SIRS.
 - **A new hospital needs local data:** without adaptation no model is clearly better than SIRS on hospital B's first 48 hours; fine-tuning needs about 5,000 local patients to be reliable, and only one new hospital was tested.
+- **Limited fairness analysis:** the data has no ethnicity or socioeconomic fields, so only age, sex and ICU type could be checked.
 - **Label definition:** `SepsisLabel` comes from a retrospective application of Sepsis-3 criteria, not from the bedside diagnosis time.
 - **Early first alarms:** 57% of septic patients get their first alarm more than 12 hours before onset.
 - **Limited tuning** (no systematic hyperparameter search) and **not prospective** (never evaluated in a live ICU).
@@ -651,15 +696,16 @@ Detailed reports are written in Turkish; the paper draft is in English.
 ## 🗺️ Roadmap
 
 <p align="center">
-✅ Data → ✅ Evaluation → ✅ Features → ✅ LightGBM → ✅ Deep models → ✅ SHAP → ✅ Alarms → ✅ Robustness → ✅ Shortcut impact → ✅ Shortcut-free training → ✅ Hospital adaptation → ⏳ Next
+✅ Data → ✅ Evaluation → ✅ Features → ✅ LightGBM → ✅ Deep models → ✅ SHAP → ✅ Alarms → ✅ Robustness → ✅ Shortcut impact → ✅ Shortcut-free training → ✅ Hospital adaptation → ✅ Calibration & subgroups → ⏳ Next
 </p>
 
 - [ ] ⭐ **Adaptation with less data:** steadier threshold selection (e.g. cross-validation), more conservative fine-tuning, continual updating as local data accumulates
 - [ ] **Better alarm timing:** a timing-aware loss or a time-to-event (survival) model to reduce very early alarms
-- [ ] **Subgroup analysis:** performance by age, sex and ICU unit (fairness)
-- [ ] **Calibration:** reliable probabilities, calibration curves and decision-curve analysis
+- [ ] **Decision-curve analysis**, per-unit alarm thresholds, and removing record-keeping signals such as a missing ICU unit
 - [ ] **Hyperparameter search** (Optuna) and seed ensembles
 - [ ] **External validation on MIMIC-IV / eICU**
+- [x] **Calibration:** calibration curves, E/O and slope, local recalibration for a new hospital
+- [x] **Subgroup analysis:** age, sex, ICU type and hospital, with bootstrap CIs
 - [x] **Demo mode:** the dashboard runs from a 0.5 MB sample, ready for Streamlit Community Cloud
 - [ ] **Dashboard:** live streaming simulation, plain-language explanations, an English interface
 - [x] **CI:** the test suite runs on every push with GitHub Actions
