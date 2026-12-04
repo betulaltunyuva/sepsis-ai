@@ -1,7 +1,7 @@
 ﻿# SepsisAI: Proje Durumu ve Yol Haritası
 
-> **Son güncelleme:** 29 Kasım 2026
-> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor). Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI.
+> **Son güncelleme:** 4 Aralık 2026
+> **Durum:** 8 haftalık plan bitti; ardından 9. aşamada kısayolun etkisi ölçüldü, 10. aşamada kısayola dayanamayan eğitim denendi (taşınmayı düzeltmedi), 11. aşamada hastaneye uyarlama yapıldı (~5.000 yerel hastayla ince ayar işe yarıyor), 12. aşamada kalibrasyon ve alt grup analizi yapıldı. Proje GitHub'da **gizli (private)** bir depoda: https://github.com/betulaltunyuva/SepsisAI.
 
 Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden alındığını, yolda çıkan sorunları ve projeyi geliştirmek için sonraki adımları bir arada tutar. Projeye bir süre ara verip döndüğünde ilk okunacak dosya budur.
 
@@ -28,12 +28,12 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 25 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/25` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
+- 27 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/27` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
 - Panelin **demo modu**: tam veri ve modeller yokken `demo/` klasöründeki 57 hastalık paketle (0,5 MB) çalışır; Streamlit Community Cloud'da yayınlanmaya hazır (`app/requirements.txt`)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
-- 11 rapor (`reports/`)
+- 12 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
-- 29 otomatik test (`tests/`)
+- 38 otomatik test (`tests/`)
 
 **Ana sonuçlar** (normalize utility; 1 = kusursuz, 0 = hiç alarm vermemek; köşeli parantezde %95 güven aralığı):
 
@@ -55,6 +55,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 6. Kısayolun işlemediği ilk 48 saatte skorlar yarıya iniyor (0,451 → 0,234); hiç görülmemiş hastanede modeller klinik kural seviyesine düşüyor. Ama saat sabitken ayırt etme gücü gerçek (AUROC 0,79–0,84).
 7. Kısayolu öğrenemeyecek şekilde eğitmek (ilk 48 saatle eğitim) aynı hastanede neredeyse bedelsiz, ama başka hastaneye taşınmayı düzeltmiyor.
 8. Yeni hastanenin verisiyle ince ayar taşınmayı düzeltiyor: B'den 5.000 hastayla 0,023 → 0,134, 10.000 ile 0,173. Sadece eşik ayarı yetmiyor.
+9. Model kendi hastanesinde iyi kalibre (E/O 0,98), B'de değil (0,72). Yerel yeniden kalibrasyon sayıları düzeltiyor ama alarmları değil. Yaş ve cinsiyete göre anlamlı fark yok; B'de alarm yükü yoğun bakım tipine göre değişiyor.
 
 ---
 
@@ -241,6 +242,28 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ---
 
+### Aşama 12: Kalibrasyon ve alt gruplar (4 Aralık 2026)
+
+**Amaç:** Model "%5 risk" dediğinde gerçekten %5 mi (kalibrasyon), ve model yaşa, cinsiyete, yoğun bakım tipine göre eşit derecede iyi mi (alt gruplar)?
+
+**Yapılanlar:**
+- `src/sepsisai/calibration.py`: E/O, calibration-in-the-large, kalibrasyon eğimi, Brier, ECE, güvenilirlik eğrisi, hasta bazlı bootstrap, Platt ve izotonik yeniden kalibrasyon (7 test: `tests/test_calibration.py`).
+- Kalibrasyon: ana LightGBM ve "ilk 48 sa" LightGBM'i, iç test / A → A / A → B, ilk 48 saat ve tam kayıt.
+- B'de yeniden kalibrasyon: Aşama 11'in örnekleriyle (250, 1.000, 5.000 hasta × 5 tekrar), A'nın olasılık eşiği korunarak.
+- Alt gruplar: yaş, cinsiyet, yoğun bakım tipi (Unit1/Unit2/kayıtlı değil), hastane; utility ve ilk 48 saat AUROC'u %95 güven aralığıyla.
+- `scripts/26_calibration_subgroups.py` ve `scripts/27_report_calibration.py` → [reports/12_kalibrasyon_alt_gruplar.md](reports/12_kalibrasyon_alt_gruplar.md)
+
+**Bulgular:**
+- **Kendi hastanesinde iyi kalibre:** İç testte ilk 48 saatte E/O 0,98 [0,88, 1,12], eğim 1,05.
+- **Yeni hastanede değil:** B'de E/O 0,72 [0,67, 0,79] (riski ~%28 küçümsüyor), eğim 0,66 (tahminler fazla uç). Tam kayıtta ise E/O 1,25: kısayol kalibrasyonun yönünü bile değiştiriyor.
+- **Yeniden kalibrasyon sayıları düzeltiyor, alarmları değil:** 5.000 B hastasıyla Platt E/O 1,04 ± 0,06, eğim 1,02; ama utility 0,021 (uyarlamasız 0,023). Eşiğin taşınmamasının sebebi kalibrasyon değil, sıralama (AUROC 0,70). Aşama 11'i destekliyor.
+- **Yaş ve cinsiyete göre anlamlı fark yok** (iç testte 80 yaş üstü en düşük, sınırda).
+- **B'de yoğun bakım tipi önemli:** Dahili YBÜ 0,178, ünitesi kayıtlı olmayanlar 0,312 (fark 0,134 [0,069, 0,199]); AUROC aynı, fark yanlış alarmlardan (%46 ve %20). Model "ünite kayıtlı değil" bilgisini düşük risk gibi öğrenmiş görünüyor.
+- **Pratik çıkarım:** Paneldeki risk yüzdesi yeni hastanede ~1.000–5.000 hastayla yeniden kalibre edilmeli; iyi alarm için yine ince ayar gerekiyor.
+- **Teknik not:** Bootstrap'te her çekilişte lojistik uydurmayı sıfırdan yapmak ~700 bin saatte çok yavaştı; nokta tahmininden iki Newton adımı (tam çözümle 1e-6 içinde aynı) süreyi 6 dakikaya indirdi.
+
+---
+
 ## 3. Önemli kararlar ve nedenleri
 
 | Karar | Neden |
@@ -293,7 +316,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ```
 app/panel.py                 Streamlit paneli (3 sekme)
-scripts/01-22                sırayla çalışan adımlar
+scripts/01-27                sırayla çalışan adımlar
 src/sepsisai/
   config.py                  yollar, değişken listeleri, tohum
   features.py                194 saatlik özellik + Türkçe özellik adları
@@ -302,9 +325,10 @@ src/sepsisai/
   deep_training.py           dizi modellerinin eğitimi
   modeling.py                LightGBM eğitimi/yükleme, SHAP
   metrics.py                 utility skoru, alarm yükü metrikleri
+  calibration.py             kalibrasyon ölçüleri, yeniden kalibrasyon
   stats.py                   bootstrap güven aralıkları
-tests/                       31 test
-reports/                     11 rapor, grafikler, sonuç dosyaları
+tests/                       38 test
+reports/                     12 rapor, grafikler, sonuç dosyaları
 splits/patient_splits.csv    hasta bazlı bölmeler
 data/, models/               veri ve modeller (Git'e girmez)
 ```
@@ -318,6 +342,7 @@ data/, models/               veri ve modeller (Git'e girmez)
 - **İki hastane:** Dış doğrulama tek bir hastaneye (B) yapıldı.
 - **Kayıt kesilmesi:** Tam kayıt skorları iyimser; ilk 48 saatte LightGBM 0,451 yerine 0,234 alıyor, B hastanesinde SIRS'ten ayırt edilemiyor (bkz. Aşama 9).
 - **Yeni hastane yerel veri gerektiriyor:** Uyarlama yapılmadan B'nin ilk 48 saatinde hiçbir sürüm SIRS'ten belirgin şekilde iyi değil (Aşama 10); ince ayarın güvenilir olması için ~5.000 yerel hasta gerekiyor (Aşama 11). Sadece bir yeni hastane test edildi.
+- **Sınırlı adalet analizi:** Veri setinde etnik köken ya da sosyoekonomik bilgi yok; sadece yaş, cinsiyet ve yoğun bakım tipi incelenebildi (Aşama 12).
 - **Etiket tanımı:** SepsisLabel, Sepsis-3 kriterlerinin geriye dönük uygulanmasıyla üretildi; gerçek klinik tanı zamanı farklı olabilir.
 - **Sınırlı ayar:** Hiperparametre araması yapılmadı; modeller makul varsayılanlarla eğitildi.
 - **Çok erken alarmlar:** Sepsis hastalarının %57'sinde ilk alarm 12 saatten daha erken geliyor; çözülmedi.
@@ -347,13 +372,14 @@ data/, models/               veri ve modeller (Git'e girmez)
 - [ ] ⭐ **Daha az veriyle uyarlama:** Küçük örneklerdeki dalgalanmayı azaltmak: eşiği çapraz doğrulamayla seçmek, daha temkinli ince ayar (daha az ağaç, düzenlileştirme), yerel veri biriktikçe sürekli güncellenen model.
 - [ ] ⭐ **Çok erken alarmları azaltmak:** Alarm zamanlamasını doğrudan hedefleyen bir kayıp fonksiyonu ya da "sepsise kaç saat var" tahmini (time-to-event / survival modeli).
 - [ ] **Hiperparametre araması:** Optuna ile LightGBM ve Transformer için.
-- [ ] **Kalibrasyon:** Risk skorlarını gerçek olasılıklara çevirmek (isotonic / Platt). Klinisyen için "%3 risk" daha anlamlı olur.
+- [x] **Kalibrasyon:** Aşama 12'de yapıldı; kendi hastanesinde iyi kalibre, yeni hastanede Platt ile ~1.000–5.000 hastayla düzeliyor.
 - [ ] **Tohum topluluğu:** Farklı tohumlarla eğitilen modellerin ortalamasını almak; özellikle LightGBM'in tohum değişkenliğini azaltır.
 - [ ] **Gerçek GRU-D:** Eksik değerleri zamanla ortalamaya doğru "sönümleyen" orijinal GRU-D mimarisi.
 
 ### C. Değerlendirmeyi derinleştirmek
-- [ ] ⭐ **Alt grup analizi:** Yaşa, cinsiyete ve üniteye göre model eşit derecede iyi mi? Adalet (fairness) açısından önemli.
-- [ ] **Kalibrasyon eğrileri ve karar eğrisi analizi** (decision curve analysis)
+- [x] ⭐ **Alt grup analizi:** Aşama 12'de yapıldı; yaş ve cinsiyete göre anlamlı fark yok, B'de yoğun bakım tipine göre alarm yükü değişiyor.
+- [ ] **Ünite bazında eşik ve kayıt sinyalleri:** Alarm eşiğini yoğun bakım tipine göre izlemek; "ünite kayıtlı değil" gibi kayıt alışkanlığı sinyallerini modelden çıkarıp etkisini ölçmek.
+- [ ] **Karar eğrisi analizi** (decision curve analysis); kalibrasyon eğrileri Aşama 12'de yapıldı.
 - [ ] **Alarm bazlı metrikler:** Bir alarm çaldığında gerçekten sepsis olma olasılığı (PPV); hemşire açısından en anlamlı metrik.
 - [ ] **Başka veri setinde dış doğrulama:** MIMIC-IV ya da eICU. PhysioNet kimlik doğrulaması ve kısa bir eğitim gerekir.
 
