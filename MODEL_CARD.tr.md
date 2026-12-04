@@ -14,7 +14,7 @@ SepsisAI'ın ana modelinin ne olduğunu, neyle test edildiğini, nerede işe yar
 | | |
 |---|---|
 | **Geliştiren** | Betül ALTUNYUVA |
-| **Sürüm / tarih** | 13. aşama, Aralık 2026 |
+| **Sürüm / tarih** | 14. aşama, Aralık 2026 |
 | **Tür** | Gradient boosting karar ağaçları (LightGBM 4.7, ikili sınıflandırma) |
 | **Girdi** | Yoğun bakımdaki her saat için, yalnızca o saate kadarki veriden hesaplanan 194 özellik: son değerler, ölçüm geçmişi, 6 saatlik vital bulgu eğilimleri, laboratuvar değişimleri, klinik skorlar (SIRS, qSOFA, kısmi SOFA) ve yatış bilgileri ([3. rapor](reports/03_ozellikler.md)) |
 | **Çıktı** | Her saat bir risk skoru; skor, doğrulama verisinde seçilen eşiği geçince alarm |
@@ -78,7 +78,7 @@ Bölmeler hasta bazlı, hastane ve sepsis durumuna göre tabakalı; [`splits/`](
 Yaş, cinsiyet, yoğun bakım tipi ve hastaneye göre değerlendirildi ([12. rapor](reports/12_kalibrasyon_alt_gruplar.md)):
 
 - **Yaş ve cinsiyet:** İç testte anlamlı utility farkı yok. En düşük grup 80 yaş üstü (0,371 ve 0,485; fark 0,114 [−0,002, 0,230]).
-- **Yoğun bakım tipi:** B hastanesinde dahili YBÜ hastalarında utility 0,178, ünitesi kayıtlı olmayanlarda 0,312 (fark 0,134 [0,069, 0,199]); AUROC aynı. Sepsis olmayan hastaların %46'sı ve %20'si alarm alıyor. Ünite bilgisi modelin girdisi ve A hastanesindeki hastaların yaklaşık yarısında kayıtlı değil; ama onsuz yeniden eğitmek farkı kapatmadı: yanlış alarmlar dahili YBÜ'den cerrahi YBÜ'ye kaydı, fark sadece 0,115'ten 0,093'e indi (3 tohum ortalaması; [13. rapor](reports/13_unite_bilgisi.md)). Asıl sorun, tüm yoğun bakım tiplerine tek bir eşik uygulanması gibi görünüyor.
+- **Yoğun bakım tipi:** B hastanesinde dahili YBÜ hastalarında utility 0,178, ünitesi kayıtlı olmayanlarda 0,312 (fark 0,134 [0,069, 0,199]); AUROC aynı. Sepsis olmayan hastaların %46'sı ve %20'si alarm alıyor. Ünite bilgisi modelin girdisi ve A hastanesindeki hastaların yaklaşık yarısında kayıtlı değil; ama onsuz yeniden eğitmek farkı kapatmadı: yanlış alarmlar dahili YBÜ'den cerrahi YBÜ'ye kaydı, fark sadece 0,115'ten 0,093'e indi (3 tohum ortalaması; [13. rapor](reports/13_unite_bilgisi.md)). Asıl sorun tüm yoğun bakım tiplerine tek bir eşik uygulanması: ~1.000 yerel hastayla, her üniteye aynı yanlış alarm oranını veren eşikler seçilince üniteler arası yanlış alarm farkı 24 puandan 3 puana iniyor, utility de biraz artıyor (0,277 → 0,286; [14. rapor](reports/14_unite_esikleri.md)). Dahili YBÜ'de sepsis yine daha az zamanında yakalanıyor (%58; diğerlerinde %64–72).
 - **Hastane:** En büyük etken. Görülmemiş hastanede hem performans hem kalibrasyon belirgin şekilde düşüyor.
 - **Verisi olmayanlar:** Etnik köken, sigorta, sosyoekonomik durum. Cinsiyet ikili kodlanmış.
 
@@ -88,12 +88,12 @@ Yaş, cinsiyet, yoğun bakım tipi ve hastaneye göre değerlendirildi ([12. rap
 2. **Yeni hastaneler.** Yerel veri olmadan model, B hastanesinin ilk 48 saatinde SIRS'ten iyi değil. Eşiği yeniden ayarlamak işe yaramıyor; **yaklaşık 5.000 yerel hastayla** ince ayar yarıyor ([11. rapor](reports/11_hastaneye_uyarlama.md)).
 3. **Başka hastanede kalibrasyon kayması.** Risk yüzdeleri eğitim hastanelerinde güvenilir, ama B'de riski ~%28 küçümsüyor. Yerel yeniden kalibrasyon (~1.000–5.000 hasta) sayıları düzeltiyor, alarmları düzeltmiyor ([12. rapor](reports/12_kalibrasyon_alt_gruplar.md)).
 4. **Erken alarmlar.** Sepsis hastalarının yarısından fazlası sepsisten 12 saatten daha önce alarm alıyor; utility ölçütü bunları yanlış alarm gibi sayıyor.
-5. **Kayıt alışkanlığı sinyalleri ve her üniteye tek eşik.** Eksik ünite bilgisi ya da laboratuvar ölçüm sayısı gibi özellikler fizyolojinin yanında kayıt alışkanlıklarını da yansıtıyor. Ünite alanlarını çıkarmak bedelsiz ama alarm yükünü yoğun bakım tipleri arasında dengelemiyor; muhtemelen ünite bazında eşik ya da yeniden kalibrasyon gerekiyor.
+5. **Kayıt alışkanlığı sinyalleri ve her üniteye tek eşik.** Eksik ünite bilgisi ya da laboratuvar ölçüm sayısı gibi özellikler fizyolojinin yanında kayıt alışkanlıklarını da yansıtıyor. Ünite alanlarını çıkarmak bedelsiz ama alarm yükünü yoğun bakım tipleri arasında dengelemiyor. Yerel veriyle, yanlış alarmı eşitleyecek şekilde seçilen ünite eşikleri dengeliyor; eğitim hastanesinden kopyalanan eşikler ise durumu kötüleştiriyor (B'nin cerrahi YBÜ'sünde %69 yanlış alarm).
 
 ## 8. Öneriler
 
 - Sadece tam kayıt utility'sini değil, ilk 48 saat skorlarını ve saat katmanlı AUROC'u da raporlayın.
-- Yeni bir hastanede kullanmadan önce: yerel olarak doğrulayın, risk skorunu yeniden kalibre edin, birkaç bin yerel hastayla ince ayar yapın ve alarm yükünü yoğun bakım ünitesi bazında izleyin (ünite bazında eşik düşünün).
+- Yeni bir hastanede kullanmadan önce: yerel olarak doğrulayın, risk skorunu yeniden kalibre edin, birkaç bin yerel hastayla ince ayar yapın ve ~1.000 yerel hastayla, her yoğun bakım tipinde yanlış alarm oranını eşitleyen eşikler seçin.
 - SHAP gerekçelerini hastanın fizyolojisinin değil, modelin bir açıklaması olarak okuyun.
 
 ## 9. Etik değerlendirmeler
@@ -104,4 +104,4 @@ Yaş, cinsiyet, yoğun bakım tipi ve hastaneye göre değerlendirildi ([12. rap
 
 ## 10. Yeniden üretmek
 
-[README.tr.md](README.tr.md#-kurulum) içindeki 29 adımlık analiz hattını çalıştırın. Eğitilmiş modeller depoda yok; açık veriden sabit tohumlarla yeniden üretilir.
+[README.tr.md](README.tr.md#-kurulum) içindeki 31 adımlık analiz hattını çalıştırın. Eğitilmiş modeller depoda yok; açık veriden sabit tohumlarla yeniden üretilir.
