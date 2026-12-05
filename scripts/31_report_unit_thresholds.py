@@ -1,6 +1,6 @@
 """Builds the "per-unit alarm thresholds" report and figure from the outputs of 30_unit_thresholds.py.
 
-The figure is made in two languages (English for the report and README.md, Turkish for README.tr.md):
+The figure is made in two languages (English for the report and README.md, Turkish for the Turkish paper):
   unit_thresholds.png   false alarms and utility per unit on B's test half, by threshold rule (3 seeds)
 
 Output: reports/14_unit_thresholds.md, reports/figures/readme/{,tr/}unit_thresholds.png

@@ -1,6 +1,6 @@
-"""README figures: English (README.md) and Turkish (README.tr.md) versions.
+"""README figures in English, plus Turkish versions for the Turkish paper (paper/SepsisAI_paper.tr.md).
 
-The same ten figures are made for both languages:
+The same ten figures are made in both languages:
   results.png                 utility of the models in the three setups, with 95% confidence intervals
   hospital_shift.png          the same A model: A's test patients and hospital B
   shortcut.png                sepsis rate among the patients still recorded (the dataset shortcut)

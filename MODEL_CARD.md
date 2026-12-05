@@ -1,7 +1,5 @@
 # Model Card: SepsisAI LightGBM early-warning model
 
-🇬🇧 English · [🇹🇷 Türkçe](MODEL_CARD.tr.md)
-
 A one-page summary of what the main SepsisAI model is, what it was tested on, where it works, where it fails and what it must not be used for. It follows the structure of *Model Cards for Model Reporting* (Mitchell et al., 2019). Every number links back to a report in [`reports/`](reports/).
 
 > [!WARNING]

@@ -184,7 +184,7 @@ This document keeps in one place what has been done so far, which decisions were
 ### After that: GitHub and the READMEs (6 November 2026)
 
 - The project was uploaded to GitHub.
-- `README.md` is detailed and in English; `README.tr.md` is a Turkish version of the same depth. At the top: a banner (`assets/banner*.svg`), an animated patient demo (`assets/demo*.gif`, `scripts/23_readme_demo.py`) and "the story in four charts" cards (`scripts/24_readme_story.py`); stage details are in collapsible sections. `scripts/16_readme_figures.py` draws the detailed figures in both languages.
+- `README.md` is detailed and in English (a Turkish copy existed until the public release). At the top: a banner (`assets/banner.svg`), an animated patient demo (`assets/demo.gif`, `scripts/23_readme_demo.py`) and "the story in four charts" cards (`scripts/24_readme_story.py`); stage details are in collapsible sections. `scripts/16_readme_figures.py` draws the detailed figures in both languages.
 
 ### Stage 9: Measuring the impact of the shortcut (28 November 2026)
 
@@ -299,7 +299,7 @@ This document keeps in one place what has been done so far, which decisions were
 
 ### Preparing the public release (5 December 2026)
 
-- Reports, dashboard, code comments, tests and this log were translated to English. The paper exists in English and Turkish (`paper/SepsisAI_paper.md`, `paper/SepsisAI_paper.tr.md`); `README.tr.md` and `MODEL_CARD.tr.md` remain as Turkish companions.
+- Reports, dashboard, code comments, tests and this log were translated to English. The paper exists in English and Turkish (`paper/SepsisAI_paper.md`, `paper/SepsisAI_paper.tr.md`). The Turkish README and model card were removed so that only one version has to be kept up to date; the Turkish figures in `reports/figures/readme/tr/` are kept for the Turkish paper.
 - Report and figure files were given English names (for example `reports/09_shortcut_impact.md`, `reports/figures/feature_importance.png`), and the keys in `reports/results/*.json` and `demo/*.json` were renamed to English (for example `timely_%`, `false_alarm_%`, `alarm_hours_per_day`). The values did not change.
 - The figure code of `scripts/17_truncation_robust.py` moved to `scripts/18_report_truncation.py`, so the figures can be redrawn without the ~10-minute computation.
 
@@ -405,13 +405,13 @@ In order of priority. Items marked ⭐ add the most value.
 - [x] ⭐ **Choose a code license:** code is MIT; data and derived files are ODbL (`LICENSE`).
 - [x] ⭐ **Upload to GitHub:** uploaded on 6 November 2026.
 - [ ] **Make the repository public:** license, ODbL attribution, security updates and English documentation are ready; only the visibility setting on GitHub is left (Settings → General → Danger Zone).
-- [x] ⭐ **English README:** `README.md` is detailed and in English (figures, pipeline diagram, stage-by-stage story). Turkish version: `README.tr.md`.
+- [x] ⭐ **English README:** `README.md` is detailed and in English (figures, pipeline diagram, stage-by-stage story).
 - [x] ⭐ **English reports and code:** all reports, the dashboard, code comments and tests are in English (5 December 2026).
 - [x] **Dashboard screenshot:** at the top of the README, together with the results and shortcut figures and a pipeline diagram.
 - [x] **Short dashboard GIF:** an animated patient replay at the top of the README (`assets/demo*.gif`).
 - [x] **GitHub Actions:** tests run on every push with Python 3.11; dashboard tests that need the full data are skipped, and the dashboard is tested in demo mode.
 - [x] **Pin library versions:** `requirements.txt` and `app/requirements.txt` with exact versions.
-- [x] **Model card and citation:** `MODEL_CARD.md` / `MODEL_CARD.tr.md` (intended use, performance, calibration, subgroups, failure modes) and `CITATION.cff` for GitHub's "Cite this repository" button.
+- [x] **Model card and citation:** `MODEL_CARD.md` (intended use, performance, calibration, subgroups, failure modes) and `CITATION.cff` for GitHub's "Cite this repository" button.
 
 ### B. Improving the model
 - [x] ⭐ **Evaluation unaffected by record truncation:** done in stage 9 with time horizons and hour-stratified AUROC.
