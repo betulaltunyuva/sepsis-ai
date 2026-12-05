@@ -1,10 +1,10 @@
-"""30_unit_thresholds.py çıktılarından "ünite bazında alarm eşiği" raporunu ve grafiğini üretir.
+"""Builds the "per-unit alarm thresholds" report and figure from the outputs of 30_unit_thresholds.py.
 
-Grafik iki dilde (README için) üretilir; Türkçe sürümü rapor da kullanır:
-  unit_thresholds.png   B'nin test yarısında, eşik kuralına göre ünitelerdeki yanlış alarm ve utility (3 tohum)
+The figure is made in two languages (English for the report and README.md, Turkish for README.tr.md):
+  unit_thresholds.png   false alarms and utility per unit on B's test half, by threshold rule (3 seeds)
 
-Çıktı: reports/14_unite_esikleri.md, reports/figures/readme/{,tr/}unit_thresholds.png
-Çalıştırma:  python scripts/31_report_unit_thresholds.py
+Output: reports/14_unit_thresholds.md, reports/figures/readme/{,tr/}unit_thresholds.png
+Run:  python scripts/31_report_unit_thresholds.py
 """
 
 import json
@@ -70,7 +70,7 @@ def style(ax) -> None:
 
 
 def main_rows(rows: pd.DataFrame) -> pd.DataFrame:
-    """A'da seçilen eşikler ve B'nin tüm havuzunda (N = 10.000) seçilen eşikler."""
+    """Thresholds chosen on A, and thresholds chosen on the whole B pool (N = 10,000)."""
     return rows[(rows["setup"] == "external") & (rows["n"].isna() | (rows["n"] == rows["n"].max()))]
 
 
@@ -107,7 +107,7 @@ def figure(lang: str, rows: pd.DataFrame) -> None:
 
 
 def f(v, d=3) -> str:
-    return tr_num(v, d)
+    return en_num(v, d)
 
 
 def ci_txt(v, lo, hi, d=3) -> str:
@@ -115,17 +115,17 @@ def ci_txt(v, lo, hi, d=3) -> str:
 
 
 def diff_txt(c) -> str:
-    return f"{'+' if c['fark'] > 0 else ''}{f(c['fark'])} [{f(c['alt_%95'])}, {f(c['üst_%95'])}]"
+    return f"{'+' if c['diff'] > 0 else ''}{f(c['diff'])} [{f(c['lower_95'])}, {f(c['upper_95'])}]"
 
 
 def verdict(lo, hi) -> str:
-    return "anlamlı şekilde daha iyi" if lo > 0 else "anlamlı şekilde daha kötü" if hi < 0 else "ayırt edilemiyor"
+    return "significantly better" if lo > 0 else "significantly worse" if hi < 0 else "not distinguishable"
 
 
-NAMES = {"global": "Tek eşik", "unit": "Ünite bazında eşik", "equal": "Eşit yanlış alarm",
-         "global_A": "Tek eşik (A)", "unit_A": "Ünite bazında eşik (A)", "equal_A": "Eşit yanlış alarm (A)",
-         "global_B": "Tek eşik (B)", "unit_B": "Ünite bazında eşik (B)", "equal_B": "Eşit yanlış alarm (B)"}
-UNIT_TR = TEXT["tr"]["units"]
+NAMES = {"global": "One threshold", "unit": "Per-unit thresholds", "equal": "Equal false alarms",
+         "global_A": "One threshold (A)", "unit_A": "Per-unit thresholds (A)", "equal_A": "Equal false alarms (A)",
+         "global_B": "One threshold (B)", "unit_B": "Per-unit thresholds (B)", "equal_B": "Equal false alarms (B)"}
+UNIT_EN = TEXT["en"]["units"]
 
 
 def main() -> None:
@@ -142,13 +142,13 @@ def main() -> None:
         out = []
         for s in order:
             a = mean.loc[s]
-            row = {"eşik kuralı": NAMES[s], "utility": f"{f(a['utility'])} ± {f(std.loc[s, 'utility'])}",
-                   "zamanında yakalanan": f"%{f(a['timely_%'], 0)}"}
+            row = {"threshold rule": NAMES[s], "utility": f"{f(a['utility'])} ± {f(std.loc[s, 'utility'])}",
+                   "caught on time": f"{f(a['timely_%'], 0)}%"}
             for u in UNITS:
-                row[f"yanlış alarm: {UNIT_TR[u]}"] = f"%{f(a[f'false_alarm_{u}'], 0)}"
-            row["yanlış alarm farkı (en çok − en az)"] = f"{f(a['false_alarm_spread'], 0)} puan"
+                row[f"false alarms: {UNIT_EN[u]}"] = f"{f(a[f'false_alarm_{u}'], 0)}%"
+            row["false-alarm spread (max − min)"] = f"{f(a['false_alarm_spread'], 0)} pts"
             for u in UNITS:
-                row[f"utility: {UNIT_TR[u]}"] = f(a[f"utility_{u}"])
+                row[f"utility: {UNIT_EN[u]}"] = f(a[f"utility_{u}"])
             out.append(row)
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
@@ -158,11 +158,11 @@ def main() -> None:
         m, s = g.mean(numeric_only=True), g.std(numeric_only=True)
         out = []
         for n in r["sample_sizes"]:
-            row = {"B hastası (N)": f"{n:,}".replace(",", ".")}
+            row = {"B patients (N)": f"{n:,}"}
             for k in ["global_B", "unit_B", "equal_B"]:
                 row[f"utility: {NAMES[k]}"] = f"{f(m.loc[(n, k), 'utility'])} ± {f(s.loc[(n, k), 'utility'])}"
             for k in ["global_B", "unit_B", "equal_B"]:
-                row[f"YA farkı: {NAMES[k]}"] = f"{f(m.loc[(n, k), 'false_alarm_spread'], 0)} puan"
+                row[f"FA spread: {NAMES[k]}"] = f"{f(m.loc[(n, k), 'false_alarm_spread'], 0)} pts"
             out.append(row)
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
@@ -170,87 +170,91 @@ def main() -> None:
         d = rows[(rows["seed"] == r["seeds"][0]) & (rows["n"].isna() | (rows["n"] == max(r["sample_sizes"])))]
         out = []
         for x in d.to_dict("records"):
-            out.append({"düzen": "iç test" if x["setup"] == "internal" else "A → B", "eşik kuralı": NAMES[x["strategy"]],
-                        **{UNIT_TR[u]: f(x[f"threshold_{u}"]) for u in UNITS}})
+            out.append({"setup": "internal test" if x["setup"] == "internal" else "A → B",
+                        "threshold rule": NAMES[x["strategy"]],
+                        **{UNIT_EN[u]: f(x[f"threshold_{u}"]) for u in UNITS}})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def ci_table(setup: str, order: list[str]) -> str:
         i = iv[iv["setup"] == setup].set_index("strategy").reindex(order)
-        out = [{"eşik kuralı": NAMES[k], "utility [%95 GA]": ci_txt(x["utility"], x["alt_%95"], x["üst_%95"])}
+        out = [{"threshold rule": NAMES[k], "utility [95% CI]": ci_txt(x["utility"], x["lower_95"], x["upper_95"])}
                for k, x in i.iterrows()]
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def cmp_table(setup: str) -> str:
         c = cmp_[cmp_["setup"] == setup]
-        out = [{"karşılaştırma": f"{NAMES[x['a']]} − {NAMES[x['b']]}", "fark [%95 GA]": diff_txt(x),
-                "sonuç": verdict(x["alt_%95"], x["üst_%95"])} for x in c.to_dict("records")]
+        out = [{"comparison": f"{NAMES[x['a']]} − {NAMES[x['b']]}", "difference [95% CI]": diff_txt(x),
+                "result": verdict(x["lower_95"], x["upper_95"])} for x in c.to_dict("records")]
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def gap_table() -> str:
         out = []
         for g in gaps.to_dict("records"):
-            out.append({"düzen": "iç test" if g["setup"] == "internal" else "A → B", "eşik kuralı": NAMES[g["strategy"]],
-                        "en iyi − en kötü ünite": f"{UNIT_TR[g['best']]} − {UNIT_TR[g['worst']]}",
-                        "fark [%95 GA]": ci_txt(g["diff"], g["lo"], g["hi"]),
-                        "sonuç": "anlamlı" if g["lo"] > 0 else "ayırt edilemiyor"})
+            out.append({"setup": "internal test" if g["setup"] == "internal" else "A → B",
+                        "threshold rule": NAMES[g["strategy"]],
+                        "best − worst unit": f"{UNIT_EN[g['best']]} − {UNIT_EN[g['worst']]}",
+                        "difference [95% CI]": ci_txt(g["diff"], g["lo"], g["hi"]),
+                        "result": "significant" if g["lo"] > 0 else "not distinguishable"})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     tp, up = r["test_patients"], r["unit_patients"]
     lines = [
-        "# 14. Ünite Bazında Alarm Eşiği",
+        "# 14. Per-Unit Alarm Thresholds",
         "",
-        "## Soru",
+        "## Question",
         "",
-        "12. aşamada A'da eğitilen model, B hastanesinde dahili yoğun bakım hastalarına aynı AUROC'la çok daha fazla "
-        "yanlış alarm veriyordu. 13. aşama, ünite alanlarını modelden çıkarmanın bu farkı kapatmadığını, alarmları "
-        "üniteler arasında yer değiştirdiğini gösterdi. Geriye kalan açıklama, bütün ünitelere **tek bir alarm "
-        "eşiği** uygulanması. Bu aşamanın sorusu: **Model aynı kalırken her yoğun bakım tipine ayrı eşik seçmek alarm "
-        "yükünü dengeler mi, utility'yi artırır mı, ve bunun için ne kadar yerel veri gerekir?**",
+        "In stage 12 the model trained on A gave medical-ICU patients on hospital B many more false alarms at the same "
+        "AUROC. Stage 13 showed that removing the unit fields from the model does not close this gap; it moves the "
+        "alarms between units. The remaining explanation is that **a single alarm threshold** is applied to all "
+        "units. The question of this stage: **with the model unchanged, does choosing a separate threshold for each "
+        "ICU type balance the alarm burden, does it raise utility, and how much local data does it need?**",
         "",
-        "## Yöntem",
+        "## Method",
         "",
-        "- Model değişmez (ana LightGBM, 194 özellik); sadece alarm eşiği değişir. Üç eşik kuralı:",
-        "  - **Tek eşik:** bugünkü durum; utility'yi en yüksek yapan tek eşik.",
-        "  - **Ünite bazında eşik:** dahili YBÜ, cerrahi YBÜ ve ünitesi kayıtlı olmayanlar için utility'yi en yüksek "
-        "yapan ayrı eşikler. Ham utility hastalar üzerinde toplandığı için bu, toplam utility'yi de en yüksek yapar. "
-        "Seçim verisinde 10'dan az sepsis hastası olan ünite tek eşiği alır.",
-        "  - **Eşit yanlış alarm:** her ünitede sepsis olmayan hastaların yanlış alarm oranını, tek eşiğin genel "
-        "oranına eşitleyen eşikler. Utility'yi değil, alarm yükünün eşitliğini hedefler.",
-        "- Eşiğin seçildiği veri:",
-        "  - **İç test:** iç doğrulama seti (iki hastane) → iç test seti.",
-        "  - **A → B, (A):** A'nın doğrulama seti; B'den hiç veri kullanılmaz.",
-        "  - **A → B, (B):** B'nin uyarlama havuzundan N hasta (11. aşamanın bölmesi ve aynı örnekleri: N = 1.000, "
-        "2.500 ve 5.000 için 5 tekrar, 10.000 = havuzun tamamı).",
-        f"- Değerlendirme: iç test ({tp['internal']:,} hasta) ve B'nin ayrılmış test yarısı ({tp['external']:,} "
-        f"hasta; dahili YBÜ {up['external']['micu']:,}, cerrahi YBÜ {up['external']['sicu']:,}, ünite kayıtlı değil "
-        f"{up['external']['unknown']:,}). Hepsi tam kayıtta.".replace(",", "."),
-        f"- Her şey {len(r['seeds'])} tohumla ({', '.join(map(str, r['seeds']))}) tekrarlandı. Tohum 42'de "
-        f"stratejiler hasta bazlı eşleştirilmiş bootstrap ({r['n_boot']} çekiliş) ile karşılaştırıldı; en iyi ve en "
-        "kötü ünite arasındaki farkın güven aralığı bağımsız bootstrap'lerin farkıyla hesaplandı.",
+        "- The model does not change (the main LightGBM, 194 features); only the alarm threshold does. Three "
+        "threshold rules:",
+        "  - **One threshold:** today's situation; the single threshold that maximizes utility.",
+        "  - **Per-unit thresholds:** separate thresholds that maximize utility for the medical ICU, the surgical ICU "
+        "and patients with no unit recorded. Because raw utility is summed over patients, this also maximizes total "
+        "utility. A unit with fewer than 10 septic patients in the selection data gets the single threshold.",
+        "  - **Equal false alarms:** thresholds that set the false-alarm rate of non-septic patients in every unit to "
+        "the overall rate of the single threshold. It targets equal alarm burden, not utility.",
+        "- Data the threshold is chosen on:",
+        "  - **Internal test:** the internal validation set (both hospitals) → the internal test set.",
+        "  - **A → B, (A):** A's validation set; no data from B is used.",
+        "  - **A → B, (B):** N patients from B's adaptation pool (stage 11's split and the same samples: 5 repeats "
+        "for N = 1,000, 2,500 and 5,000; 10,000 = the whole pool).",
+        f"- Evaluation: the internal test ({tp['internal']:,} patients) and the held-out test half of B "
+        f"({tp['external']:,} patients; medical ICU {up['external']['micu']:,}, surgical ICU "
+        f"{up['external']['sicu']:,}, unit not recorded {up['external']['unknown']:,}). All on full records.",
+        f"- Everything was repeated with {len(r['seeds'])} seeds ({', '.join(map(str, r['seeds']))}). With seed 42 "
+        f"the strategies were compared with a patient-level paired bootstrap ({r['n_boot']} draws); the confidence "
+        "interval of the gap between the best and the worst unit comes from the difference of independent "
+        "bootstraps.",
         "",
-        "## Sonuçlar",
+        "## Results",
         "",
-        "![](figures/readme/tr/unit_thresholds.png)",
+        "![](figures/readme/unit_thresholds.png)",
         "",
-        "### A → B (3 tohumun ortalaması ± std; B'de seçilen eşikler N = 10.000)",
+        "### A → B (mean ± std over 3 seeds; thresholds chosen on B with N = 10,000)",
         "",
         strategy_table(main_rows(rows), EXT),
         "",
-        "### İç test (3 tohumun ortalaması ± std)",
+        "### Internal test (mean ± std over 3 seeds)",
         "",
         strategy_table(rows[rows["setup"] == "internal"], INT),
         "",
-        "### B'de yerel örnek büyüklüğüne göre (3 tohum × tekrarların ortalaması ± std)",
+        "### By local sample size on B (mean ± std over 3 seeds × repeats)",
         "",
-        "YA farkı: en çok ve en az yanlış alarm alan ünite arasındaki fark (yüzde puanı).",
+        "FA spread: the gap between the units with the most and the fewest false alarms (percentage points).",
         "",
         n_table(),
         "",
-        "### Seçilen eşikler (tohum 42)",
+        "### Chosen thresholds (seed 42)",
         "",
         threshold_table(),
         "",
-        "### Tohum 42: güven aralıkları ve eşleştirilmiş farklar",
+        "### Seed 42: confidence intervals and paired differences",
         "",
         "**A → B**",
         "",
@@ -258,24 +262,24 @@ def main() -> None:
         "",
         cmp_table("external"),
         "",
-        "**İç test**",
+        "**Internal test**",
         "",
         ci_table("internal", INT),
         "",
         cmp_table("internal"),
         "",
-        "### En iyi ve en kötü ünite arasındaki utility farkı (tohum 42)",
+        "### Utility gap between the best and the worst unit (seed 42)",
         "",
         gap_table(),
         "",
     ]
     text = "\n".join(lines) + findings(r, rows, cmp_, gaps)
-    (REPORTS_DIR / "14_unite_esikleri.md").write_text(text, encoding="utf-8")
-    print(f"Rapor: {REPORTS_DIR / '14_unite_esikleri.md'}")
+    (REPORTS_DIR / "14_unit_thresholds.md").write_text(text, encoding="utf-8")
+    print(f"Report: {REPORTS_DIR / '14_unit_thresholds.md'}")
 
 
 def findings(r, rows, cmp_, gaps) -> str:
-    """Bulgular ve yorum: sayılar sonuç dosyasından okunur."""
+    """Findings and interpretation: the numbers are read from the result file."""
     ext = main_rows(rows)
     m = ext.groupby("strategy").mean(numeric_only=True)
     mi = rows[rows["setup"] == "internal"].groupby("strategy").mean(numeric_only=True)
@@ -283,73 +287,79 @@ def findings(r, rows, cmp_, gaps) -> str:
     eq_gain = per_seed["equal_B"] - per_seed["global_B"]
     nb = rows[(rows["setup"] == "external") & rows["n"].notna()].groupby(["n", "strategy"]).mean(numeric_only=True)
     n_min = min(r["sample_sizes"])
-    n_tr = f"{n_min:,}".replace(",", ".")
+    n_txt = f"{n_min:,}"
     c = lambda setup, a, b: cmp_.query("setup == @setup and a == @a and b == @b").iloc[0]  # noqa: E731
     gp = lambda setup, s: gaps.query("setup == @setup and strategy == @s").iloc[0]  # noqa: E731
-    pct = lambda v: f"%{f(v, 0)}"  # noqa: E731
+    pct = lambda v: f"{f(v, 0)}%"  # noqa: E731
     fa = lambda s: " / ".join(pct(m.loc[s, f"false_alarm_{u}"]) for u in UNITS)  # noqa: E731
     lines = [
-        "## Bulgular",
+        "## Findings",
         "",
-        "Yanlış alarm oranları dahili YBÜ / cerrahi YBÜ / ünite kayıtlı değil sırasıyla verilmiştir.",
+        "False-alarm rates are given in the order medical ICU / surgical ICU / unit not recorded.",
         "",
-        f"1. **Utility'yi en yüksek yapan ünite eşikleri hiçbir düzende işe yaramıyor.** İç testte "
-        f"{diff_txt(c('internal', 'unit', 'global'))}, B'de A'nın eşikleriyle {diff_txt(c('external', 'unit_A', 'global_A'))}, "
-        f"B'nin kendi verisiyle {diff_txt(c('external', 'unit_B', 'global_B'))} (tohum 42; hepsi ayırt edilemiyor). "
-        f"Küçük örnekte zararlı: N = {n_tr} B hastasıyla utility {f(nb.loc[(n_min, 'unit_B'), 'utility'])}, tek eşikle "
-        f"{f(nb.loc[(n_min, 'global_B'), 'utility'])}. Alarm yükünü de dengelemiyor: üniteler arası yanlış alarm farkı "
-        f"{f(m.loc['global_B', 'false_alarm_spread'], 0)} puandan {f(m.loc['unit_B', 'false_alarm_spread'], 0)} puana "
-        "çıkıyor. Utility ölçütü yanlış alarmı az cezalandırdığı için, onu en yüksek yapan eşik yükü eşitlemeye "
-        "çalışmıyor; ünite başına daha az veriyle seçildiği için de gürültülü.",
-        f"2. **\"Eşit yanlış alarm\" kuralı, yerel veriyle hem dengeliyor hem biraz iyileştiriyor.** B'nin verisiyle "
-        f"seçildiğinde yanlış alarmlar {fa('global_B')} → {fa('equal_B')}; fark {f(m.loc['global_B', 'false_alarm_spread'], 0)} "
-        f"puandan {f(m.loc['equal_B', 'false_alarm_spread'], 0)} puana iniyor. Genel yanlış alarm oranı "
-        f"({pct(m.loc['global_B', 'false_alarm_%'])} → {pct(m.loc['equal_B', 'false_alarm_%'])}) ve zamanında yakalama "
-        f"({pct(m.loc['global_B', 'timely_%'])} → {pct(m.loc['equal_B', 'timely_%'])}) neredeyse aynı kalırken utility "
-        f"{f(m.loc['global_B', 'utility'])} → {f(m.loc['equal_B', 'utility'])} (3 tohum ortalaması). Tohum 42'de fark "
-        f"{diff_txt(c('external', 'equal_B', 'global_B'))} (anlamlı); üç tohumun hepsinde artış var "
-        f"({', '.join('+' + f(v) for v in eq_gain)}). N = {n_tr} B hastası bile yetiyor: yanlış alarm farkı "
-        f"{f(nb.loc[(n_min, 'equal_B'), 'false_alarm_spread'], 0)} puan, utility {f(nb.loc[(n_min, 'equal_B'), 'utility'])} "
-        f"(tek eşikle {f(nb.loc[(n_min, 'global_B'), 'utility'])}).",
-        f"3. **Aynı kural A'nın verisiyle seçilirse ters tepiyor.** A'da eşitlenen eşikler B'de yanlış alarmları "
-        f"{fa('equal_A')} yapıyor; cerrahi YBÜ'de alarm yükü ikiye katlanıyor, utility {f(m.loc['global_A', 'utility'])} → "
-        f"{f(m.loc['equal_A', 'utility'])}. Ünitelerin skor dağılımı hastaneden hastaneye değişiyor; eşitleme mutlaka "
-        "yerel veriyle yapılmalı.",
-        f"4. **Ünitelerin utility farkı kapanmıyor.** Eşit yanlış alarmla dahili YBÜ'nün utility'si "
-        f"{f(m.loc['global_B', 'utility_micu'])} → {f(m.loc['equal_B', 'utility_micu'])} artıyor, ama ünitesi kayıtlı "
-        f"olmayanlar da {f(m.loc['global_B', 'utility_unknown'])} → {f(m.loc['equal_B', 'utility_unknown'])} artıyor. "
-        f"Tohum 42'de en iyi ve en kötü ünite arasındaki fark "
-        f"{ci_txt(gp('external', 'global_B')['diff'], gp('external', 'global_B')['lo'], gp('external', 'global_B')['hi'])} → "
-        f"{ci_txt(gp('external', 'equal_B')['diff'], gp('external', 'equal_B')['lo'], gp('external', 'equal_B')['hi'])}. "
-        "Dahili YBÜ'de sepsis daha zor yakalanıyor (aynı yanlış alarm oranında zamanında yakalama "
-        f"{pct(m.loc['equal_B', 'timely_micu'])}, diğerlerinde {pct(m.loc['equal_B', 'timely_sicu'])} ve "
-        f"{pct(m.loc['equal_B', 'timely_unknown'])}); bu fark eşikle değil, ancak daha iyi bir modelle kapanabilir.",
-        f"5. **Kendi hastanesinde tek eşik yeterli.** İç testte eşit yanlış alarm kuralı utility'yi "
-        f"{diff_txt(c('internal', 'equal', 'global'))} düşürüyor (anlamlı); yanlış alarm farkı "
-        f"{f(mi.loc['global', 'false_alarm_spread'], 0)} puandan {f(mi.loc['equal', 'false_alarm_spread'], 0)} puana iniyor. "
-        "Yani eşitlik, eğitim hastanesinde küçük bir bedelle, yeni hastanede ise bedelsiz alınıyor.",
+        f"1. **Per-unit thresholds that maximize utility do not help in any setup.** Internal test "
+        f"{diff_txt(c('internal', 'unit', 'global'))}, B with A's thresholds "
+        f"{diff_txt(c('external', 'unit_A', 'global_A'))}, B with its own data "
+        f"{diff_txt(c('external', 'unit_B', 'global_B'))} (seed 42; none distinguishable). With a small sample they "
+        f"hurt: with N = {n_txt} B patients utility is {f(nb.loc[(n_min, 'unit_B'), 'utility'])}, with one threshold "
+        f"{f(nb.loc[(n_min, 'global_B'), 'utility'])}. They do not balance the alarm burden either: the false-alarm "
+        f"spread between units goes from {f(m.loc['global_B', 'false_alarm_spread'], 0)} to "
+        f"{f(m.loc['unit_B', 'false_alarm_spread'], 0)} points. Because the utility score barely penalizes false "
+        "alarms, the threshold that maximizes it does not try to equalize the burden; and because it is chosen with "
+        "less data per unit, it is noisy.",
+        f"2. **The \"equal false alarms\" rule, with local data, both balances and slightly improves.** Chosen with "
+        f"B's data, false alarms go from {fa('global_B')} to {fa('equal_B')}; the spread falls from "
+        f"{f(m.loc['global_B', 'false_alarm_spread'], 0)} to {f(m.loc['equal_B', 'false_alarm_spread'], 0)} points. "
+        f"While the overall false-alarm rate ({pct(m.loc['global_B', 'false_alarm_%'])} → "
+        f"{pct(m.loc['equal_B', 'false_alarm_%'])}) and on-time detection ({pct(m.loc['global_B', 'timely_%'])} → "
+        f"{pct(m.loc['equal_B', 'timely_%'])}) stay almost the same, utility goes from "
+        f"{f(m.loc['global_B', 'utility'])} to {f(m.loc['equal_B', 'utility'])} (mean of 3 seeds). With seed 42 the "
+        f"difference is {diff_txt(c('external', 'equal_B', 'global_B'))} (significant); all three seeds improve "
+        f"({', '.join('+' + f(v) for v in eq_gain)}). Even N = {n_txt} B patients is enough: false-alarm spread "
+        f"{f(nb.loc[(n_min, 'equal_B'), 'false_alarm_spread'], 0)} points, utility "
+        f"{f(nb.loc[(n_min, 'equal_B'), 'utility'])} (one threshold {f(nb.loc[(n_min, 'global_B'), 'utility'])}).",
+        f"3. **The same rule backfires when chosen with A's data.** Thresholds equalized on A give false alarms of "
+        f"{fa('equal_A')} on B; the alarm burden in the surgical ICU doubles, and utility goes from "
+        f"{f(m.loc['global_A', 'utility'])} to {f(m.loc['equal_A', 'utility'])}. The units' score distributions change "
+        "from hospital to hospital; equalizing must be done with local data.",
+        f"4. **The utility gap between units does not close.** With equal false alarms the medical ICU's utility rises "
+        f"from {f(m.loc['global_B', 'utility_micu'])} to {f(m.loc['equal_B', 'utility_micu'])}, but so does that of "
+        f"patients with no unit recorded ({f(m.loc['global_B', 'utility_unknown'])} → "
+        f"{f(m.loc['equal_B', 'utility_unknown'])}). With seed 42 the gap between the best and the worst unit goes "
+        f"from {ci_txt(gp('external', 'global_B')['diff'], gp('external', 'global_B')['lo'], gp('external', 'global_B')['hi'])} "
+        f"to {ci_txt(gp('external', 'equal_B')['diff'], gp('external', 'equal_B')['lo'], gp('external', 'equal_B')['hi'])}. "
+        "Sepsis is harder to catch in the medical ICU (at the same false-alarm rate, on-time detection is "
+        f"{pct(m.loc['equal_B', 'timely_micu'])} there, {pct(m.loc['equal_B', 'timely_sicu'])} and "
+        f"{pct(m.loc['equal_B', 'timely_unknown'])} in the others); this gap can only be closed by a better model, "
+        "not by the threshold.",
+        f"5. **In its own hospital one threshold is enough.** On the internal test the equal-false-alarm rule changes "
+        f"utility by {diff_txt(c('internal', 'equal', 'global'))} (significant); the false-alarm spread falls from "
+        f"{f(mi.loc['global', 'false_alarm_spread'], 0)} to {f(mi.loc['equal', 'false_alarm_spread'], 0)} points. So "
+        "equality comes at a small cost in the training hospital and at no cost in the new one.",
         "",
-        "## Ne anlama geliyor?",
+        "## What does it mean?",
         "",
-        "- **13. aşamanın tahmini doğrulandı, ama beklenen yoldan değil.** Alarm yükünün ünitelere dengesiz dağılması "
-        "gerçekten tek eşikten geliyor ve ünite bazında eşikle düzeltilebiliyor. Ama utility'yi en yüksek yapmaya "
-        "çalışan eşik bunu yapmıyor; işe yarayan, hedefi doğrudan \"her ünitede aynı yanlış alarm oranı\" koyan kural.",
-        "- **Seçim verisinde en iyi olan, testte en iyi değil.** Ünite bazında utility'yi en yüksek yapan eşikler, "
-        "seçildikleri örnekte tanım gereği en iyisi; ama yeni hastalarda eşit yanlış alarm kuralından kötü. Utility "
-        "eşiğe göre düz ve gürültülü bir eğri; sepsis olmayan hastaların skor dağılımına bağlanan kural ise daha "
-        "kararlı. Bu, bir tür düzenlileştirme gibi çalışıyor.",
-        "- **Pratik öneri:** Yeni bir hastanede ~1.000 yerel hastayla, her yoğun bakım tipinde yanlış alarm oranını "
-        "eşitleyen eşikler seçilebilir. Bu, 11. aşamadaki ince ayar (~5.000 hasta) ve 12. aşamadaki yeniden "
-        "kalibrasyonla birlikte uygulanabilecek ucuz bir adım. Ünitesi kayıtlı olmayan hasta, \"ünite kayıtlı "
-        "değil\" grubunun eşiğini alır. (Panel şimdilik tek eşik kullanıyor.)",
-        "- **Sınır:** Eşik, ünitelerin farklı zorluğunu düzeltmiyor. Dahili YBÜ'de sepsisi daha erken yakalamak için "
-        "model tarafında bir iyileştirme gerekiyor.",
+        "- **Stage 13's guess was confirmed, but not in the expected way.** The uneven spread of the alarm burden "
+        "across units really comes from the single threshold and can be fixed with per-unit thresholds. But the "
+        "threshold that tries to maximize utility does not do it; what works is the rule that directly targets "
+        "\"the same false-alarm rate in every unit\".",
+        "- **Best on the selection data is not best on the test.** The per-unit utility-maximizing thresholds are by "
+        "definition the best on the sample they were chosen on, but on new patients they are worse than the equal-"
+        "false-alarm rule. Utility is a flat and noisy curve over the threshold; a rule tied to the score "
+        "distribution of non-septic patients is more stable. It works like a form of regularization.",
+        "- **Practical advice:** in a new hospital, thresholds that equalize the false-alarm rate in each ICU type "
+        "can be chosen with ~1,000 local patients. This is a cheap step that can be combined with stage 11's "
+        "fine-tuning (~5,000 patients) and stage 12's recalibration. A patient with no unit recorded gets the "
+        "threshold of the \"unit not recorded\" group. (The dashboard offers this rule as an option.)",
+        "- **Limit:** the threshold does not fix the units' different difficulty. Catching sepsis earlier in the "
+        "medical ICU needs an improvement on the model side.",
         "",
-        "**Sınırlılıklar:** Sadece LightGBM ve sadece tam kayıt incelendi; ilk 48 saatte B'de model SIRS'ten iyi "
-        "olmadığı için (9. aşama) eşik oyunları anlamlı değil. Eşitlenen hedef, tek eşiğin genel yanlış alarm oranı; "
-        "başka hedefler denenmedi. Utility farkları küçük (~0,01) ve birden çok karşılaştırma yapıldı; sonuç üç "
-        "tohumda ve dört örnek büyüklüğünde tutarlı olduğu için güvenilir görünüyor. \"Ünite kayıtlı değil\" bir "
-        "yoğun bakım tipi değil, bir kayıt durumu; gerçek kullanımda bu grubun bileşimi hastaneye göre değişir.",
+        "**Limitations:** only LightGBM and only full records were studied; since the model is not better than SIRS "
+        "on B in the first 48 hours (stage 9), threshold tuning is not meaningful there. The equalized target is the "
+        "overall false-alarm rate of the single threshold; other targets were not tried. The utility differences are "
+        "small (~0.01) and several comparisons were made; the result looks reliable because it is consistent across "
+        "three seeds and four sample sizes. \"Unit not recorded\" is not an ICU type but a recording state; in real "
+        "use the make-up of this group differs between hospitals.",
         "",
     ]
     return "\n".join(lines)

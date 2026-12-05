@@ -1,21 +1,21 @@
-"""Panel için ünite bazında alarm eşikleri: her yoğun bakım tipine aynı yanlış alarm oranını veren eşikler.
+"""Per-ICU-unit alarm thresholds for the dashboard: thresholds that give every unit the same false-alarm rate.
 
-14. aşamada en iyi sonucu veren kural, panelin iki modeli (lgbm, lgbm_no_time) ve iki alarm kuralı (ham skor,
-3 saatlik ortalama) için hesaplanır:
-  1. Seçim verisinde utility'yi en yüksek yapan tek eşik bulunur; bu eşikte sepsis olmayan hastaların yanlış
-     alarm oranı hedef olur.
-  2. Her ünitede (dahili YBÜ, cerrahi YBÜ, ünite kayıtlı değil) yanlış alarm oranını hedefe en çok yaklaştıran
-     eşik seçilir (sepsisai.subgroups.equal_alarm_thresholds).
+The rule that worked best in stage 14 is computed for the dashboard's two models (lgbm, lgbm_no_time) and two alarm
+rules (raw score, 3-hour average):
+  1. On the selection data, find the single threshold that maximizes utility; the false-alarm rate of non-septic
+     patients at that threshold becomes the target.
+  2. In each unit (medical ICU, surgical ICU, unit not recorded), choose the threshold whose false-alarm rate is
+     closest to the target (sepsisai.subgroups.equal_alarm_thresholds).
 
-Seçim verisi:
-  internal   iç doğrulama seti (panelin gösterdiği iç test setinden ayrı)
-  external   B hastanesinin uyarlama havuzu (10.000 hasta; 11. aşamanın bölmesi). Kural ancak yerel veriyle
-             işe yarıyor (14. aşama); panel B'nin 20.000 hastasının hepsini gösterdiği için bu hastalar da listede.
+Selection data:
+  internal   internal validation set (separate from the internal test set shown in the dashboard)
+  external   hospital B's adaptation pool (10,000 patients; split of stage 11). The rule only works with local data
+             (stage 14); the dashboard shows all 20,000 B patients, so these patients are in the list too.
 
-Panelin gösterdiği test setinde iki eşik kuralının ünitelere göre yanlış alarm oranları da yazılır.
+The false-alarm rates of both threshold rules by unit, on the test set shown in the dashboard, are written as well.
 
-Çıktı: reports/results/14_panel_unit_thresholds.json
-Çalıştırma:  python scripts/32_panel_unit_thresholds.py   (~3 dk; önce 13. ve 21. adımlar)
+Output: reports/results/14_panel_unit_thresholds.json
+Run:  python scripts/32_panel_unit_thresholds.py   (~1 min; after steps 13 and 21)
 """
 
 import json
@@ -34,7 +34,7 @@ from sepsisai.subgroups import equal_alarm_thresholds
 RESULTS_DIR = REPORTS_DIR / "results"
 B_SPLIT_CSV = ROOT / "splits" / "hospital_b_adaptation.csv"
 MODELS = ["lgbm", "lgbm_no_time"]
-POLICIES = ["ham", "ort3"]
+POLICIES = ["raw", "avg3"]
 
 
 def main() -> None:
@@ -64,22 +64,22 @@ def main() -> None:
                           "target_false_alarm_%": target, "selection_patients": int(sel["patient_id"].nunique())}
                          for u in UNITS]
 
-                # Panelin test setinde iki kural
-                for rule, t in {"tek": threshold_for(policies, setup, model, policy),
-                                "unite": row_thresholds(test, units, ths)}.items():
+                # Both rules on the dashboard's test set
+                for rule, t in {"single": threshold_for(policies, setup, model, policy),
+                                "unit": row_thresholds(test, units, ths)}.items():
                     m = overview_metrics(patient_summary(apply_policy(test, model, policy, t)), units)
                     check.append({"setup": setup, "model": model, "policy": policy, "rule": rule,
-                                  **{k: v for k, v in m.items() if k != "yanlis_alarm_unite"},
-                                  **{f"yanlis_alarm_{u}": v for u, v in m["yanlis_alarm_unite"].items()}})
+                                  **{k: v for k, v in m.items() if k != "false_alarm_by_unit"},
+                                  **{f"false_alarm_{u}": v for u, v in m["false_alarm_by_unit"].items()}})
                 c = check[-2:]
-                print(f"{setup:8s} {model:12s} {policy}: yanlış alarm (dahili/cerrahi/kayıtsız) "
-                      + "  ->  ".join("/".join(f"{100 * r[f'yanlis_alarm_{u}']:.0f}" for u in UNITS) for r in c),
+                print(f"{setup:8s} {model:12s} {policy}: false alarms % (medical/surgical/not recorded) "
+                      + "  ->  ".join("/".join(f"{100 * r[f'false_alarm_{u}']:.0f}" for u in UNITS) for r in c),
                       flush=True)
 
     out = {"thresholds": rows, "test_check": check}
     path = RESULTS_DIR / "14_panel_unit_thresholds.json"
     path.write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
-    print(f"Bitti ({(time.time() - start) / 60:.1f} dk): {path}")
+    print(f"Done ({(time.time() - start) / 60:.1f} min): {path}")
 
 
 if __name__ == "__main__":

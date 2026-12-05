@@ -1,19 +1,19 @@
-"""README grafikleri: İngilizce (README.md) ve Türkçe (README.tr.md) sürümler.
+"""README figures: English (README.md) and Turkish (README.tr.md) versions.
 
-Her iki dil için aynı on grafik üretilir:
-  results.png                 modellerin üç düzendeki utility'si ve %95 güven aralığı
-  hospital_shift.png          aynı A modeli: A'nın test hastaları ve B hastanesi
-  shortcut.png                kayıtta kalan hastalar arasında sepsis oranı (veri setindeki kısayol)
-  missingness.png             değişken bazında eksik veri
-  shap.png                    LightGBM'in en önemli 15 özelliği (SHAP)
-  alarms.png                  yanlış alarm ile zamanında yakalama dengesi
-  truncation_horizon.png      ufka göre utility (kısayolun etkisi)
-  truncation_stratified.png   saat katmanlı AUROC (kısayolun etkisi)
-  shortcut_free.png           kısayola dayanamayan eğitim: dört LightGBM sürümü, ilk 48 saat
-  adaptation.png              hastaneye uyarlama: B'den kullanılan hasta sayısına göre utility ve AUROC
+The same ten figures are made for both languages:
+  results.png                 utility of the models in the three setups, with 95% confidence intervals
+  hospital_shift.png          the same A model: A's test patients and hospital B
+  shortcut.png                sepsis rate among the patients still recorded (the dataset shortcut)
+  missingness.png             missing data by variable
+  shap.png                    LightGBM's 15 most important features (SHAP)
+  alarms.png                  trade-off between false alarms and on-time detection
+  truncation_horizon.png      utility by horizon (impact of the shortcut)
+  truncation_stratified.png   hour-stratified AUROC (impact of the shortcut)
+  shortcut_free.png           shortcut-free training: four LightGBM variants, first 48 hours
+  adaptation.png              hospital adaptation: utility and AUROC by the number of patients used from B
 
-Çıktı: reports/figures/readme/*.png (İngilizce), reports/figures/readme/tr/*.png (Türkçe)
-Çalıştırma:  python scripts/16_readme_figures.py   (önce 13, 14, 17, 19 ve 21. adımlar)
+Output: reports/figures/readme/*.png (English), reports/figures/readme/tr/*.png (Turkish)
+Run:  python scripts/16_readme_figures.py   (after steps 13, 14, 17, 19 and 21)
 """
 
 import json
@@ -27,18 +27,18 @@ import pandas as pd
 
 from sepsisai.config import (DATASET_PARQUET, FEATURES_PARQUET, FIGURES_DIR, LABEL, LABS, REPORTS_DIR, SEED,
                              SPLITS_CSV, VITALS)
-from sepsisai.features import GROUP_LABELS_EN, feature_group, feature_label
+from sepsisai.features import GROUP_LABELS_TR, feature_group, feature_label
 from sepsisai.metrics import alarm_summary
 from sepsisai.modeling import load_lgbm, shap_values
 
 RESULTS_DIR = REPORTS_DIR / "results"
 OUT_DIRS = {"en": FIGURES_DIR / "readme", "tr": FIGURES_DIR / "readme" / "tr"}
 
-# Grafik kimliği: açık zemin, doğrulanmış kategorik palet
+# Chart style: light background, a checked categorical palette
 SURFACE, INK, INK_2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 BLUE, BLUE_LIGHT, ORANGE = "#2a78d6", "#86b6ef", "#eb6834"
-GROUP_COLORS = {"Değer": "#2a78d6", "Ölçüm geçmişi": "#eb6834", "Vital trendi": "#1baf7a",
-                "Lab farkı": "#6250d6", "Klinik skor": "#e34948", "Yatış": "#898781"}
+GROUP_COLORS = {"Value": "#2a78d6", "Measurement history": "#eb6834", "Vital trend": "#1baf7a",
+                "Lab change": "#6250d6", "Clinical score": "#e34948", "Admission": "#898781"}
 
 TEXT = {
     "en": {
@@ -166,7 +166,7 @@ def pct_axis(axis, t) -> None:
     axis.set_major_formatter(plt.FuncFormatter(lambda v, _: t["pct"](v)))
 
 
-# ---------------------------------------------------------------- veri (bir kez hesaplanır)
+# ---------------------------------------------------------------- data (computed once)
 
 def load_results():
     rob = json.loads((RESULTS_DIR / "08_robustness.json").read_text(encoding="utf-8"))
@@ -208,13 +208,13 @@ def alarm_curves() -> dict:
         pts = []
         for th in np.quantile(s, np.linspace(0.5, 0.999, 40)):
             m = alarm_summary(pred.assign(p=s >= th), "p")
-            pts.append((m["yanlis_alarm_hasta_%"], m["zamaninda_yakalanan_%"]))
+            pts.append((m["false_alarm_%"], m["timely_%"]))
         m = alarm_summary(pred.assign(p=s >= pred[f"threshold_{model}"].iloc[0]), "p")
-        out[model] = (np.array(pts), (m["yanlis_alarm_hasta_%"], m["zamaninda_yakalanan_%"]))
+        out[model] = (np.array(pts), (m["false_alarm_%"], m["timely_%"]))
     return out
 
 
-# ---------------------------------------------------------------- grafikler
+# ---------------------------------------------------------------- figures
 
 def results_figure(lang, iv, base) -> None:
     t = TEXT[lang]
@@ -225,7 +225,7 @@ def results_figure(lang, iv, base) -> None:
         for yi, (key, has_ci) in zip(y, MODEL_ORDER):
             if has_ci:
                 row = iv.loc[(setup, key)]
-                ax.hlines(yi, row["alt_%95"], row["üst_%95"], color=BLUE_LIGHT, lw=4, capstyle="round")
+                ax.hlines(yi, row["lower_95"], row["upper_95"], color=BLUE_LIGHT, lw=4, capstyle="round")
                 u = row["utility"]
                 ax.plot(u, yi, "o", ms=9, color=BLUE, mec=SURFACE, mew=2)
             else:
@@ -320,7 +320,7 @@ def missingness_figure(lang, miss) -> None:
 
 def shap_figure(lang, share) -> None:
     t = TEXT[lang]
-    groups = [feature_group(f) for f in share.index]  # renkler Türkçe grup adına göre
+    groups = [feature_group(f) for f in share.index]  # colors keyed by the (English) group name
     fig, ax = plt.subplots(figsize=(9, 5.6), facecolor=SURFACE)
     style(ax)
     ax.barh([feature_label(f, lang) for f in share.index], share.values,
@@ -334,7 +334,7 @@ def shap_figure(lang, share) -> None:
     ax.set_title(t["shap_title"], fontsize=11, color=INK, loc="left")
     used = [g for g in GROUP_COLORS if g in groups]
     handles = [plt.Rectangle((0, 0), 1, 1, color=GROUP_COLORS[g],
-                             label=GROUP_LABELS_EN[g] if lang == "en" else g) for g in used]
+                             label=g if lang == "en" else GROUP_LABELS_TR[g]) for g in used]
     ax.legend(handles=handles, loc="lower right", frameon=False, fontsize=8.5)
     fig.tight_layout()
     save(fig, lang, "shap.png")
@@ -364,11 +364,11 @@ def alarms_figure(lang, curves) -> None:
 
 TRUNC_MODELS = {"lgbm": BLUE, "lgbm_no_time": ORANGE, "transformer": "#1baf7a", "gru": "#eda100",
                 "sirs": "#e87ba4"}
-TRUNC_HORIZON_KEYS = ["ilk 24 sa", "ilk 36 sa", "ilk 48 sa", "ilk 60 sa", "tam kayıt"]
+TRUNC_HORIZON_KEYS = ["first 24 h", "first 36 h", "first 48 h", "first 60 h", "full record"]
 
 
 def truncation_figures(lang) -> None:
-    """09_truncation.json'dan: ufka göre utility ve saat katmanlı AUROC (scripts/17)."""
+    """From 09_truncation.json: utility by horizon and hour-stratified AUROC (scripts/17)."""
     t = TEXT[lang]
     r = json.loads((RESULTS_DIR / "09_truncation.json").read_text(encoding="utf-8"))
     hz, st = pd.DataFrame(r["horizons"]), pd.DataFrame(r["stratified_auroc"])
@@ -391,7 +391,7 @@ def truncation_figures(lang) -> None:
                 ax.set_xlabel(t["trunc_x"], fontsize=9.5, color=INK_2)
             else:
                 d = st[st["setup"] == setup]
-                xs, ticks = range(len(d)), list(d["saat_aralığı"])
+                xs, ticks = range(len(d)), list(d["hour_range"])
                 for m, color in TRUNC_MODELS.items():
                     ax.plot(xs, d[m], "-o", color=color, lw=2, ms=6, mec=SURFACE, mew=1.5, label=names[m])
                 ax.plot(xs, d["hour_only"], "--", color=MUTED, lw=1.5, label=names["hour_only"])
@@ -415,11 +415,11 @@ SF_COLORS = {"lgbm": BLUE, "lgbm_no_time": ORANGE, "lgbm_h48": "#1baf7a", "lgbm_
 
 
 def shortcut_free_figure(lang) -> None:
-    """10_shortcut_free.json'dan: dört LightGBM sürümünün ilk 48 saatteki utility'si (scripts/19)."""
+    """From 10_shortcut_free.json: utility of the four LightGBM variants in the first 48 hours (scripts/19)."""
     t = TEXT[lang]
     r = json.loads((RESULTS_DIR / "10_shortcut_free.json").read_text(encoding="utf-8"))
     rows = pd.DataFrame(r["rows"])
-    rows = rows[rows["horizon"] == "ilk 48 sa"]
+    rows = rows[rows["horizon"] == "first 48 h"]
     sirs = pd.DataFrame(r["intervals_h48"]).query("variant == 'sirs'").set_index("test")["utility"]
     variants = list(t["sf_variants"])
     fig, axes = plt.subplots(1, 3, figsize=(12.5, 3.9), sharey=True, facecolor=SURFACE)
@@ -451,7 +451,7 @@ AD_COLORS = {"no_adapt": MUTED, "threshold": ORANGE, "finetune": BLUE, "b_only":
 
 
 def adaptation_figure(lang) -> None:
-    """11_adaptation.json'dan: B'den kullanılan hasta sayısına göre utility ve AUROC (scripts/21)."""
+    """From 11_adaptation.json: utility and AUROC by the number of patients used from B (scripts/21)."""
     t = TEXT[lang]
     r = json.loads((RESULTS_DIR / "11_adaptation.json").read_text(encoding="utf-8"))
     rows, sizes = pd.DataFrame(r["rows"]), r["sample_sizes"]

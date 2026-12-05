@@ -1,20 +1,20 @@
-"""Ünite bilgisi olmadan eğitim: "ünite kayıtlı değil" bir kayıt alışkanlığı sinyali mi?
+"""Training without the ICU unit fields: is "unit not recorded" a record-keeping signal?
 
-12. aşama, B hastanesinde dahili yoğun bakım (MICU) hastalarının utility'sinin ünitesi kayıtlı olmayan hastalardan
-belirgin şekilde düşük olduğunu, AUROC aynıyken farkın yanlış alarmlardan geldiğini gösterdi. Ünite alanları
-(Unit1 = dahili, Unit2 = cerrahi) modelin girdisi ve A hastanesindeki hastaların ~%47'sinde hiç kayıtlı değil.
-Bu aşama iki LightGBM'i karşılaştırır:
-  lgbm           194 özellik (mevcut model)
-  lgbm_no_unit   aynı model, Unit1 ve Unit2 olmadan (192 özellik)
+Stage 12 showed that on hospital B the utility of medical-ICU (MICU) patients is clearly lower than that of patients
+with no unit recorded, and that with the same AUROC the gap comes from false alarms. The unit fields (Unit1 = medical,
+Unit2 = surgical) are model inputs and are not recorded at all for ~47% of the patients in hospital A.
+This stage compares two LightGBMs:
+  lgbm           194 features (current model)
+  lgbm_no_unit   the same model without Unit1 and Unit2 (192 features)
 
-Her ikisi 3 tohumla (42, 7, 123), iki düzende (iç test; A'da eğit → A test ve B). Ölçümler: tam kayıt ve ilk
-48 saatte utility ve AUROC; ünite gruplarında utility, yanlış alarm, zamanında yakalama ve E/O. Tohum 42 modelleri
-hasta bazlı eşleştirilmiş bootstrap ile karşılaştırılır; ünite grupları arasındaki fark her model için bağımsız
-bootstrap'lerin farkıyla test edilir.
+Both with 3 seeds (42, 7, 123), in two setups (internal test; train on A → A test and B). Measures: utility and
+AUROC on the full record and in the first 48 hours; utility, false alarms, on-time detection and E/O by unit group.
+The seed-42 models are compared with a patient-level paired bootstrap; the gap between unit groups is tested for each
+model with the difference of independent bootstraps.
 
-Çıktı: reports/results/13_no_unit.json, models/lgbm_no_unit_{internal,external}.txt (tohum 42)
-       (rapor: scripts/29_report_no_unit.py)
-Çalıştırma:  python scripts/28_no_unit_features.py   (~10 dk)
+Output: reports/results/13_no_unit.json, models/lgbm_no_unit_{internal,external}.txt (seed 42)
+        (report and figure: scripts/29_report_no_unit.py)
+Run:  python scripts/28_no_unit_features.py   (~10 min)
 """
 
 import json
@@ -43,7 +43,7 @@ def within(df: pd.DataFrame, h) -> np.ndarray:
 
 
 def unit_rows(frame: pd.DataFrame, score: np.ndarray, alarm: np.ndarray, unit: pd.Series) -> list[dict]:
-    """Ünite gruplarında tam kayıt utility'si, alarm yükü ve ilk 48 saatte E/O."""
+    """Full-record utility, alarm burden and E/O in the first 48 hours, by unit group."""
     out = []
     u = frame["patient_id"].map(unit).to_numpy()
     for g in UNITS:
@@ -52,8 +52,8 @@ def unit_rows(frame: pd.DataFrame, score: np.ndarray, alarm: np.ndarray, unit: p
         a, s = alarm[m], score[m]
         al = alarm_summary(f.assign(_a=a), "_a")
         m48 = within(f, HORIZON)
-        out.append({"unit": g, "utility": UtilityScorer(f)(a), "false_alarm_%": al["yanlis_alarm_hasta_%"],
-                    "timely_%": al["zamaninda_yakalanan_%"], "e_o48": float(s[m48].mean() / f.loc[m48, LABEL].mean()),
+        out.append({"unit": g, "utility": UtilityScorer(f)(a), "false_alarm_%": al["false_alarm_%"],
+                    "timely_%": al["timely_%"], "e_o48": float(s[m48].mean() / f.loc[m48, LABEL].mean()),
                     "auroc48": float(roc_auc_score(f.loc[m48, LABEL], s[m48]))})
     return out
 
@@ -82,7 +82,7 @@ def main() -> None:
             c = cols[variant]
             for seed in SEEDS:
                 t0 = time.time()
-                if variant == "lgbm" and seed == SEED:  # 4. aşamanın modeli
+                if variant == "lgbm" and seed == SEED:  # the stage-4 model
                     booster = load_lgbm(f"lgbm_{setup}")
                 else:
                     booster = fit_lgbm(data.loc[tr, c], data.loc[tr, LABEL], data.loc[va, c], data.loc[va, LABEL],
@@ -110,11 +110,11 @@ def main() -> None:
                     if seed == SEED:
                         preds42[test][variant] = alarm
                 last = [r for r in rows if r["setup"] == setup and r["variant"] == variant and r["seed"] == seed]
-                print(f"{setup:9s} {variant:13s} tohum {seed:3d}: "
-                      + "  ".join(f"{r['test']}: tam={r['utility_full']:.3f} 48sa={r['utility_48']:.3f}" for r in last)
-                      + f"  ({time.time() - t0:.0f} sn)", flush=True)
+                print(f"{setup:9s} {variant:13s} seed {seed:3d}: "
+                      + "  ".join(f"{r['test']}: full={r['utility_full']:.3f} 48h={r['utility_48']:.3f}" for r in last)
+                      + f"  ({time.time() - t0:.0f} s)", flush=True)
 
-        # Tohum 42: genel utility için eşleştirilmiş bootstrap; ünite gruplarında her modelin güven aralığı
+        # Seed 42: paired bootstrap for overall utility; each model's confidence interval by unit group
         for test in tests:
             f = frames[test]
             scorer = UtilityScorer(f)
@@ -135,7 +135,7 @@ def main() -> None:
                 unit_ci += [{"test": test, "unit": g, "variant": k, **r} for k, r in gsum.to_dict("index").items()]
                 unit_ci.append({"test": test, "unit": g, "variant": "diff",
                                 **compare(gb, "lgbm_no_unit", "lgbm")})
-            for variant in VARIANTS:  # en kötü ve en iyi ünite arasındaki fark (bağımsız gruplar)
+            for variant in VARIANTS:  # gap between the worst and the best unit (independent groups)
                 point = {g: UtilityScorer(f[u == g].reset_index(drop=True))(preds42[test][variant][u == g])
                          for g in UNITS}
                 best, worst = max(point, key=point.get), min(point, key=point.get)
@@ -143,14 +143,14 @@ def main() -> None:
                 unit_gaps.append({"test": test, "variant": variant, "best": best, "worst": worst,
                                   "diff": point[best] - point[worst], "lo": float(d.quantile(0.025)),
                                   "hi": float(d.quantile(0.975))})
-            print(f"bootstrap {test} tamam", flush=True)
+            print(f"bootstrap {test} done", flush=True)
 
     out = {"rows": rows, "units": unit_results, "intervals": intervals, "comparisons": comparisons,
            "unit_intervals": unit_ci, "unit_gaps": unit_gaps, "seeds": SEEDS, "horizon": HORIZON, "n_boot": N_BOOT,
            "n_features": {k: len(v) for k, v in cols.items()}}
     path = RESULTS_DIR / "13_no_unit.json"
     path.write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
-    print(f"Bitti ({(time.time() - start) / 60:.1f} dk): {path}")
+    print(f"Done ({(time.time() - start) / 60:.1f} min): {path}")
 
 
 if __name__ == "__main__":

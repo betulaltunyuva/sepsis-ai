@@ -2,7 +2,7 @@
 
 **Betül ALTUNYUVA**
 
-*Draft · December 2026*
+*Draft · December 2026* · [Türkçe sürüm](SepsisAI_paper.tr.md)
 
 > **Note to the author (remove before submission):** affiliation and contact details are left blank. The references below were chosen because they are well established, but every citation, page number and year should be checked against the original source. A short literature search is also needed to see whether the record-length artifact (Section 3.2) has been described before; the text deliberately avoids novelty claims until then.
 
@@ -191,7 +191,7 @@ On the PhysioNet/CinC 2019 data, a strong gradient-boosted model clearly outperf
 
 ## Code and data availability
 
-All code, tests and reports are in the project repository (scripts `01`–`31`, run in order). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
+All code, tests and reports are in the project repository (scripts `01`–`32`, run in order). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
 
 ## References
 

@@ -38,6 +38,9 @@
 </tr>
 </table>
 
+> [!NOTE]
+> **TL;DR.** On the PhysioNet 2019 sepsis data, LightGBM beats the clinical rule by a wide margin (utility 0.451 vs. 0.083). SHAP then exposed a dataset shortcut: long ICU stays are almost always septic, so complete-record scores are inflated. On each patient's first 48 hours the score halves, and on an unseen hospital every model falls to the clinical rule. Removing the shortcut does not fix transfer; fine-tuning with ~5,000 local patients does.
+
 > [!WARNING]
 > This is an educational and research project. It must not be used for clinical decision-making.
 
@@ -184,7 +187,7 @@ flowchart LR
         O --> P["🚦 Per-unit thresholds"]
     end
     D --> M --> V
-    V --> P(["🩺 ICU dashboard"])
+    V --> Q(["🩺 ICU dashboard"])
 
     style D fill:#eef5fd,stroke:#2a78d6
     style M fill:#fdf1ea,stroke:#eb6834
@@ -365,7 +368,7 @@ A single run had suggested that the Transformer generalizes better (0.272 vs. 0.
 
 <br>
 
-The trained models are left unchanged; only the evaluation changes (`scripts/17`, report: [`09_kisayol_etkisi.md`](reports/09_kisayol_etkisi.md)):
+The trained models are left unchanged; only the evaluation changes (`scripts/17`, report: [`09_shortcut_impact.md`](reports/09_shortcut_impact.md)):
 
 1. **Time horizon:** only each patient's first *H* hours are evaluated (24, 36, 48, 60 h and the full record), with the threshold re-tuned on the validation set's same horizon. Within the first 48 hours non-septic patients are still recorded, so the shortcut cannot act.
 2. **Time-stratified AUROC:** discrimination is measured among hours of the same ICU-time band, which neutralizes "how long has this patient been here". A score that only knows the hour serves as reference.
@@ -395,7 +398,7 @@ The trained models are left unchanged; only the evaluation changes (`scripts/17`
 
 <br>
 
-If the shortcut were the reason models fail on hospital B, models that *cannot* learn it should transfer better. Four LightGBM variants were trained with three seeds each (`scripts/19`, report: [`10_kisayolsuz_egitim.md`](reports/10_kisayolsuz_egitim.md)). Models trained on the first 48 hours never see the late hours where almost only septic patients remain.
+If the shortcut were the reason models fail on hospital B, models that *cannot* learn it should transfer better. Four LightGBM variants were trained with three seeds each (`scripts/19`, report: [`10_shortcut_free_training.md`](reports/10_shortcut_free_training.md)). Models trained on the first 48 hours never see the late hours where almost only septic patients remain.
 
 | First 48 h, mean ± std of 3 seeds | Features | Internal test | A → A | A → B |
 |---|:---:|:---:|:---:|:---:|
@@ -418,7 +421,7 @@ If the shortcut were the reason models fail on hospital B, models that *cannot* 
 
 <br>
 
-(`scripts/21`, report: [`11_hastaneye_uyarlama.md`](reports/11_hastaneye_uyarlama.md))
+(`scripts/21`, report: [`11_hospital_adaptation.md`](reports/11_hospital_adaptation.md))
 
 - Hospital B's 20,000 patients were split in half, stratified by sepsis: an **adaptation pool** and a **B test set** of 10,000 patients that no adaptation step ever touches.
 - Samples of **250 to 10,000** patients were drawn from the pool; each size was repeated **5 times** with different patients.
@@ -457,7 +460,7 @@ If the shortcut were the reason models fail on hospital B, models that *cannot* 
 
 <br>
 
-(`scripts/26`, report: [`12_kalibrasyon_alt_gruplar.md`](reports/12_kalibrasyon_alt_gruplar.md))
+(`scripts/26`, report: [`12_calibration_subgroups.md`](reports/12_calibration_subgroups.md))
 
 - **Calibration** of the main LightGBM and the "first 48 h" LightGBM on the internal test, A → A and A → B: E/O (mean prediction ÷ observed rate), calibration slope, Brier score, ECE and reliability curves, with patient-level bootstrap CIs. Main results use each patient's first 48 hours, because the shortcut distorts full-record calibration.
 - **Local recalibration on hospital B:** the A model is recalibrated (Platt or isotonic) with 250–5,000 B patients (the same samples as stage 11), keeping hospital A's probability threshold.
@@ -490,7 +493,7 @@ If the shortcut were the reason models fail on hospital B, models that *cannot* 
 
 <br>
 
-(`scripts/28`, report: [`13_unite_bilgisi.md`](reports/13_unite_bilgisi.md))
+(`scripts/28`, report: [`13_icu_unit_fields.md`](reports/13_icu_unit_fields.md))
 
 Stage 12 found that, on hospital B, medical-ICU patients got far more false alarms at the same AUROC, and that the unit fields (missing for ~47% of hospital A's patients) are model inputs. Here the main LightGBM was retrained **without `Unit1` and `Unit2`** (192 features), with three seeds in both setups.
 
@@ -515,7 +518,7 @@ Stage 12 found that, on hospital B, medical-ICU patients got far more false alar
 
 <br>
 
-(`scripts/30`, report: [`14_unite_esikleri.md`](reports/14_unite_esikleri.md))
+(`scripts/30`, report: [`14_unit_thresholds.md`](reports/14_unit_thresholds.md))
 
 Stage 13 pointed to one alarm threshold for every ICU type as the likely cause of the medical-ICU gap. Here the model stays the same and **only the threshold changes**. Three rules were compared: one threshold (today), per-unit thresholds that maximize utility, and per-unit thresholds that give every unit **the same false-alarm rate** as the single threshold has overall. Thresholds were chosen on hospital A, or on 1,000–10,000 hospital-B patients (stage 11's adaptation pool), and tested on the held-out half of hospital B, with 3 seeds.
 
@@ -571,8 +574,8 @@ Stage 13 pointed to one alarm threshold for every ICU type as the likely cause o
 ## 🩺 ICU dashboard
 
 <p align="center">
-  <img src="reports/figures/panel.png" alt="SepsisAI ICU dashboard" width="720">
-  <br><sub>The Streamlit dashboard replaying a held-out patient (interface in Turkish).</sub>
+  <img src="reports/figures/dashboard.png" alt="SepsisAI ICU dashboard" width="720">
+  <br><sub>The Streamlit dashboard replaying a held-out patient.</sub>
 </p>
 
 | Tab | Content |
@@ -633,38 +636,38 @@ pip install -e .
 |:---:|---|---|:---:|
 | 1 | `python scripts/01_download_data.py` | Downloads ~40,000 patient files (resumable) | ~1 h |
 | 2 | `python scripts/02_build_parquet.py` | Merges them into `data/processed/sepsis.parquet` | 1 min |
-| 3 | `python scripts/03_eda.py` | Exploratory analysis → `reports/01_kesif_analizi.md` | 1 min |
+| 3 | `python scripts/03_eda.py` | Exploratory analysis → `reports/01_exploratory_analysis.md` | 1 min |
 | 4 | `python scripts/04_make_splits.py` | Patient-level splits → `splits/` | sec |
-| 5 | `python scripts/05_baselines.py` | Clinical-rule baselines → `reports/02_degerlendirme.md` | sec |
+| 5 | `python scripts/05_baselines.py` | Clinical-rule baselines → `reports/02_evaluation.md` | sec |
 | 6 | `python scripts/06_build_features.py` | 194 hourly features → `data/processed/features.parquet` | 1 min |
-| 7 | `python scripts/07_feature_signal.py` | Single-feature signal → `reports/03_ozellikler.md` | 2 min |
+| 7 | `python scripts/07_feature_signal.py` | Single-feature signal → `reports/03_features.md` | 2 min |
 | 8 | `python scripts/08_train_models.py` | Logistic regression and LightGBM in three setups | 7 min |
-| 9 | `python scripts/09_report_models.py` | → `reports/04_modeller.md` | sec |
+| 9 | `python scripts/09_report_models.py` | → `reports/04_models.md` | sec |
 | 10 | `python scripts/10_train_deep.py` | GRU and causal Transformer | 35 min |
-| 11 | `python scripts/11_report_deep.py` | → `reports/05_derin_ogrenme.md` | sec |
-| 12 | `python scripts/12_explain_shap.py` | SHAP → `reports/06_aciklanabilirlik.md` | 3 min |
-| 13 | `python scripts/13_alarm_policy.py` | Alarm rules → `reports/06_alarm_dengesi.md` | 3 min |
+| 11 | `python scripts/11_report_deep.py` | → `reports/05_deep_learning.md` | sec |
+| 12 | `python scripts/12_explain_shap.py` | SHAP → `reports/06_explainability.md` | 3 min |
+| 13 | `python scripts/13_alarm_policy.py` | Alarm rules → `reports/07_alarm_burden.md` | 3 min |
 | 14 | `python scripts/14_robustness.py` | Seeds and bootstrap confidence intervals | 30 min |
-| 15 | `python scripts/15_final_report.py` | Final report → `reports/08_sonuclar.md` | sec |
+| 15 | `python scripts/15_final_report.py` | Final report → `reports/08_results.md` | sec |
 | 16 | `python scripts/16_readme_figures.py` | README figures (EN/TR) → `reports/figures/readme/` | 2 min |
 | 17 | `python scripts/17_truncation_robust.py` | Shortcut impact: horizons, time-stratified AUROC, bootstrap | 3 min |
-| 18 | `python scripts/18_report_truncation.py` | → `reports/09_kisayol_etkisi.md` | sec |
+| 18 | `python scripts/18_report_truncation.py` | → `reports/09_shortcut_impact.md` and its figures | sec |
 | 19 | `python scripts/19_shortcut_free_training.py` | Shortcut-free LightGBM variants, 3 seeds, 2 setups | 18 min |
-| 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_kisayolsuz_egitim.md` | sec |
+| 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_shortcut_free_training.md` | sec |
 | 21 | `python scripts/21_hospital_adaptation.py` | Hospital adaptation: 4 strategies × 6 sample sizes × 5 repeats | 6 min |
-| 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hastaneye_uyarlama.md` | sec |
+| 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hospital_adaptation.md` | sec |
 | 23 | `python scripts/23_readme_demo.py` | Animated patient replay (EN/TR) → `assets/demo*.gif` | 10 sec |
 | 24 | `python scripts/24_readme_story.py` | Story cards for the README (EN/TR) → `reports/figures/readme/story_*.png` | 10 sec |
 | 25 | `python scripts/25_demo_bundle.py` | Demo bundle for the dashboard (57 patients) → `demo/` | 1 min |
 | 26 | `python scripts/26_calibration_subgroups.py` | Calibration, recalibration on hospital B, subgroups with bootstrap CIs | 6 min |
-| 27 | `python scripts/27_report_calibration.py` | → `reports/12_kalibrasyon_alt_gruplar.md` and its figures (EN/TR) | 10 sec |
+| 27 | `python scripts/27_report_calibration.py` | → `reports/12_calibration_subgroups.md` and its figures (EN/TR) | 10 sec |
 | 28 | `python scripts/28_no_unit_features.py` | LightGBM without the ICU unit fields, 3 seeds, 2 setups | 15 min |
-| 29 | `python scripts/29_report_no_unit.py` | → `reports/13_unite_bilgisi.md` and its figure (EN/TR) | sec |
+| 29 | `python scripts/29_report_no_unit.py` | → `reports/13_icu_unit_fields.md` and its figure (EN/TR) | sec |
 | 30 | `python scripts/30_unit_thresholds.py` | Three alarm-threshold rules per ICU unit, 3 seeds, 1,000–10,000 local B patients | 47 min |
-| 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unite_esikleri.md` and its figure (EN/TR) | sec |
+| 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unit_thresholds.md` and its figure (EN/TR) | sec |
 | 32 | `python scripts/32_panel_unit_thresholds.py` | Per-unit alarm thresholds for the dashboard (both models and alarm rules); then re-run step 25 to add them to the demo | 1 min |
 
-Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
+Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them after step 22. Step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32, so run it last.
 
 </details>
 
@@ -700,7 +703,7 @@ SepsisAI/
 ├── tests/              48 tests
 ├── reports/            14 reports + figures
 ├── splits/             fixed patient splits
-├── paper/              paper draft (EN)
+├── paper/              paper draft (EN + TR)
 ├── demo/               demo bundle (57 patients)
 └── assets/             banner, demo GIF
 ```
@@ -726,26 +729,26 @@ SepsisAI/
 
 ## 📄 Reports
 
-Detailed reports are written in Turkish; the paper draft is in English.
+Each report is generated by its script from the saved results, so the numbers always match the code. The paper draft is available in English and Turkish.
 
 | | Report | Content |
 |:---:|---|---|
-| 1 | [Exploratory analysis](reports/01_kesif_analizi.md) | Size, missing data, sepsis onset |
-| 2 | [Evaluation design](reports/02_degerlendirme.md) | Utility metric, splits, clinical rules |
-| 3 | [Feature engineering](reports/03_ozellikler.md) | 194 features and their signal |
-| 4 | [LightGBM & logistic regression](reports/04_modeller.md) | First models, hospital shift |
-| 5 | [GRU & Transformer](reports/05_derin_ogrenme.md) | Models learning from raw sequences |
-| 6 | [Explainability](reports/06_aciklanabilirlik.md) · [Alarm burden](reports/06_alarm_dengesi.md) | SHAP, the shortcut, alarm rules |
-| 8 | [**Results**](reports/08_sonuclar.md) | Confidence intervals, comparisons, limitations |
-| 9 | [**Shortcut impact**](reports/09_kisayol_etkisi.md) | Time horizons, time-stratified AUROC, honest scores |
-| 10 | [**Shortcut-free training**](reports/10_kisayolsuz_egitim.md) | Four LightGBM variants, 3 seeds, transfer to hospital B |
-| 11 | [**Hospital adaptation**](reports/11_hastaneye_uyarlama.md) | Threshold, fine-tuning, B-only model; how much local data is needed |
-| 12 | [**Calibration and subgroups**](reports/12_kalibrasyon_alt_gruplar.md) | Calibration curves, recalibration on hospital B, performance by age, sex and ICU type |
-| 13 | [**ICU unit fields**](reports/13_unite_bilgisi.md) | Retraining without the unit fields: overall cost, effect on the ICU-type gap |
-| 14 | [**Per-unit alarm thresholds**](reports/14_unite_esikleri.md) | One threshold vs. one per ICU type: utility, alarm balance and how much local data it takes |
-| 📝 | [**Paper draft**](paper/SepsisAI_paper.md) | All findings written up as a short research paper |
+| 1 | [Exploratory analysis](reports/01_exploratory_analysis.md) | Size, missing data, sepsis onset |
+| 2 | [Evaluation design](reports/02_evaluation.md) | Utility metric, splits, clinical rules |
+| 3 | [Feature engineering](reports/03_features.md) | 194 features and their signal |
+| 4 | [LightGBM & logistic regression](reports/04_models.md) | First models, hospital shift |
+| 5 | [GRU & Transformer](reports/05_deep_learning.md) | Models learning from raw sequences |
+| 6 | [Explainability](reports/06_explainability.md) · [Alarm burden](reports/07_alarm_burden.md) | SHAP, the shortcut, alarm rules |
+| 8 | [**Results**](reports/08_results.md) | Confidence intervals, comparisons, limitations |
+| 9 | [**Shortcut impact**](reports/09_shortcut_impact.md) | Time horizons, time-stratified AUROC, honest scores |
+| 10 | [**Shortcut-free training**](reports/10_shortcut_free_training.md) | Four LightGBM variants, 3 seeds, transfer to hospital B |
+| 11 | [**Hospital adaptation**](reports/11_hospital_adaptation.md) | Threshold, fine-tuning, B-only model; how much local data is needed |
+| 12 | [**Calibration and subgroups**](reports/12_calibration_subgroups.md) | Calibration curves, recalibration on hospital B, performance by age, sex and ICU type |
+| 13 | [**ICU unit fields**](reports/13_icu_unit_fields.md) | Retraining without the unit fields: overall cost, effect on the ICU-type gap |
+| 14 | [**Per-unit alarm thresholds**](reports/14_unit_thresholds.md) | One threshold vs. one per ICU type: utility, alarm balance and how much local data it takes |
+| 📝 | [**Paper draft**](paper/SepsisAI_paper.md) · [Türkçe](paper/SepsisAI_paper.tr.md) | All findings written up as a short research paper |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
-| 🗒️ | [**Project log & roadmap**](PROJE_DURUMU.md) | What was done, decisions, next steps |
+| 🗒️ | [**Project log & roadmap**](PROJECT_LOG.md) | What was done, decisions, next steps |
 
 ---
 
@@ -777,7 +780,7 @@ Detailed reports are written in Turkish; the paper draft is in English.
 - [x] **Calibration:** calibration curves, E/O and slope, local recalibration for a new hospital
 - [x] **Subgroup analysis:** age, sex, ICU type and hospital, with bootstrap CIs
 - [x] **Demo mode:** the dashboard runs from a 0.5 MB sample, ready for Streamlit Community Cloud
-- [ ] **Dashboard:** live streaming simulation, plain-language explanations, an English interface
+- [ ] **Dashboard:** live streaming simulation, plain-language explanations
 - [x] **CI:** the test suite runs on every push with GitHub Actions
 
 ---

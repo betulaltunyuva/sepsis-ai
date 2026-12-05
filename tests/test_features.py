@@ -1,4 +1,4 @@
-"""Özelliklerin gelecekten ve başka hastalardan bilgi sızdırmadığını doğrular."""
+"""Checks that the features leak no information from the future or from other patients."""
 
 import numpy as np
 import pandas as pd
@@ -11,7 +11,7 @@ from sepsisai.features import build_features
 def synthetic_patient(rng, pid: str, n: int) -> pd.DataFrame:
     df = pd.DataFrame({"patient_id": pid, "hour": np.arange(n)})
     for c in VITALS + LABS:
-        density = 0.9 if c in VITALS else 0.15  # labsiyle gerçekçi seyreklik
+        density = 0.9 if c in VITALS else 0.15  # realistic sparsity, with labs
         values = rng.normal(50, 20, n)
         values[rng.random(n) > density] = np.nan
         df[c] = values
@@ -28,7 +28,7 @@ def patients():
 
 
 def test_no_future_leakage(patients):
-    """t saatindeki özellikler, veri t saatinde kesilse de aynı kalmalı."""
+    """The features at hour t must stay the same when the data is cut at hour t."""
     full_data = patients[0]
     full = build_features(full_data)
     for t in [0, 1, 5, 6, 7, 23, 24, 25, 39]:
@@ -37,7 +37,7 @@ def test_no_future_leakage(patients):
 
 
 def test_no_cross_patient_leakage(patients):
-    """Bir hastanın özellikleri, yanında başka hastalar olsa da aynı kalmalı."""
+    """A patient's features must stay the same when other patients are present."""
     combined = pd.concat(patients, ignore_index=True)
     together = build_features(combined)
     start = 0

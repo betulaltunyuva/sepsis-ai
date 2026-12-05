@@ -1,19 +1,19 @@
-"""Hasta bazlı veri bölmelerini oluşturur.
+"""Creates the patient-level data splits.
 
-Neden hasta bazlı?
-  Aynı hastanın bazı saatleri eğitimde, bazıları testte olursa model hastayı
-  "ezberler" ve skor sahte şekilde yüksek çıkar. Bu yüzden bir hastanın
-  tüm saatleri tek bir bölmede durur.
+Why patient-level?
+  If some hours of a patient are in training and others in the test set, the model
+  "memorizes" the patient and the score comes out falsely high. So all hours of a
+  patient stay in a single split.
 
-İki ayrı değerlendirme kurgusu:
-  split     -> train / val / test (%70 / %15 / %15), iki hastane karışık,
-               sepsis oranı ve hastane dengesi korunarak (stratified)
-  external  -> A hastanesi = train, B hastanesi = external_test
-               "Modeli başka bir hastaneye götürsek çalışır mı?" sorusu
+Two separate evaluation designs:
+  split     -> train / val / test (70% / 15% / 15%), both hospitals mixed,
+               stratified to keep the sepsis rate and the hospital balance
+  external  -> hospital A = train, hospital B = external_test
+               "Would the model work if we took it to another hospital?"
 
-Çıktı: splits/patient_splits.csv  (git'e girer, her deney aynı bölmeyi kullanır)
+Output: splits/patient_splits.csv  (tracked in git, so every experiment uses the same split)
 
-Çalıştırma:  python scripts/04_make_splits.py
+Run:  python scripts/04_make_splits.py
 """
 
 import pandas as pd
@@ -41,11 +41,11 @@ def main() -> None:
     patients[["patient_id", "hospital", "sepsis", "split", "external"]].to_csv(SPLITS_CSV, index=False)
 
     summary = patients.groupby("split").agg(
-        hasta=("patient_id", "size"), sepsis_orani=("sepsis", "mean"),
-        A_orani=("hospital", lambda h: (h == "A").mean()),
+        patients=("patient_id", "size"), sepsis_rate=("sepsis", "mean"),
+        share_A=("hospital", lambda h: (h == "A").mean()),
     )
     print(summary.round(3).to_string())
-    print(f"\nKaydedildi: {SPLITS_CSV}")
+    print(f"\nSaved: {SPLITS_CSV}")
 
 
 if __name__ == "__main__":

@@ -1,25 +1,27 @@
-"""Kalibrasyon ve alt grup analizi: modelin verdiği risk doğru mu, ve model herkes için aynı iyi mi?
+"""Calibration and subgroup analysis: is the risk the model gives correct, and does the model work equally well for everyone?
 
-1) Kalibrasyon (saat bazında; her hastanın ilk 48 saati ve tam kayıt):
-   iki LightGBM (tam kayıtla eğitilen ana model ve kısayola dayanamayan "ilk 48 sa ile eğitim" modeli),
-   üç test seti (iç test; A'da eğit → A test ve B). Ölçüler: E/O, calibration-in-the-large, eğim, Brier, ECE
-   ve güvenilirlik eğrisi (bkz. src/sepsisai/calibration.py). E/O, CITL ve eğim için hasta bazlı bootstrap
-   %95 güven aralığı.
+1) Calibration (hourly; the first 48 hours of each patient and the full record):
+   two LightGBMs (the main model trained on full records and the shortcut-free "trained on first 48 h" model),
+   three test sets (internal test; train on A → A test and B). Measures: E/O, calibration-in-the-large, slope,
+   Brier, ECE and the reliability curve (see src/sepsisai/calibration.py). Patient-level bootstrap 95% confidence
+   intervals for E/O, CITL and the slope.
 
-2) B'de yeniden kalibrasyon (11. aşamanın devamı): A'nın "ilk 48 sa" modeli, B'den N hastayla (11. aşamayla
-   aynı örnekler) Platt ya da izotonik yöntemle yeniden kalibre edilir; alarm eşiği A'da seçilen olasılık
-   eşiği olarak AYNEN taşınır. Soru: eşik B'ye taşınmıyordu; sebep kalibrasyon mu, ve düzeltince eşik
-   taşınabilir mi? Karşılaştırma: uyarlama yok, eşiği B örneğinde yeniden seçmek (11. aşamanın "sadece eşik"i).
-   Değerlendirme B test setinde (splits/hospital_b_adaptation.csv), ilk 48 saatte.
+2) Recalibration on B (continuing stage 11): A's "first 48 h" model is recalibrated with N patients from B (the same
+   samples as stage 11) using Platt or isotonic regression; the alarm threshold is carried over UNCHANGED as the
+   probability threshold chosen on A. Question: the threshold did not transfer to B; is calibration the reason,
+   and does the threshold transfer once calibration is fixed? Comparison: no adaptation, re-choosing the threshold
+   on the B sample (stage 11's "threshold only"). Evaluation on the B test set (splits/hospital_b_adaptation.csv),
+   in the first 48 hours.
 
-3) Alt gruplar: ana model (LightGBM, tam kayıt, doğrulama setinde seçilen eşik) iç testte ve B'de;
-   yaş grubu, cinsiyet, yoğun bakım tipi (dahili/cerrahi/bilinmiyor) ve iç testte hastane. Her grupta:
-   utility (tam kayıt) ve AUROC (ilk 48 sa; kısayoldan etkilenmez) %95 güven aralığıyla, zamanında yakalama,
-   yanlış alarm, E/O ve medyan kalış süresi (kısayol yüzünden uzun kalış utility'yi şişirebilir).
-   Her özellik için en iyi ve en kötü grup arasındaki fark, bağımsız bootstrap'lerin farkıyla test edilir.
+3) Subgroups: the main model (LightGBM, full record, threshold chosen on the validation set) on the internal test
+   and on B; age group, sex, ICU type (medical/surgical/unknown) and, on the internal test, hospital. In each group:
+   utility (full record) and AUROC (first 48 h; unaffected by the shortcut) with 95% confidence intervals, on-time
+   detection, false alarms, E/O and the median length of stay (a long stay can inflate utility via the shortcut).
+   For each attribute the gap between the best and the worst group is tested with the difference of independent
+   bootstraps.
 
-Çıktı: reports/results/12_calibration_subgroups.json (rapor ve grafikler: scripts/27_report_calibration.py)
-Çalıştırma:  python scripts/26_calibration_subgroups.py   (~10 dk)
+Output: reports/results/12_calibration_subgroups.json (report and figures: scripts/27_report_calibration.py)
+Run:  python scripts/26_calibration_subgroups.py   (~10 min)
 """
 
 import json
@@ -41,13 +43,13 @@ B_SPLIT_CSV = ROOT / "splits" / "hospital_b_adaptation.csv"
 HORIZON = 48
 WINDOWS = {"48": HORIZON, "full": None}
 MODELS = ["lgbm", "lgbm_h48"]
-N_BOOT_CAL = 200          # kalibrasyon ölçüleri (her çekilişte iki lojistik uydurma)
-N_BOOT_UTIL = 1000        # utility (hızlı)
+N_BOOT_CAL = 200          # calibration measures (two logistic fits per draw)
+N_BOOT_UTIL = 1000        # utility (fast)
 N_BOOT_AUROC = 200
 N_BINS = 20
 RECAL_SIZES = [250, 1000, 5000]
-RECAL_REPEATS = 5         # 21. aşamayla aynı tohumlar -> aynı B örnekleri
-RECAL_CURVE_N = 1000      # grafikteki "önce/sonra" eğrisi için örnek büyüklüğü
+RECAL_REPEATS = 5         # the same seeds as step 21 -> the same B samples
+RECAL_CURVE_N = 1000      # sample size for the "before/after" curve in the figure
 
 
 def within(df: pd.DataFrame, h) -> np.ndarray:
@@ -59,7 +61,7 @@ def ci(values: pd.Series) -> tuple[float, float]:
 
 
 
-# ---------------------------------------------------------------- 1) kalibrasyon
+# ---------------------------------------------------------------- 1) calibration
 
 def calibration_part(data, scores, tests) -> tuple[list, list]:
     stats_rows, curve_rows = [], []
@@ -81,12 +83,12 @@ def calibration_part(data, scores, tests) -> tuple[list, list]:
                 stats_rows.append(row)
                 curve = reliability_curve(y, p, n_bins=N_BINS)
                 curve_rows += [{"test": test, "model": model, "window": wname, **r} for r in curve.to_dict("records")]
-                print(f"kalibrasyon {test:13s} {model:9s} {wname:4s}: E/O={s['e_o']:.2f} "
-                      f"CITL={s['citl']:+.2f} eğim={s['slope']:.2f} ECE={s['ece']:.4f}", flush=True)
+                print(f"calibration {test:13s} {model:9s} {wname:4s}: E/O={s['e_o']:.2f} "
+                      f"CITL={s['citl']:+.2f} slope={s['slope']:.2f} ECE={s['ece']:.4f}", flush=True)
     return stats_rows, curve_rows
 
 
-# ---------------------------------------------------------------- 2) B'de yeniden kalibrasyon
+# ---------------------------------------------------------------- 2) recalibration on B
 
 def recalibration_part(data, splits) -> dict:
     base = load_lgbm("lgbm_h48_external")
@@ -112,20 +114,20 @@ def recalibration_part(data, splits) -> dict:
         s = calibration_stats(y_test, prob, n_bins=N_BINS)
         al = alarm_summary(test.assign(_a=alarms), "_a")
         return {**{k: s[k] for k in ["e_o", "citl", "slope", "brier", "ece"]}, "utility": scorer(alarms),
-                "timely_%": al["zamaninda_yakalanan_%"], "false_alarm_%": al["yanlis_alarm_hasta_%"],
-                "alarm_hours_per_day": al["alarm_saati_gunluk"]}
+                "timely_%": al["timely_%"], "false_alarm_%": al["false_alarm_%"],
+                "alarm_hours_per_day": al["alarm_hours_per_day"]}
 
     rows = [{"n": 0, "repeat": 0, "method": "none", **evaluate(p_test, p_test >= th_a)}]
     curves = [{"method": "none", **r} for r in reliability_curve(y_test, p_test, n_bins=N_BINS).to_dict("records")]
     for n in RECAL_SIZES:
         for rep in range(RECAL_REPEATS):
-            rng = np.random.default_rng(SEED + 1000 * rep + n)  # 21. aşamadaki örneklerin aynısı
+            rng = np.random.default_rng(SEED + 1000 * rep + n)  # the same samples as step 21
             ids = rng.choice(pool_ids, size=min(n, len(pool_ids)), replace=False)
             in_sample = b["patient_id"].isin(ids).to_numpy()
             sample = b[in_sample].reset_index(drop=True)
             p_sample, y_sample = b_scores[in_sample].to_numpy(), sample[LABEL].to_numpy(float)
 
-            if y_sample.sum() == 0:  # örnekte hiç sepsis saati yoksa
+            if y_sample.sum() == 0:  # if the sample has no sepsis hours
                 th_b = float(np.quantile(p_sample, 0.95))
             else:
                 th_b, _ = best_threshold(sample[["patient_id", LABEL]].assign(s=p_sample), "s")
@@ -138,14 +140,14 @@ def recalibration_part(data, splits) -> dict:
                     curves += [{"method": method, **r}
                                for r in reliability_curve(y_test, prob, n_bins=N_BINS).to_dict("records")]
             last = rows[-3:]
-            print(f"yeniden kalibrasyon N={n:5d} tekrar {rep}: "
+            print(f"recalibration N={n:5d} repeat {rep}: "
                   + "  ".join(f"{r['method']}: u={r['utility']:.3f} E/O={r['e_o']:.2f}" for r in last), flush=True)
     return {"rows": rows, "curves": curves, "threshold_A": float(th_a), "a_val_calibration": a_val_cal,
             "sizes": RECAL_SIZES, "repeats": RECAL_REPEATS, "curve_n": RECAL_CURVE_N,
             "test_patients": int(test["patient_id"].nunique())}
 
 
-# ---------------------------------------------------------------- 3) alt gruplar
+# ---------------------------------------------------------------- 3) subgroups
 
 def subgroup_part(data, scores, thresholds, tests, patients) -> tuple[list, list]:
     attributes = {"internal": ["age_group", "sex", "unit", "hospital"], "external": ["age_group", "sex", "unit"]}
@@ -174,16 +176,16 @@ def subgroup_part(data, scores, thresholds, tests, patients) -> tuple[list, list
                        "utility": scorer(g["alarm"].to_numpy()), "utility_lo": ci(bu)[0], "utility_hi": ci(bu)[1],
                        "auroc48": float(roc_auc_score(y48, s48)),
                        "auroc48_lo": float(np.quantile(ba, 0.025)), "auroc48_hi": float(np.quantile(ba, 0.975)),
-                       "timely_%": al["zamaninda_yakalanan_%"], "false_alarm_%": al["yanlis_alarm_hasta_%"],
+                       "timely_%": al["timely_%"], "false_alarm_%": al["false_alarm_%"],
                        "e_o48": float(s48.mean() / y48.mean())}
                 rows.append(row)
-                print(f"alt grup {test:8s} {attr:9s} {str(group):8s}: n={row['patients']:5d} "
+                print(f"subgroup {test:8s} {attr:9s} {str(group):8s}: n={row['patients']:5d} "
                       f"u={row['utility']:.3f} [{row['utility_lo']:.3f}, {row['utility_hi']:.3f}] "
                       f"AUROC48={row['auroc48']:.3f} E/O48={row['e_o48']:.2f}", flush=True)
             for metric, boots in [("utility", boots_u), ("auroc48", boots_a)]:
                 point = {r["group"]: r[metric] for r in rows if r["test"] == test and r["attribute"] == attr}
                 best, worst = max(point, key=point.get), min(point, key=point.get)
-                diff = boots[best] - boots[worst]  # gruplar ayrı hastalar: bağımsız çekilişlerin farkı
+                diff = boots[best] - boots[worst]  # the groups are different patients: difference of independent draws
                 gaps.append({"test": test, "attribute": attr, "metric": metric, "best": best, "worst": worst,
                              "diff": point[best] - point[worst], "lo": float(np.quantile(diff, 0.025)),
                              "hi": float(np.quantile(diff, 0.975))})
@@ -198,7 +200,7 @@ def main() -> None:
     hosp = data["hospital"].astype(str).to_numpy()
     patients = patient_table(data)
 
-    setups = {  # düzen: (doğrulama maskesi, {test: maske})
+    setups = {  # setup: (validation mask, {test: mask})
         "internal": (split == "val", {"internal": split == "test"}),
         "external": ((hosp == "A") & (split == "val"),
                      {"same_hospital": (hosp == "A") & (split == "test"), "external": hosp == "B"}),
@@ -211,12 +213,12 @@ def main() -> None:
             cols = booster.feature_name()
             for test, m in tmasks.items():
                 scores[(test, model)] = booster.predict(data.loc[m, cols])
-            if model == "lgbm":  # ana modelin çalışma eşiği: doğrulama setinin tam kaydında (4. aşama)
+            if model == "lgbm":  # the main model's operating threshold: on the full records of the validation set (stage 4)
                 va_frame = data.loc[va, ["patient_id", LABEL]].reset_index(drop=True)
                 th, _ = best_threshold(va_frame.assign(s=booster.predict(data.loc[va, cols])), "s")
                 for test in tmasks:
                     thresholds[test] = float(th)
-        print(f"{setup}: skorlar hazır ({time.time() - start:.0f} sn)", flush=True)
+        print(f"{setup}: scores ready ({time.time() - start:.0f} s)", flush=True)
 
     calibration, curves = calibration_part(data, scores, tests)
     recal = recalibration_part(data, splits)
@@ -227,7 +229,7 @@ def main() -> None:
            "n_boot": {"calibration": N_BOOT_CAL, "utility": N_BOOT_UTIL, "auroc": N_BOOT_AUROC}, "n_bins": N_BINS}
     path = RESULTS_DIR / "12_calibration_subgroups.json"
     path.write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
-    print(f"Bitti ({(time.time() - start) / 60:.1f} dk): {path}")
+    print(f"Done ({(time.time() - start) / 60:.1f} min): {path}")
 
 
 if __name__ == "__main__":

@@ -1,14 +1,14 @@
-"""Derin öğrenme modelleri için hasta dizileri.
+"""Patient sequences for the deep learning models.
 
-LightGBM'e elle hazırlanmış 194 özellik veriyorduk. Dizi modellerine ise her saat için
-"ham" bilgiyi veriyoruz ve trendleri modelin kendisinin öğrenmesini bekliyoruz:
+LightGBM is given 194 hand-crafted features. The sequence models are given only the "raw"
+information for each hour, and are expected to learn the trends themselves:
 
-  değer   (34)  son ölçülen değer (ileri taşınmış)
-  maske   (34)  bu saatte ölçüldü mü? (0/1)
-  süre    (34)  son ölçümden bu yana geçen saat, log(1+x)
-  sabit   (7)   yaş, cinsiyet, ünite bilgisi, hastaneye yatıştan geçen süre, yoğun bakım saati
+  value   (34)  last measured value (carried forward)
+  mask    (34)  was it measured in this hour? (0/1)
+  delta   (34)  hours since the last measurement, log(1+x)
+  static  (7)   age, gender, unit fields, time since hospital admission, hours in the ICU
 
-Eksik veri GRU-D (Che ve ark., 2018) fikrine benzer şekilde maske + süre ile temsil edilir.
+Missing data is represented with mask + delta, similar to the idea of GRU-D (Che et al., 2018).
 """
 
 import numpy as np
@@ -21,7 +21,7 @@ SEQ_VARS = VITALS + LABS
 
 
 def build_inputs(data: pd.DataFrame) -> pd.DataFrame:
-    """data: ham saatlik tablo (patient_id, hour, ...), hasta içinde saat sırasında."""
+    """data: the raw hourly table (patient_id, hour, ...), in hour order within each patient."""
     pid = data["patient_id"]
     hour = data["hour"].astype("float32")
     raw = data[SEQ_VARS].astype("float32")
@@ -49,7 +49,7 @@ def build_inputs(data: pd.DataFrame) -> pd.DataFrame:
 
 
 class Normalizer:
-    """Train setinde ortalama/std öğrenir; maskeler hariç standartlaştırır, boşları 0 (ortalama) yapar."""
+    """Learns mean/std on the train set; standardizes everything except the masks, and sets missing values to 0 (the mean)."""
 
     def fit(self, X: pd.DataFrame) -> "Normalizer":
         self.cols = [c for c in X.columns if not c.endswith("_mask")]
@@ -65,14 +65,14 @@ class Normalizer:
 
 
 def patient_slices(patient_ids: np.ndarray) -> list[slice]:
-    """Ardışık satır bloklarını (her biri bir hasta) slice listesine çevirir."""
+    """Turns consecutive row blocks (one per patient) into a list of slices."""
     starts = np.flatnonzero(np.r_[True, patient_ids[1:] != patient_ids[:-1]])
     ends = np.r_[starts[1:], len(patient_ids)]
     return [slice(s, e) for s, e in zip(starts, ends)]
 
 
 def make_batches(slices: list[slice], batch_size: int, shuffle: bool, rng=None) -> list[list[slice]]:
-    """Benzer uzunluktaki hastaları aynı batch'e koyar (daha az boş doldurma = daha hızlı)."""
+    """Puts patients of similar length in the same batch (less padding = faster)."""
     order = np.argsort([s.stop - s.start for s in slices], kind="stable")
     batches = [[slices[i] for i in order[k: k + batch_size]] for k in range(0, len(order), batch_size)]
     if shuffle:
@@ -81,8 +81,8 @@ def make_batches(slices: list[slice], batch_size: int, shuffle: bool, rng=None) 
 
 
 def collate(X: np.ndarray, y: np.ndarray | None, batch: list[slice]):
-    """Hastaları sağdan sıfırla doldurup (B, T, D) tensöre çevirir. Modeller nedensel olduğu için
-    sondaki dolgu, gerçek saatlerin çıktısını etkilemez."""
+    """Pads patients on the right with zeros into a (B, T, D) tensor. Because the models are causal,
+    padding at the end does not affect the output of the real hours."""
     T = max(s.stop - s.start for s in batch)
     xb = np.zeros((len(batch), T, X.shape[1]), dtype=np.float32)
     mb = np.zeros((len(batch), T), dtype=bool)

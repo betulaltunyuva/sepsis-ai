@@ -1,17 +1,17 @@
-"""Makine öğrenmesi olmadan, klinik kurallarla referans skorlar.
+"""Reference scores from clinical rules, without machine learning.
 
-Her modelin geçmesi gereken alt çıtayı belirler:
-  - Hiç alarm vermemek      (utility tanım gereği 0)
-  - Her saat alarm vermek
-  - SIRS kriterleri         (klasik sepsis tarama kuralı, 0-4 puan)
-  - qSOFA benzeri skor      (solunum >= 22, sistolik tansiyon <= 100; bilinç verisi yok)
-  - Şok indeksi             (nabız / sistolik tansiyon)
+They set the bar every model has to clear:
+  - Never alarm             (utility is 0 by definition)
+  - Alarm every hour
+  - SIRS criteria           (the classic sepsis screening rule, 0-4 points)
+  - qSOFA-like score        (respiratory rate >= 22, systolic BP <= 100; no mental-status data)
+  - Shock index             (heart rate / systolic BP)
 
-Kurallar sadece o saate kadar ölçülmüş değerleri kullanır (son değer ileri taşınır),
-yani gelecekten bilgi sızmaz. Eşik doğrulama setinde seçilir, test setinde raporlanır.
+The rules only use values measured up to that hour (the last value is carried forward), so no information leaks
+from the future. Thresholds are chosen on the tuning set and reported on the test set.
 
-Çıktı: reports/02_degerlendirme.md
-Çalıştırma:  python scripts/05_baselines.py
+Output: reports/02_evaluation.md
+Run:  python scripts/05_baselines.py
 """
 
 import numpy as np
@@ -20,11 +20,12 @@ import pandas as pd
 from sepsisai.config import DATASET_PARQUET, LABEL, REPORTS_DIR, SPLITS_CSV
 from sepsisai.metrics import best_threshold, evaluate
 
+METRIC_NAMES = {"alarm_rate_%": "alarm_rate_%", "alarm_hours_per_patient_day": "alarm_hours_per_patient_day"}
 RULE_COLS = ["HR", "Temp", "Resp", "PaCO2", "WBC", "SBP"]
 
 
 def add_rule_scores(data: pd.DataFrame) -> pd.DataFrame:
-    # Son ölçülen değeri ileri taşı (sadece aynı hasta içinde, geçmişten bugüne)
+    # Carry the last measured value forward (within the same patient, from past to present)
     v = data.groupby("patient_id", sort=False)[RULE_COLS].ffill()
 
     sirs = (
@@ -37,17 +38,17 @@ def add_rule_scores(data: pd.DataFrame) -> pd.DataFrame:
     shock = (v["HR"] / v["SBP"]).fillna(0)
 
     return data.assign(
-        hic_alarm=0.0, her_saat_alarm=1.0,
-        sirs=sirs.astype(float), qsofa=qsofa.astype(float), sok_indeksi=shock,
+        never_alarm=0.0, always_alarm=1.0,
+        sirs=sirs.astype(float), qsofa=qsofa.astype(float), shock_index=shock,
     )
 
 
 BASELINES = {
-    "Hiç alarm": ("hic_alarm", [0.5]),
-    "Her saat alarm": ("her_saat_alarm", [0.5]),
+    "Never alarm": ("never_alarm", [0.5]),
+    "Alarm every hour": ("always_alarm", [0.5]),
     "SIRS": ("sirs", [1, 2, 3, 4]),
-    "qSOFA (2 bileşen)": ("qsofa", [1, 2]),
-    "Şok indeksi": ("sok_indeksi", None),
+    "qSOFA (2 components)": ("qsofa", [1, 2]),
+    "Shock index": ("shock_index", None),
 }
 
 
@@ -56,9 +57,9 @@ def run(tune: pd.DataFrame, report: pd.DataFrame) -> pd.DataFrame:
     for name, (col, thresholds) in BASELINES.items():
         th, tune_u = best_threshold(tune, col, thresholds=thresholds)
         m = evaluate(report, col, th)
-        rows.append({"yöntem": name, "eşik": round(th, 3), "ayar_utility": round(tune_u, 3),
-                     **{k: round(v, 3) for k, v in m.items()}})
-    return pd.DataFrame(rows).set_index("yöntem")
+        m = {METRIC_NAMES.get(k, k): round(v, 3) for k, v in m.items()}
+        rows.append({"method": name, "threshold": round(th, 3), "tuning_utility": round(tune_u, 3), **m})
+    return pd.DataFrame(rows).set_index("method")
 
 
 def main() -> None:
@@ -68,53 +69,53 @@ def main() -> None:
     data["external"] = data["patient_id"].map(splits["external"])
     data = add_rule_scores(data)
 
-    print("İç değerlendirme (val'de ayar, test'te rapor)...")
+    print("Internal evaluation (tuned on val, reported on test)...")
     internal = run(data[data["split"] == "val"], data[data["split"] == "test"])
     print(internal.to_string())
 
-    print("\nDış değerlendirme (A'da ayar, B'de rapor)...")
+    print("\nExternal evaluation (tuned on A, reported on B)...")
     external = run(data[data["external"] == "train"], data[data["external"] == "external_test"])
     print(external.to_string())
 
     lines = [
-        "# 2. Değerlendirme Kurgusu ve Referans Skorlar",
+        "# 2. Evaluation Setup and Reference Scores",
         "",
-        "## Kurgu",
+        "## Setup",
         "",
-        "- **Hasta bazlı bölme:** Bir hastanın tüm saatleri tek bir bölmede "
-        "(`splits/patient_splits.csv`). Train %70, val %15, test %15; sepsis oranı ve hastane dengesi korunuyor.",
-        "- **Dış doğrulama:** A hastanesinde ayarla, hiç görülmemiş B hastanesinde ölç.",
-        "- **Ana metrik:** PhysioNet 2019 resmi *normalize utility* skoru. "
-        "1 = kusursuz zamanlama, 0 = hiç alarm vermemek, negatif = alarm vermemekten kötü. "
-        "Uygulama `src/sepsisai/metrics.py`, resmi kodla birebir aynı sonucu verdiği `tests/test_metrics.py` ile doğrulandı.",
-        "- **Yardımcı metrikler:** AUROC, AUPRC (sınıf dengesizliğinde daha dürüst), alarm oranı.",
-        "- **Eşik seçimi:** Sadece ayar setinde yapılır; test setine bakılarak seçilmez.",
+        "- **Patient-level splits:** all hours of a patient are in a single split "
+        "(`splits/patient_splits.csv`). Train 70%, validation 15%, test 15%, stratified by sepsis status and hospital.",
+        "- **External validation:** tune on hospital A, measure on the unseen hospital B.",
+        "- **Main metric:** the official PhysioNet 2019 *normalized utility* score. "
+        "1 = perfect timing, 0 = never alarm, negative = worse than never alarming. "
+        "Implemented in `src/sepsisai/metrics.py` and checked against the official code in `tests/test_metrics.py`.",
+        "- **Secondary metrics:** AUROC, AUPRC (more honest under class imbalance), alarm rate.",
+        "- **Threshold selection:** only on the tuning set, never by looking at the test set.",
         "",
-        "## İç test seti sonuçları",
+        "## Internal test set",
         "",
         internal.to_markdown(),
         "",
-        "## Dış doğrulama: B hastanesi sonuçları",
+        "## External validation: hospital B",
         "",
         external.to_markdown(),
         "",
-        "## Yorum",
+        "## Interpretation",
         "",
-        "1. **Klinik kurallar zayıf.** En iyi kural SIRS; iç testte utility ~0,08, AUROC ~0,64. "
-        "Yarışmada en iyi ekiplerin gizli test skoru yaklaşık 0,36 idi. Modellerimiz için çıta: "
-        "önce SIRS'i, sonra 0,3 bandını geçmek.",
-        "2. **Eşikler hastaneden hastaneye taşınmıyor.** A'da seçilen SIRS ≥ 2 eşiği B'de saatlerin "
-        "~%26'sında alarm çaldırıyor ve utility negatife düşüyor. Aynı risk ML modelleri için de geçerli: "
-        "dış doğrulama ve eşik/kalibrasyon ayarı projenin önemli bir parçası olacak.",
-        "3. **AUPRC'nin taban değeri pozitif saat oranıdır** (iç test ~0,018, B ~0,014). "
-        "AUPRC'yi bu tabana göre okumak gerekir; AUROC tek başına yanıltıcı derecede iyi görünebilir.",
-        "4. **Normalize utility hastanenin sepsis oranına bağlı.** \"Her saat alarm\" A'da ~-0,31, B'de ~-1,06. "
-        "Farklı hastanelerin skorlarını doğrudan kıyaslarken bu akılda tutulmalı.",
+        "1. **Clinical rules are weak.** The best rule is SIRS: utility ~0.08 and AUROC ~0.64 on the internal test. "
+        "The best teams in the challenge scored about 0.36 on the hidden test set. The bar for our models: beat "
+        "SIRS first, then reach the 0.3 range.",
+        "2. **Thresholds do not transfer between hospitals.** The SIRS ≥ 2 threshold chosen on A alarms in ~26% of "
+        "hours on B and utility turns negative. The same risk applies to ML models: external validation and "
+        "threshold/calibration tuning will be an important part of the project.",
+        "3. **The baseline of AUPRC is the share of positive hours** (~0.018 internal, ~0.014 on B). "
+        "AUPRC must be read against this baseline; AUROC alone can look misleadingly good.",
+        "4. **Normalized utility depends on the hospital's sepsis rate.** \"Alarm every hour\" scores ~-0.31 on A "
+        "and ~-1.06 on B. Keep this in mind when comparing scores across hospitals.",
         "",
     ]
-    out = REPORTS_DIR / "02_degerlendirme.md"
+    out = REPORTS_DIR / "02_evaluation.md"
     out.write_text("\n".join(lines), encoding="utf-8")
-    print(f"\nRapor: {out}")
+    print(f"\nReport: {out}")
 
 
 if __name__ == "__main__":

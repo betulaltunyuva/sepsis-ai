@@ -1,4 +1,4 @@
-"""Panelin hatasız açıldığını doğrulayan duman testi (veri ve modeller yoksa atlanır)."""
+"""Smoke tests: the dashboard opens without errors (full-data tests are skipped without data and models)."""
 
 from pathlib import Path
 
@@ -12,13 +12,13 @@ from sepsisai.config import REPORTS_DIR  # noqa: E402
 PANEL = Path(__file__).resolve().parents[1] / "app" / "panel.py"
 needs_results = pytest.mark.skipif(
     not (REPORTS_DIR / "results" / "06_predictions_internal.parquet").exists(),
-    reason="Önce scripts/13_alarm_policy.py çalıştırılmalı",
+    reason="Run scripts/13_alarm_policy.py first",
 )
 
 
 @needs_results
-@pytest.mark.parametrize("policy", ["Ham skor", "3 saatlik ortalama"])
-@pytest.mark.parametrize("model", ["LightGBM (tüm özellikler)", "LightGBM (zaman bilgisi yok)"])
+@pytest.mark.parametrize("policy", ["Raw score", "3-hour average"])
+@pytest.mark.parametrize("model", ["LightGBM (all features)", "LightGBM (no time features)"])
 def test_panel_runs_without_errors(model, policy):
     at = AppTest.from_file(str(PANEL), default_timeout=180).run()
     at.sidebar.radio[1].set_value(model)
@@ -27,41 +27,41 @@ def test_panel_runs_without_errors(model, policy):
     assert not at.exception, at.exception
     assert not at.error, [e.value for e in at.error]
     assert len(at.tabs) == 3
-    assert any("neden bu riski verdi" in s.value for s in at.subheader)
+    assert any("Why did the model give this risk" in s.value for s in at.subheader)
 
 
-@pytest.mark.parametrize("rule", ["Tek eşik (tüm hastalar)", "Ünite bazında (eşit yanlış alarm)"])
-@pytest.mark.parametrize("setup", ["İç test seti (iki hastane karışık)", "B hastanesi (model sadece A'da eğitildi)"])
+@pytest.mark.parametrize("rule", ["One threshold (all patients)", "Per ICU unit (equal false alarms)"])
+@pytest.mark.parametrize("setup", ["Internal test set (both hospitals)", "Hospital B (model trained on A only)"])
 def test_panel_demo_mode(monkeypatch, setup, rule):
-    """Canlı demo: tam veri ve modeller olmadan, sadece demo/ paketiyle çalışmalı (CI'da da çalışır)."""
+    """Live demo: must run from the demo/ bundle alone, without the full data and models (also runs in CI)."""
     monkeypatch.setenv("SEPSISAI_DEMO", "1")
     at = AppTest.from_file(str(PANEL), default_timeout=180).run()
     at.sidebar.radio[0].set_value(setup).run()
-    at.sidebar.radio[1].set_value("LightGBM (zaman bilgisi yok)").run()
-    at.sidebar.radio[2].set_value("3 saatlik ortalama").run()
+    at.sidebar.radio[1].set_value("LightGBM (no time features)").run()
+    at.sidebar.radio[2].set_value("3-hour average").run()
     at.sidebar.radio[3].set_value(rule).run()
     at.slider[0].set_value(5).run()
     assert not at.exception, at.exception
     assert not at.error, [e.value for e in at.error]
-    assert any("Demo modu" in i.value for i in at.info)
-    assert any(s.value.startswith("5. saatte") for s in at.subheader)
+    assert any("Demo mode" in i.value for i in at.info)
+    assert any(s.value.endswith("at hour 5?") for s in at.subheader)
 
 
 @needs_results
 def test_panel_external_setup_and_slider():
     at = AppTest.from_file(str(PANEL), default_timeout=180).run()
-    at.sidebar.radio[0].set_value("B hastanesi (model sadece A'da eğitildi)").run()
+    at.sidebar.radio[0].set_value("Hospital B (model trained on A only)").run()
     at.slider[0].set_value(0).run()
     assert not at.exception, at.exception
-    assert any(s.value.startswith("0. saatte") for s in at.subheader)
+    assert any(s.value.endswith("at hour 0?") for s in at.subheader)
 
 
 @needs_results
 def test_panel_unit_thresholds():
     at = AppTest.from_file(str(PANEL), default_timeout=180).run()
-    at.sidebar.radio[0].set_value("B hastanesi (model sadece A'da eğitildi)").run()
-    at.sidebar.radio[3].set_value("Ünite bazında (eşit yanlış alarm)").run()
+    at.sidebar.radio[0].set_value("Hospital B (model trained on A only)").run()
+    at.sidebar.radio[3].set_value("Per ICU unit (equal false alarms)").run()
     assert not at.exception, at.exception
     assert not at.error, [e.value for e in at.error]
-    assert any("Yoğun bakım tipine göre" in c.value for c in at.caption)
-    assert any(c.value.startswith("Eşikler:") for c in at.sidebar.caption)
+    assert any("by ICU type" in c.value for c in at.caption)
+    assert any(c.value.startswith("Thresholds:") for c in at.sidebar.caption)

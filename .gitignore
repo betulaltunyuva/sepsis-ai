@@ -1,7 +1,7 @@
-# Veri GitHub'a yüklenmez (lisans + boyut), indirme script'iyle yeniden oluşturulur
+# The data is not uploaded to GitHub (license + size); the download script recreates it
 data/
 
-# Eğitilmiş modeller ve saatlik tahminler script'lerle yeniden üretilebilir
+# Trained models and hourly predictions can be regenerated with the scripts
 models/
 reports/results/*.parquet
 
@@ -12,7 +12,7 @@ __pycache__/
 *.egg-info/
 .ipynb_checkpoints/
 
-# Editör / sistem / yerel ayarlar
+# Editor / system / local settings
 .vscode/
 .claude/
 .pytest_cache/

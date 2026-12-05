@@ -1,10 +1,10 @@
-"""28_no_unit_features.py çıktılarından "ünite bilgisi olmadan eğitim" raporunu ve grafiğini üretir.
+"""Builds the "training without the ICU unit fields" report and figure from the outputs of 28_no_unit_features.py.
 
-Grafik iki dilde (README için) üretilir; Türkçe sürümü rapor da kullanır:
-  no_unit.png   B hastanesinde ünite gruplarına göre utility ve yanlış alarm, iki model, 3 tohum
+The figure is made in two languages (English for the report and README.md, Turkish for README.tr.md):
+  no_unit.png   utility and false alarms by unit group on hospital B, two models, 3 seeds
 
-Çıktı: reports/13_unite_bilgisi.md, reports/figures/readme/{,tr/}no_unit.png
-Çalıştırma:  python scripts/29_report_no_unit.py
+Output: reports/13_icu_unit_fields.md, reports/figures/readme/{,tr/}no_unit.png
+Run:  python scripts/29_report_no_unit.py
 """
 
 import json
@@ -66,7 +66,7 @@ def style(ax) -> None:
 
 
 def figure(lang: str, units: pd.DataFrame) -> None:
-    """Büyük nokta / çubuk: 3 tohumun ortalaması; küçük noktalar: tek tek tohumlar."""
+    """Large dot / bar: mean of 3 seeds; small dots: individual seeds."""
     t = TEXT[lang]
     e = units[units["test"] == "external"]
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 3.9), facecolor=SURFACE, sharey=True)
@@ -103,7 +103,7 @@ def figure(lang: str, units: pd.DataFrame) -> None:
 
 
 def f(v, d=3) -> str:
-    return tr_num(v, d)
+    return en_num(v, d)
 
 
 def ci_txt(v, lo, hi, d=3) -> str:
@@ -111,11 +111,11 @@ def ci_txt(v, lo, hi, d=3) -> str:
 
 
 def diff_txt(c) -> str:
-    return f"{'+' if c['fark'] > 0 else ''}{f(c['fark'])} [{f(c['alt_%95'])}, {f(c['üst_%95'])}]"
+    return f"{'+' if c['diff'] > 0 else ''}{f(c['diff'])} [{f(c['lower_95'])}, {f(c['upper_95'])}]"
 
 
 def verdict(lo, hi) -> str:
-    return "anlamlı şekilde daha iyi" if lo > 0 else "anlamlı şekilde daha kötü" if hi < 0 else "ayırt edilemiyor"
+    return "significantly better" if lo > 0 else "significantly worse" if hi < 0 else "not distinguishable"
 
 
 def main() -> None:
@@ -125,11 +125,11 @@ def main() -> None:
     uci, gaps = pd.DataFrame(r["unit_intervals"]), pd.DataFrame(r["unit_gaps"])
     for lang in ["en", "tr"]:
         figure(lang, units)
-    T = TEXT["tr"]
+    T = TEXT["en"]
 
     agg = rows.groupby(["test", "variant"])[["utility_full", "utility_48", "auroc_full", "auroc_48"]].agg(["mean", "std"])
     uagg = units.groupby(["test", "variant", "unit"])[["utility", "false_alarm_%", "timely_%", "e_o48", "auroc48"]].mean()
-    test_names = {"internal": "İç test", "same_hospital": "A → A", "external": "A → B"}
+    test_names = {"internal": "Internal test", "same_hospital": "A → A", "external": "A → B"}
 
     def overall_table() -> str:
         out = []
@@ -137,9 +137,9 @@ def main() -> None:
             for v in VARIANTS:
                 a = agg.loc[(test, v)]
                 pm = lambda k: f"{f(a[(k, 'mean')])} ± {f(a[(k, 'std')])}"  # noqa: E731
-                out.append({"test": test_names[test], "model": T["variants"][v], "utility (tam kayıt)": pm("utility_full"),
-                            "utility (ilk 48 sa)": pm("utility_48"), "AUROC (tam kayıt)": pm("auroc_full"),
-                            "AUROC (ilk 48 sa)": pm("auroc_48")})
+                out.append({"test": test_names[test], "model": T["variants"][v],
+                            "utility (full record)": pm("utility_full"), "utility (first 48 h)": pm("utility_48"),
+                            "AUROC (full record)": pm("auroc_full"), "AUROC (first 48 h)": pm("auroc_48")})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def ci_table() -> str:
@@ -148,10 +148,12 @@ def main() -> None:
             i = iv[iv["test"] == test].set_index("variant")
             c = cmp_[cmp_["test"] == test].iloc[0]
             out.append({"test": test_names[test],
-                        "ünite bilgisiyle": ci_txt(i.loc["lgbm", "utility"], i.loc["lgbm", "alt_%95"], i.loc["lgbm", "üst_%95"]),
-                        "ünite bilgisi olmadan": ci_txt(i.loc["lgbm_no_unit", "utility"], i.loc["lgbm_no_unit", "alt_%95"],
-                                                        i.loc["lgbm_no_unit", "üst_%95"]),
-                        "fark (olmadan − ile)": diff_txt(c), "sonuç": verdict(c["alt_%95"], c["üst_%95"])})
+                        "with unit fields": ci_txt(i.loc["lgbm", "utility"], i.loc["lgbm", "lower_95"],
+                                                   i.loc["lgbm", "upper_95"]),
+                        "without unit fields": ci_txt(i.loc["lgbm_no_unit", "utility"],
+                                                      i.loc["lgbm_no_unit", "lower_95"],
+                                                      i.loc["lgbm_no_unit", "upper_95"]),
+                        "difference (without − with)": diff_txt(c), "result": verdict(c["lower_95"], c["upper_95"])})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def unit_table(test: str) -> str:
@@ -159,10 +161,10 @@ def main() -> None:
         for g in UNITS:
             for v in VARIANTS:
                 a = uagg.loc[(test, v, g)]
-                out.append({"ünite": T["units"][g], "model": T["variants"][v], "utility": f(a["utility"]),
-                            "yanlış alarm alan hasta": f"%{f(a['false_alarm_%'], 0)}",
-                            "zamanında yakalanan": f"%{f(a['timely_%'], 0)}", "AUROC (ilk 48 sa)": f(a["auroc48"]),
-                            "E/O (ilk 48 sa)": f(a["e_o48"], 2)})
+                out.append({"unit": T["units"][g], "model": T["variants"][v], "utility": f(a["utility"]),
+                            "patients with a false alarm": f"{f(a['false_alarm_%'], 0)}%",
+                            "caught on time": f"{f(a['timely_%'], 0)}%", "AUROC (first 48 h)": f(a["auroc48"]),
+                            "E/O (first 48 h)": f(a["e_o48"], 2)})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def unit_ci_table(test: str) -> str:
@@ -171,86 +173,89 @@ def main() -> None:
         for g in UNITS:
             x = u[u["unit"] == g].set_index("variant")
             d = x.loc["diff"]
-            out.append({"ünite": T["units"][g],
-                        "ünite bilgisiyle": ci_txt(x.loc["lgbm", "utility"], x.loc["lgbm", "alt_%95"], x.loc["lgbm", "üst_%95"]),
-                        "ünite bilgisi olmadan": ci_txt(x.loc["lgbm_no_unit", "utility"], x.loc["lgbm_no_unit", "alt_%95"],
-                                                        x.loc["lgbm_no_unit", "üst_%95"]),
-                        "fark (olmadan − ile)": diff_txt(d), "sonuç": verdict(d["alt_%95"], d["üst_%95"])})
+            out.append({"unit": T["units"][g],
+                        "with unit fields": ci_txt(x.loc["lgbm", "utility"], x.loc["lgbm", "lower_95"],
+                                                   x.loc["lgbm", "upper_95"]),
+                        "without unit fields": ci_txt(x.loc["lgbm_no_unit", "utility"],
+                                                      x.loc["lgbm_no_unit", "lower_95"],
+                                                      x.loc["lgbm_no_unit", "upper_95"]),
+                        "difference (without − with)": diff_txt(d), "result": verdict(d["lower_95"], d["upper_95"])})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def gap_table() -> str:
         out = []
         for g in gaps.to_dict("records"):
             out.append({"test": test_names[g["test"]], "model": T["variants"][g["variant"]],
-                        "en iyi − en kötü ünite": f"{T['units'][g['best']]} − {T['units'][g['worst']]}",
-                        "fark [%95 GA]": ci_txt(g["diff"], g["lo"], g["hi"]),
-                        "sonuç": "anlamlı" if g["lo"] > 0 else "ayırt edilemiyor"})
+                        "best − worst unit": f"{T['units'][g['best']]} − {T['units'][g['worst']]}",
+                        "difference [95% CI]": ci_txt(g["diff"], g["lo"], g["hi"]),
+                        "result": "significant" if g["lo"] > 0 else "not distinguishable"})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     lines = [
-        "# 13. Ünite Bilgisi Olmadan Eğitim",
+        "# 13. Training Without the ICU Unit Fields",
         "",
-        "## Soru",
+        "## Question",
         "",
-        "12. aşamada, A'da eğitilen model B hastanesinde dahili yoğun bakım (Unit1) hastalarında belirgin şekilde "
-        "daha kötüydü: AUROC aynıyken çok daha fazla yanlış alarm veriyordu. Ünite alanları modelin girdisi ve A "
-        "hastanesindeki hastaların ~%47'sinde hiç kayıtlı değil; model \"ünite kayıtlı değil\" bilgisini düşük risk "
-        "gibi öğrenmiş görünüyordu. Bu aşamanın sorusu: **Ünite bilgisi modelden çıkarılırsa ünite grupları arasındaki "
-        "fark kapanır mı, ve bunun genel başarıya bedeli ne?**",
+        "In stage 12 the model trained on A was clearly worse for medical-ICU (Unit1) patients on hospital B: with "
+        "the same AUROC it gave many more false alarms. The unit fields are model inputs and are not recorded at all "
+        "for ~47% of the patients in hospital A; the model seemed to have learned \"unit not recorded\" as a sign of "
+        "low risk. The question of this stage: **if the unit fields are removed from the model, does the gap between "
+        "the unit groups close, and what does it cost overall?**",
         "",
-        "## Yöntem",
+        "## Method",
         "",
-        f"- İki LightGBM: mevcut model ({r['n_features']['lgbm']} özellik) ve aynı ayarlarla, Unit1 ve Unit2 "
-        f"olmadan eğitilen model ({r['n_features']['lgbm_no_unit']} özellik).",
-        f"- Her biri {len(r['seeds'])} tohumla ({', '.join(map(str, r['seeds']))}), iki düzende: iç test ve A'da eğit "
-        "→ A test ve B. Eşikler doğrulama setinde (tam kayıt ve ilk 48 saat için ayrı ayrı) seçildi.",
-        f"- Tohum 42 modelleri hasta bazlı eşleştirilmiş bootstrap ({r['n_boot']} çekiliş) ile karşılaştırıldı; "
-        "ünite grupları arasındaki farkın güven aralığı bağımsız bootstrap'lerin farkıyla hesaplandı.",
+        f"- Two LightGBMs: the current model ({r['n_features']['lgbm']} features) and a model trained with the same "
+        f"settings without Unit1 and Unit2 ({r['n_features']['lgbm_no_unit']} features).",
+        f"- Each with {len(r['seeds'])} seeds ({', '.join(map(str, r['seeds']))}), in two setups: internal test, and "
+        "train on A → test on A and B. Thresholds were chosen on the validation set (separately for the full record "
+        "and the first 48 hours).",
+        f"- The seed-42 models were compared with a patient-level paired bootstrap ({r['n_boot']} draws); the "
+        "confidence interval of the gap between unit groups comes from the difference of independent bootstraps.",
         "",
-        "## Sonuçlar",
+        "## Results",
         "",
-        "![](figures/readme/tr/no_unit.png)",
+        "![](figures/readme/no_unit.png)",
         "",
-        "### Genel başarı (3 tohumun ortalaması ± std)",
+        "### Overall performance (mean ± std over 3 seeds)",
         "",
         overall_table(),
         "",
-        "### Tohum 42: güven aralıkları ve eşleştirilmiş fark (tam kayıt)",
+        "### Seed 42: confidence intervals and paired difference (full record)",
         "",
         ci_table(),
         "",
-        "### Ünite gruplarında (3 tohumun ortalaması, tam kayıt)",
+        "### By unit group (mean of 3 seeds, full record)",
         "",
         "**A → B**",
         "",
         unit_table("external"),
         "",
-        "**İç test**",
+        "**Internal test**",
         "",
         unit_table("internal"),
         "",
-        "### Ünite gruplarında güven aralıkları (tohum 42, tam kayıt)",
+        "### Confidence intervals by unit group (seed 42, full record)",
         "",
         "**A → B**",
         "",
         unit_ci_table("external"),
         "",
-        "**İç test**",
+        "**Internal test**",
         "",
         unit_ci_table("internal"),
         "",
-        "### En iyi ve en kötü ünite arasındaki fark (tohum 42)",
+        "### Gap between the best and the worst unit (seed 42)",
         "",
         gap_table(),
         "",
     ]
     text = "\n".join(lines) + findings(r, agg, uagg, uci, cmp_, gaps)
-    (REPORTS_DIR / "13_unite_bilgisi.md").write_text(text, encoding="utf-8")
-    print(f"Rapor: {REPORTS_DIR / '13_unite_bilgisi.md'}")
+    (REPORTS_DIR / "13_icu_unit_fields.md").write_text(text, encoding="utf-8")
+    print(f"Report: {REPORTS_DIR / '13_icu_unit_fields.md'}")
 
 
 def findings(r, agg, uagg, uci, cmp_, gaps) -> str:
-    """Bulgular ve yorum: sayılar sonuç dosyasından okunur."""
+    """Findings and interpretation: the numbers are read from the result file."""
     units = pd.DataFrame(r["units"])
     e = units[units["test"] == "external"]
     per_seed = e.pivot_table(index=["seed", "variant"], columns="unit", values="utility")
@@ -267,48 +272,51 @@ def findings(r, agg, uagg, uci, cmp_, gaps) -> str:
     gp = lambda v: gaps.query("test == 'external' and variant == @v").iloc[0]  # noqa: E731
     seeds = ", ".join(f"{f(a)} → {f(b)}" for a, b in zip(micu["lgbm"], micu["lgbm_no_unit"]))
     lines = [
-        "## Bulgular",
+        "## Findings",
         "",
-        f"1. **Ünite bilgisinin genel başarıya katkısı çok küçük.** 3 tohumun ortalamasında iç testte "
-        f"{f(m('internal', 'lgbm'))} → {f(m('internal', 'lgbm_no_unit'))}, A → B'de "
+        f"1. **The unit fields add very little to overall performance.** Mean over 3 seeds: internal test "
+        f"{f(m('internal', 'lgbm'))} → {f(m('internal', 'lgbm_no_unit'))}, A → B "
         f"{f(m('external', 'lgbm'))} ± {f(sd('external', 'lgbm'))} → {f(m('external', 'lgbm_no_unit'))} ± "
-        f"{f(sd('external', 'lgbm_no_unit'))}; farklar tohumlar arası oynamanın içinde. Tohum 42'de eşleştirilmiş "
-        f"fark iç testte {diff_txt(c('internal'))} (sınırda), B'de {diff_txt(c('external'))} "
-        f"({verdict(c('external')['alt_%95'], c('external')['üst_%95'])}).",
-        f"2. **Tohum 42'de dahili YBÜ belirgin şekilde iyileşiyor, ama bu tutarlı değil.** Tohum 42'de B'nin dahili "
-        f"YBÜ hastalarında utility {diff_txt(d('micu'))} artıyor (anlamlı). Üç tohumda ise sonuç {seeds}; sadece "
-        f"{improved} tohumda iyileşme var. Tek tohumlu bir bootstrap'in yanıltabileceği, 10. aşamadaki dersin aynısı.",
-        f"3. **Alarmlar üniteler arasında yer değiştiriyor.** Ünite bilgisi olmadan, B'de dahili YBÜ'de yanlış alarm "
-        f"alan hasta oranı %{f(ua('lgbm', 'micu', 'false_alarm_%'), 0)} → %{f(ua('lgbm_no_unit', 'micu', 'false_alarm_%'), 0)} "
-        f"düşüyor, cerrahi YBÜ'de ise %{f(ua('lgbm', 'sicu', 'false_alarm_%'), 0)} → "
-        f"%{f(ua('lgbm_no_unit', 'sicu', 'false_alarm_%'), 0)} artıyor (3 tohum ortalaması). Tohum 42'de cerrahi YBÜ'nün "
-        f"utility'si {diff_txt(d('sicu'))} düşüyor. Model hastaları ünite içinde aynı iyilikte sıralıyor (dahili YBÜ'de "
-        f"AUROC {f(ua('lgbm', 'micu', 'auroc48'))} ve {f(ua('lgbm_no_unit', 'micu', 'auroc48'))}); değişen, tek bir "
-        "eşiğin hangi ünitede ne kadar alarm ürettiği.",
-        f"4. **Ünite farkı biraz daralıyor ama kapanmıyor.** B'de ünitesi kayıtlı olmayanlar ile dahili YBÜ arasındaki "
-        f"utility farkı 3 tohumda ortalama {f(gap_mean.loc['lgbm', 'mean'])} ± {f(gap_mean.loc['lgbm', 'std'])} → "
-        f"{f(gap_mean.loc['lgbm_no_unit', 'mean'])} ± {f(gap_mean.loc['lgbm_no_unit', 'std'])}. Tohum 42'de fark "
-        f"{ci_txt(gp('lgbm')['diff'], gp('lgbm')['lo'], gp('lgbm')['hi'])} → "
-        f"{ci_txt(gp('lgbm_no_unit')['diff'], gp('lgbm_no_unit')['lo'], gp('lgbm_no_unit')['hi'])}; hâlâ anlamlı.",
+        f"{f(sd('external', 'lgbm_no_unit'))}; the differences are within the variation between seeds. The seed-42 "
+        f"paired difference is {diff_txt(c('internal'))} on the internal test (borderline) and "
+        f"{diff_txt(c('external'))} on B ({verdict(c('external')['lower_95'], c('external')['upper_95'])}).",
+        f"2. **With seed 42 the medical ICU improves clearly, but this is not consistent.** With seed 42, utility for "
+        f"B's medical-ICU patients rises by {diff_txt(d('micu'))} (significant). Over three seeds the result is "
+        f"{seeds}; only {improved} seed(s) improve. A single-seed bootstrap can mislead: the same lesson as stage 10.",
+        f"3. **The alarms move between units.** Without the unit fields, the share of patients with a false alarm on "
+        f"B falls in the medical ICU from {f(ua('lgbm', 'micu', 'false_alarm_%'), 0)}% to "
+        f"{f(ua('lgbm_no_unit', 'micu', 'false_alarm_%'), 0)}% and rises in the surgical ICU from "
+        f"{f(ua('lgbm', 'sicu', 'false_alarm_%'), 0)}% to {f(ua('lgbm_no_unit', 'sicu', 'false_alarm_%'), 0)}% "
+        f"(mean of 3 seeds). With seed 42 the surgical ICU's utility falls by {diff_txt(d('sicu'))}. The model ranks "
+        f"patients within a unit equally well (medical-ICU AUROC {f(ua('lgbm', 'micu', 'auroc48'))} vs. "
+        f"{f(ua('lgbm_no_unit', 'micu', 'auroc48'))}); what changes is how many alarms a single threshold produces "
+        "in each unit.",
+        f"4. **The unit gap narrows a little but does not close.** On B, the utility gap between patients with no "
+        f"unit recorded and the medical ICU is, over 3 seeds, {f(gap_mean.loc['lgbm', 'mean'])} ± "
+        f"{f(gap_mean.loc['lgbm', 'std'])} → {f(gap_mean.loc['lgbm_no_unit', 'mean'])} ± "
+        f"{f(gap_mean.loc['lgbm_no_unit', 'std'])}. With seed 42 the gap goes from "
+        f"{ci_txt(gp('lgbm')['diff'], gp('lgbm')['lo'], gp('lgbm')['hi'])} to "
+        f"{ci_txt(gp('lgbm_no_unit')['diff'], gp('lgbm_no_unit')['lo'], gp('lgbm_no_unit')['hi'])}; still "
+        "significant.",
         "",
-        "## Ne anlama geliyor?",
+        "## What does it mean?",
         "",
-        "- **12. aşamadaki tahmin kısmen doğru, ama asıl sebep değil.** Ünite bilgisi alarmların hangi üniteye "
-        "düştüğünü etkiliyor, fakat dahili YBÜ'nün B'deki düşük skoru onsuz da büyük ölçüde sürüyor. Fark muhtemelen "
-        "ünitelerin hasta karışımından ve tüm hastalara tek bir eşik uygulanmasından geliyor.",
-        "- **Özelliği çıkarmak ucuz ama çözüm değil.** Genel başarıya bedeli neredeyse yok; kayıt alışkanlığına "
-        "dayanan bir sinyali kaldırdığı için modeli daha savunulabilir kılıyor. Ama ünite farkını kapatmıyor, alarm "
-        "yükünü cerrahi YBÜ'ye kaydırıyor.",
-        "- **Daha umut verici yol: ünite bazında eşik ya da kalibrasyon.** Aynı AUROC'la farklı alarm yükü, her ünite "
-        "için ayrı eşik (ya da 12. aşamadaki gibi ünite bazında yeniden kalibrasyon) seçilerek dengelenebilir. Bu, "
-        "yeni hastanede ünite başına yerel veri gerektirir.",
-        "- **Yöntem dersi tekrarlandı:** Tohum 42'deki \"anlamlı\" iyileşme üç tohumda tutarlı çıkmadı. Alt grup "
-        "sonuçları da tek tohumla değil, birden çok tohumla raporlanmalı.",
+        "- **The guess of stage 12 is partly right, but it is not the main cause.** The unit fields affect which unit "
+        "the alarms fall in, but the medical ICU's low score on B largely remains without them. The gap most likely "
+        "comes from the units' patient mix and from applying a single threshold to all patients.",
+        "- **Removing the feature is cheap but not a solution.** It costs almost nothing overall, and because it "
+        "removes a signal based on record-keeping habits it makes the model more defensible. But it does not close "
+        "the unit gap; it shifts the alarm burden to the surgical ICU.",
+        "- **A more promising route: per-unit thresholds or calibration.** The same AUROC with a different alarm "
+        "burden can be balanced by choosing a separate threshold for each unit (or by per-unit recalibration as in "
+        "stage 12). This needs local data per unit in the new hospital (stage 14 tests this).",
+        "- **The method lesson repeated:** the \"significant\" improvement with seed 42 was not consistent over three "
+        "seeds. Subgroup results, too, should be reported with several seeds, not one.",
         "",
-        "**Sınırlılıklar:** Sadece LightGBM ve sadece ünite alanları denendi; ölçüm sayıları gibi diğer kayıt "
-        "alışkanlığı sinyalleri (10. aşamadaki \"zaman bilgisi yok\" modeli bunların bir kısmını çıkarıyordu) ayrıca "
-        "incelenmedi. Ünite bilgisi B'de hastaların ~%30'unda kayıtlı değil; bu hastaların gerçekte hangi ünitede "
-        "yattığı bilinmiyor.",
+        "**Limitations:** only LightGBM and only the unit fields were tried; other record-keeping signals such as the "
+        "measurement counts (stage 10's \"no time features\" model removed some of them) were not studied separately. "
+        "The unit is not recorded for ~30% of the patients in B; which unit these patients were really in is "
+        "unknown.",
         "",
     ]
     return "\n".join(lines)

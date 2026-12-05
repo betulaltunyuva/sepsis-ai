@@ -1,13 +1,13 @@
-﻿"""README "dört grafikte hikâye" kartları: küçük gösterimde okunacak şekilde sade, büyük yazılı grafikler.
+"""README "story in four charts" cards: simple charts with large text, readable at small size.
 
-16. adımdaki ayrıntılı grafiklerin özetleri. Her kart tek bir mesaj taşır:
-  story_1_shortcut.png     kayıtta kalanlar arasında sepsis oranı (kısayol)
-  story_2_impact.png       ufka göre utility: ilk 48 saatte skor yarıya iniyor
-  story_3_negative.png     kısayolsuz eğitim B hastanesini düzeltmiyor
-  story_4_adaptation.png   yerel veriyle ince ayar düzeltiyor
+Summaries of the detailed figures of step 16. Each card carries a single message:
+  story_1_shortcut.png     sepsis rate among the patients still recorded (the shortcut)
+  story_2_impact.png       utility by horizon: in the first 48 hours the score halves
+  story_3_negative.png     shortcut-free training does not fix hospital B
+  story_4_adaptation.png   fine-tuning with local data does
 
-Çıktı: reports/figures/readme/story_*.png (İngilizce), reports/figures/readme/tr/story_*.png (Türkçe)
-Çalıştırma:  python scripts/24_readme_story.py   (önce 17, 19 ve 21. adımlar)
+Output: reports/figures/readme/story_*.png (English), reports/figures/readme/tr/story_*.png (Turkish)
+Run:  python scripts/24_readme_story.py   (after steps 17, 19 and 21)
 """
 
 import json
@@ -122,7 +122,7 @@ def story_impact(lang) -> None:
     t = TEXT[lang]
     hz = pd.DataFrame(json.loads((RESULTS_DIR / "09_truncation.json").read_text(encoding="utf-8"))["horizons"])
     hz = hz.set_index(["setup", "model", "horizon"])["utility"]
-    keys = ["ilk 24 sa", "ilk 36 sa", "ilk 48 sa", "ilk 60 sa", "tam kayıt"]
+    keys = ["first 24 h", "first 36 h", "first 48 h", "first 60 h", "full record"]
     get = lambda setup, model: [hz.loc[(setup, model, h)] for h in keys]  # noqa: E731
     lines = {"internal": (get("internal", "lgbm"), BLUE, "-"), "external": (get("external", "lgbm"), ORANGE, "-"),
              "sirs": (get("internal", "sirs"), MUTED, "--")}
@@ -150,7 +150,7 @@ def story_impact(lang) -> None:
 def story_negative(lang) -> None:
     t = TEXT[lang]
     r = json.loads((RESULTS_DIR / "10_shortcut_free.json").read_text(encoding="utf-8"))
-    rows = pd.DataFrame(r["rows"]).query("horizon == 'ilk 48 sa' and test == 'external'")
+    rows = pd.DataFrame(r["rows"]).query("horizon == 'first 48 h' and test == 'external'")
     sirs = pd.DataFrame(r["intervals_h48"]).query("variant == 'sirs' and test == 'external'")["utility"].iloc[0]
     variants = list(t["s3_variants"])
     stats = rows.groupby("variant")["utility"].agg(["mean", "std"]).reindex(variants)

@@ -1,0 +1,516 @@
+# SepsisAI: Project Log and Roadmap
+
+> **Last updated:** 5 December 2026
+> **Status:** The 8-week plan is complete. After it, stage 9 measured the impact of the record-length shortcut, stage 10 tried training that cannot use the shortcut (it did not fix transfer), stage 11 adapted the model to a new hospital (fine-tuning with ~5,000 local patients works), stage 12 analyzed calibration and subgroups, stage 13 trained without the ICU unit fields and stage 14 chose per-unit alarm thresholds. Repository: https://github.com/betulaltunyuva/sepsis-ai.
+
+This document keeps in one place what has been done so far, which decisions were taken and why, the problems met along the way and the next steps for improving the project. It is the first file to read when coming back to the project after a break.
+
+---
+
+## Contents
+
+1. [The project at a glance](#1-the-project-at-a-glance)
+2. [Work by week and stage](#2-work-by-week-and-stage)
+3. [Key decisions and why](#3-key-decisions-and-why)
+4. [Problems met and how they were solved](#4-problems-met-and-how-they-were-solved)
+5. [Technical setup](#5-technical-setup)
+6. [Known limitations](#6-known-limitations)
+7. [Future work](#7-future-work)
+8. [Study guide](#8-study-guide)
+9. [Commit history](#9-commit-history)
+
+---
+
+## 1. The project at a glance
+
+**Question:** Can we predict that an ICU patient will develop sepsis, hours before the clinical diagnosis, from routine measurements alone?
+
+**Data:** PhysioNet / Computing in Cardiology Challenge 2019. Two hospitals (A and B), 40,336 ICU patients, 1,552,210 hourly records, 40 variables per hour.
+
+**What the project produced:**
+- A 32-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/32`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
+- A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); ready for Streamlit Community Cloud (`app/requirements.txt`)
+- 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
+- 14 reports (`reports/`) and a paper draft in English and Turkish (`paper/`)
+- An interactive three-tab ICU dashboard (`app/panel.py`)
+- 48 automated tests (`tests/`)
+
+**Main results** (normalized utility; 1 = perfect, 0 = never alarming; 95% confidence interval in brackets):
+
+| Model | Internal test | A → A | A → B |
+|---|---|---|---|
+| **LightGBM** | **0.451** [0.414, 0.489] | **0.422** [0.374, 0.468] | 0.262 [0.237, 0.290] |
+| LightGBM (no time features) | 0.419 [0.378, 0.458] | 0.364 [0.319, 0.414] | 0.240 [0.215, 0.264] |
+| Causal Transformer | 0.365 [0.324, 0.401] | 0.380 [0.329, 0.426] | 0.272 [0.245, 0.299] |
+| GRU | 0.369 [0.328, 0.408] | 0.325 [0.269, 0.373] | 0.164 [0.137, 0.191] |
+| Logistic regression | 0.322 | 0.357 | 0.238 |
+| SIRS (clinical rule) | 0.083 | 0.053 | -0.014 |
+
+**Findings in short:**
+1. LightGBM is far better than the clinical rules (0.45 vs. 0.08).
+2. The model struggles clearly when moved to another hospital (0.42 on A, 0.26 on B).
+3. On B the Transformer cannot be told apart from LightGBM, but it loses less when the hospital changes and is more stable across seeds.
+4. The dataset has a shortcut: septic patients' records end ~3 hours after sepsis onset, which is why the model leans on "hours in ICU".
+5. A "3-hour average" alarm rule cuts new alarms by ~30% while keeping the score.
+6. In the first 48 hours, where the shortcut cannot act, scores halve (0.451 → 0.234), and on the unseen hospital models fall to the level of the clinical rule. At a fixed ICU hour, though, discrimination is real (AUROC 0.79–0.84).
+7. Training so that the shortcut cannot be learned (first-48-hour training) costs almost nothing on the same hospital, but does not fix transfer to another hospital.
+8. Fine-tuning with the new hospital's data does fix transfer: 0.023 → 0.134 with 5,000 patients from B, 0.173 with 10,000. Re-tuning only the threshold is not enough.
+9. The model is well calibrated on its own hospital (E/O 0.98) but not on B (0.72). Local recalibration fixes the numbers but not the alarms. No significant differences by age or sex; on B the alarm burden varies with ICU type.
+10. Removing the unit fields from the model costs nothing but does not close this gap; false alarms just move between units. The real problem appears to be the single threshold.
+11. In a new hospital, choosing thresholds that give each unit the same false-alarm rate on ~1,000 local patients balances the alarm burden (spread 24 → 3 points) and slightly raises utility.
+
+---
+
+## 2. Work by week and stage
+
+### Week 1: Getting to know the data · `6dadbe0`
+
+**Goal:** Download the data, merge it into one table and understand it.
+
+**Done:**
+- `scripts/01_download_data.py`: downloads the 40,336 separate patient files from PhysioNet and resumes where it stopped if interrupted.
+- `scripts/02_build_parquet.py`: merges them into one Parquet table (`data/processed/sepsis.parquet`, 16.5 MB).
+- `scripts/03_eda.py`: exploratory analysis → [reports/01_exploratory_analysis.md](reports/01_exploratory_analysis.md)
+
+**Findings:**
+- 7.3% of patients are septic (8.8% on A, 5.7% on B).
+- Positive-label hours are only **1.8%** of all hours, a severe class imbalance.
+- Median sepsis onset is at hour 34 of the stay; for 14.5% of septic patients sepsis starts within the first 6 hours.
+- 83–99% of laboratory values are missing; lactate is missing in 97% of hours.
+
+### Week 2: A sound evaluation setup · `9faf1ea`
+
+**Goal:** Build the setup that measures models fairly and correctly, before building any model.
+
+**Done:**
+- `src/sepsisai/metrics.py`: the challenge's official utility score. `tests/test_metrics.py` checks that it gives exactly the same result as the official code.
+- `scripts/04_make_splits.py`: patient-level split, 70% / 15% / 15% (28,235 / 6,050 / 6,051 patients), keeping the sepsis rate and hospital balance. The splits are kept in Git as `splits/patient_splits.csv`.
+- **External validation setup:** train on hospital A, test on hospital B.
+- `scripts/05_baselines.py`: reference scores from clinical rules → [reports/02_evaluation.md](reports/02_evaluation.md)
+
+**Findings:**
+- The best clinical rule is SIRS: utility 0.083, AUROC 0.64.
+- When the threshold chosen on A is moved to B, SIRS alarms in 26% of hours and the score turns negative. Thresholds do not transfer between hospitals.
+
+### Week 3: Feature engineering · `11850b2`
+
+**Goal:** Turn the raw measurements into 194 features the model can use.
+
+**Done:**
+- `src/sepsisai/features.py`: features in six groups.
+  - Last value
+  - Measurement history: hours since last measurement, number of measurements, measurement rate
+  - Vital-sign trends: 6-hour mean, std, min, max, difference; deviation from the patient's own mean
+  - Laboratory differences
+  - Clinical scores: shock index, SIRS, qSOFA, SOFA-lite, 24-hour SOFA rise
+  - Admission information
+- `tests/test_features.py`: checks that no feature takes information from the future or from other patients.
+- `scripts/07_feature_signal.py`: how much signal does each feature carry on its own? → [reports/03_features.md](reports/03_features.md)
+
+**Findings:**
+- Measurement counts looked strongest. But "which hour of the stay" alone gives an AUROC of 0.638, so most of that signal comes from length of stay.
+- Per-hour measurement rates that stay truly strong: **FiO2, pH, PaCO2, lactate**, the tests tied to blood gases, respiratory support and suspected sepsis.
+
+### Week 4: First models · `22d8e39`
+
+**Goal:** Train logistic regression and LightGBM and compare them with the clinical rules.
+
+**Done:**
+- The utility score was vectorized: **31× faster** (191 s → 6 s).
+- `scripts/08_train_models.py`: models trained in three setups: internal test, A→A, A→B. A LightGBM "without time features" (ICULOS and measurement counts removed) was trained as well.
+- `scripts/09_report_models.py` → [reports/04_models.md](reports/04_models.md)
+- First version of the dashboard (`app/panel.py`).
+
+**Findings:**
+- LightGBM reached 0.451 utility and 0.852 AUROC on the internal test set.
+- The same A model scored 0.422 on A and 0.262 on B. The drop is caused by the hospital difference, not by the amount of data.
+- EtCO2 is never measured in hospital A, only in B. The hospitals have different measurement habits.
+
+### Week 5: Deep learning · `960eb33`
+
+**Goal:** Try models that learn from raw hourly sequences without hand-made features.
+
+**Done:**
+- `src/sepsisai/sequences.py`: 109 inputs per hour: value, a "measured this hour?" mask and time since the last measurement (the GRU-D idea).
+- `src/sepsisai/deep.py`: causal GRU and Transformer. `tests/test_deep.py` checks that they cannot see the future.
+- `scripts/10_train_deep.py`, `scripts/11_report_deep.py` → [reports/05_deep_learning.md](reports/05_deep_learning.md)
+
+**Findings:**
+- On the same hospitals LightGBM leads; hand-made features are still very valuable.
+- On B, with a single seed, the Transformer scored 0.272 and LightGBM 0.262. This difference was tested in week 8 and **could not be told apart**.
+- Combining LightGBM and the GRU did not help.
+
+### Week 6: Explainability and alarm burden · `7e4b4b4`
+
+**Goal:** Why does the model alarm? How can the alarm burden be balanced?
+
+**Done:**
+- `scripts/12_explain_shap.py`: exact TreeSHAP values for LightGBM → [reports/06_explainability.md](reports/06_explainability.md)
+- `scripts/13_alarm_policy.py`: alarm policies and operating points → [reports/07_alarm_burden.md](reports/07_alarm_burden.md)
+- A "why did the model give this risk?" section and model selection were added to the dashboard.
+
+**Findings:**
+- **A dataset-specific shortcut:** septic patients' records end at most ~3 hours after sepsis onset (exactly 3 hours for 64%, 2 hours for 27%). As a result, **82.5% of patients still recorded at hour 72 are septic**. For 40% of the full model's alarms the top reason is "hours in ICU".
+- In the model without time features the reasons are clinically meaningful: when FiO2 and lactate were measured, fever, SIRS.
+- The "3-hour average" rule lowers new alarms from 0.47 to 0.33 per patient-day (29% fewer); utility goes from 0.451 to 0.450, almost unchanged.
+- Capping false alarms at 10% lowers the share of patients caught in time from 82% to 56%.
+- For 57% of septic patients the first alarm comes more than 12 hours early, and no simple rule fixes that.
+
+### Week 7: Polishing the dashboard · `a84b985`
+
+**Done:**
+- Three tabs: Patient timeline, Model comparison, About.
+- Alarm policy choice: raw score or 3-hour average.
+- A warning that names the script to run when a file is missing.
+- `tests/test_panel.py`: smoke tests that actually run the dashboard.
+- Fixed a mismatch between the dashboard's and the report's definition of "caught in time".
+
+### Week 8: Robustness of the results · `c53b707`
+
+**Goal:** Answer the question "are these differences real or luck?".
+
+**Done:**
+- `src/sepsisai/stats.py`: patient-level, paired bootstrap (1,000 resamples) for 95% confidence intervals.
+- `scripts/14_robustness.py`: the LightGBM and Transformer trained on A were retrained with three seeds (42, 7, 123).
+- `scripts/15_final_report.py` → [reports/08_results.md](reports/08_results.md)
+- README prepared for GitHub.
+
+**Findings:**
+- Transformer − LightGBM (on B): +0.010 [-0.007, +0.026], **not distinguishable**. Seed means are 0.268 for both.
+- Loss when the hospital changes: LightGBM 0.159, Transformer 0.107. The difference, +0.052 [+0.012, +0.091], is significant, but it comes from the Transformer starting lower on A.
+- Seed-to-seed variation (B): LightGBM std 0.013 (0.258–0.283), Transformer std 0.005.
+- Contribution of time features (internal test): +0.033 [+0.009, +0.057], significant, but partly caused by record truncation.
+
+### After that: GitHub and the READMEs (6 November 2026)
+
+- The project was uploaded to GitHub.
+- `README.md` is detailed and in English; `README.tr.md` is a Turkish version of the same depth. At the top: a banner (`assets/banner*.svg`), an animated patient demo (`assets/demo*.gif`, `scripts/23_readme_demo.py`) and "the story in four charts" cards (`scripts/24_readme_story.py`); stage details are in collapsible sections. `scripts/16_readme_figures.py` draws the detailed figures in both languages.
+
+### Stage 9: Measuring the impact of the shortcut (28 November 2026)
+
+**Goal:** Measure how much the record-length shortcut found in week 6 inflates the scores.
+
+**Done:**
+- `scripts/17_truncation_robust.py`: two new evaluations without retraining:
+  - **Time horizon:** only each patient's first *H* hours were evaluated (24, 36, 48, 60 h and the full record); the threshold was re-chosen on the validation set at each horizon.
+  - **Hour-stratified AUROC:** discrimination among hours from the same ICU-time band.
+  - Paired bootstrap at the 48-hour horizon.
+- `scripts/18_report_truncation.py` → [reports/09_shortcut_impact.md](reports/09_shortcut_impact.md) (also draws the horizon and stratified-AUROC figures)
+
+**Findings:**
+- **Complete-record scores are optimistic:** in the first 48 hours LightGBM drops 0.451 → 0.234 (internal test). Part of this comes from the test population itself: even SIRS, which knows nothing about time, goes 0.008 → 0.083 on complete records, because after hour 60 almost only septic patients are left in the records.
+- **The signal is real:** at a fixed hour, LightGBM's AUROC in the first 48 hours is 0.79–0.84, "hour only" 0.48–0.56.
+- **On the unseen hospital the honest score is at the level of the clinical rule:** in B's first 48 hours LightGBM scores 0.012 and SIRS 0.023, a difference that cannot be told apart. Almost all of the 0.262 on B comes after hour 60.
+- With a single seed (42), the LightGBM without time features looked significantly better than the full model in B's first 48 hours (+0.037 [+0.022, +0.053]). **Stage 10 showed that this was not consistent across three seeds.**
+
+### Stage 10: Training that cannot use the shortcut (28 November 2026)
+
+**Goal:** Do models that cannot learn the shortcut transfer better to hospital B?
+
+**Done:**
+- `scripts/19_shortcut_free_training.py`: four LightGBM variants × 3 seeds (42, 7, 123) × 2 setups:
+  - Complete records, all features (the existing model)
+  - Complete records, no time features
+  - **Trained on the first 48 h** (new): trained only on each patient's first 48 hours; early stopping also on the validation set's first 48 hours
+  - **Trained on the first 48 h, no time features** (new)
+- Evaluation as in stage 9 (horizons, threshold re-chosen at each horizon), plus bootstrap for seed 42 and the SHAP share of time features.
+- `scripts/20_report_shortcut_free.py` → [reports/10_shortcut_free_training.md](reports/10_shortcut_free_training.md)
+- The seed-42 models are saved as `models/lgbm_h48*_{internal,external}.txt`.
+
+**Findings (negative but important):**
+- **Shortcut-free training does not fix transfer to B:** in B's first 48 hours the seed means of the four variants are 0.009–0.036; SIRS is 0.023. The differences are as small as seed-to-seed variation. The difficulty on B is most likely the difference between hospitals (patient mix, measurement habits), not the shortcut.
+- **Almost free on the same hospital:** the model trained on the first 48 hours equals the existing model on the internal test (0.216 vs. 0.220) and is ~0.02 lower on A → A.
+- **It leans less on time:** the SHAP share of time features drops 9.1% → 6.7%, and "hours in ICU" leaves the top five. A more defensible candidate for real use.
+- **Lesson:** single-seed bootstrap intervals do not measure training randomness. Both stage 9's "the model without time features is better on B" and "first-48-hour training is better on B" (seed 42: +0.020 [+0.003, +0.036]) were not consistent across three seeds.
+- Next direction: **hospital adaptation** (tuning the threshold or the model with a small amount of B's data).
+
+### Stage 11: Hospital adaptation (29 November 2026)
+
+**Goal:** How much does the model trained on A improve with a small amount of B's data, and how many patients are enough?
+
+**Done:**
+- B's 20,000 patients were split in two, keeping the sepsis rate: an adaptation pool (10,000) and a B test set that is never touched (10,000). The split is in `splits/hospital_b_adaptation.csv`.
+- Samples of 250, 500, 1,000, 2,500, 5,000 and 10,000 patients from the pool; 5 repeats per size.
+- Starting model: stage 10's "trained on the first 48 h" LightGBM. Everything is on the first 48 hours.
+- Strategies: no adaptation, threshold only, **fine-tuning** (100 new trees on the A model with 70% of the B sample), B-only model, SIRS.
+- `scripts/21_hospital_adaptation.py` and `scripts/22_report_adaptation.py` → [reports/11_hospital_adaptation.md](reports/11_hospital_adaptation.md)
+
+**Findings (positive):**
+- **Re-tuning only the threshold does not help** (0.011–0.022; 0.023 without adaptation). The problem is ranking: the A model's AUROC on B is 0.709.
+- **Fine-tuning is strong with enough data:** 0.134 ± 0.007 with 5,000 B patients, 0.173 ± 0.020 with 10,000. That is higher than the model's score on its own hospital (A → A, 0.149).
+- **Below ~2,500 patients it is down to luck** (std 0.04–0.06), although AUROC rises from 0.709 to 0.742 even with 250 patients; the likely bottleneck is choosing a threshold from few septic patients.
+- **A's knowledge helps:** fine-tuning beats a B-only model trained from scratch at every size (0.173 vs. 0.139 at 10,000).
+- **Practical takeaway:** for a new hospital, fine-tune with ~5,000 local ICU patients (~190 septic).
+
+### Stage 12: Calibration and subgroups (4 December 2026)
+
+**Goal:** When the model says "5% risk", is it really 5% (calibration)? And does the model work equally well across age, sex and ICU type (subgroups)?
+
+**Done:**
+- `src/sepsisai/calibration.py`: E/O, calibration-in-the-large, calibration slope, Brier score, ECE, reliability curve, patient-level bootstrap, Platt and isotonic recalibration (7 tests: `tests/test_calibration.py`).
+- Calibration of the main LightGBM and the "first 48 h" LightGBM on internal test / A → A / A → B, on the first 48 hours and on complete records.
+- Recalibration on B with stage 11's samples (250, 1,000, 5,000 patients × 5 repeats), keeping A's probability threshold.
+- Subgroups: age, sex, ICU type (Unit1/Unit2/not recorded), hospital; utility and first-48-hour AUROC with 95% confidence intervals.
+- `scripts/26_calibration_subgroups.py` and `scripts/27_report_calibration.py` → [reports/12_calibration_subgroups.md](reports/12_calibration_subgroups.md)
+
+**Findings:**
+- **Well calibrated on its own hospital:** on the internal test's first 48 hours, E/O 0.98 [0.88, 1.12], slope 1.05.
+- **Not on the new hospital:** on B, E/O 0.72 [0.67, 0.79] (risk underestimated by ~28%), slope 0.66 (predictions too extreme). On complete records E/O is 1.25: the shortcut even flips the direction of miscalibration.
+- **Recalibration fixes the numbers, not the alarms:** with 5,000 B patients Platt scaling gives E/O 1.04 ± 0.06 and slope 1.02, but utility stays at 0.021 (0.023 without adaptation). The threshold does not transfer because of ranking (AUROC 0.70), not calibration, which supports stage 11.
+- **No significant differences by age or sex** (on the internal test, 80+ is lowest, borderline).
+- **ICU type matters on B:** medical ICU 0.178, patients with no recorded unit 0.312 (difference 0.134 [0.069, 0.199]); AUROC is the same, and the gap comes from false alarms (46% vs. 20%). The model appears to have learned "unit not recorded" as a sign of low risk.
+- **Practical takeaway:** in a new hospital the dashboard's risk percentage should be recalibrated with ~1,000–5,000 patients; good alarms still need fine-tuning.
+- **Technical note:** refitting the logistic model from scratch in every bootstrap resample was too slow on ~700,000 hours; two Newton steps from the point estimate (within 1e-6 of the full solution) cut the run time to 6 minutes.
+
+### Stage 13: Training without the ICU unit fields (4 December 2026)
+
+**Goal:** Stage 12 suggested that B's medical-ICU gap came from the "unit not recorded" signal. Does the gap close when the unit fields are removed?
+
+**Done:**
+- The main LightGBM was retrained without Unit1 and Unit2 (192 features) with 3 seeds in both setups and compared with the existing model.
+- Shared subgroup code moved to `src/sepsisai/subgroups.py` (2 tests: `tests/test_subgroups.py`).
+- `scripts/28_no_unit_features.py` and `scripts/29_report_no_unit.py` → [reports/13_icu_unit_fields.md](reports/13_icu_unit_fields.md)
+
+**Findings (mixed):**
+- **No overall cost:** internal test 0.440 → 0.439, A → B 0.268 → 0.255 (mean of 3 seeds; within seed variation).
+- **The seed-42 improvement did not replicate:** there was a "significant" +0.037 [0.018, 0.057] improvement in the medical ICU; across three seeds 0.178 → 0.174, 0.178 → 0.215, 0.224 → 0.216.
+- **False alarms move around:** medical ICU 42% → 32%, surgical ICU 36% → 48%. Within-unit AUROC does not change.
+- **The gap narrows but does not close:** 0.115 → 0.093.
+- **Takeaway:** the main cause is not the unit fields but applying one threshold to all ICU types. The natural next step is per-unit thresholds or recalibration.
+
+### Stage 14: Per-unit alarm thresholds (4 December 2026)
+
+**Goal:** According to stage 13, a single alarm threshold is the main cause of the unit gap. Keeping the model fixed, does choosing a separate threshold for each ICU type balance the alarm burden or raise utility?
+
+**Done:**
+- Three threshold rules: one threshold, per-unit thresholds that maximize utility, and per-unit thresholds that give every unit the same false-alarm rate.
+- Thresholds chosen on A or on 1,000–10,000 of B's patients (stage 11's pool and samples); evaluated on B's held-out half with 3 seeds.
+- `src/sepsisai/subgroups.py`: `group_thresholds`, `equal_alarm_thresholds`, `apply_thresholds`; `src/sepsisai/metrics.py`: a fast `alarm_rates` (3 new tests).
+- `scripts/30_unit_thresholds.py` and `scripts/31_report_unit_thresholds.py` → [reports/14_unit_thresholds.md](reports/14_unit_thresholds.md)
+
+**Findings:**
+- **Utility-maximizing per-unit thresholds do not help:** −0.001 [−0.004, 0.002] on B; harmful with 1,000 patients (0.257 vs. 0.270).
+- **The equal-false-alarm rule works with local data:** the spread in false alarms across units goes from 24 to 3 points and utility from 0.277 to 0.286 (seed 42: +0.013 [0.003, 0.022]; higher in all three seeds). 1,000 local patients are enough.
+- **Chosen on A, it backfires:** 69% false alarms in B's surgical ICU.
+- **The units' utility gap remains:** at the same false-alarm rate, sepsis is caught in time less often in the medical ICU (58%; 64% and 72% in the others). That is a model-side problem.
+- **Lesson:** the threshold that is best on the selection data is not the best on the test data; a rule tied to the score distribution of non-septic patients is more stable.
+
+**Added to the dashboard (5 December 2026):** an "Alarm threshold" option in the sidebar: one threshold, or equal false alarms per unit. `scripts/32_panel_unit_thresholds.py` chooses the thresholds on the internal validation set and on B's adaptation pool; the dashboard shows false-alarm rates by unit and the patient's unit and threshold. On B, lgbm, raw score: false alarms 46%/39%/20% → 32%/31%/31%. The demo bundle was updated as well (`demo/14_panel_unit_thresholds.json`). Shared code lives in `sepsisai.dashboard` (2 new tests, dashboard tests extended).
+
+### Preparing the public release (5 December 2026)
+
+- Reports, dashboard, code comments, tests and this log were translated to English. The paper exists in English and Turkish (`paper/SepsisAI_paper.md`, `paper/SepsisAI_paper.tr.md`); `README.tr.md` and `MODEL_CARD.tr.md` remain as Turkish companions.
+- Report and figure files were given English names (for example `reports/09_shortcut_impact.md`, `reports/figures/feature_importance.png`), and the keys in `reports/results/*.json` and `demo/*.json` were renamed to English (for example `timely_%`, `false_alarm_%`, `alarm_hours_per_day`). The values did not change.
+- The figure code of `scripts/17_truncation_robust.py` moved to `scripts/18_report_truncation.py`, so the figures can be redrawn without the ~10-minute computation.
+
+---
+
+## 3. Key decisions and why
+
+| Decision | Why |
+|---|---|
+| **Patient-level split** | If hours of the same patient are in both training and test, the model "memorizes" the patient and the score is falsely high. |
+| **Official utility score** | On plain accuracy, "never alarm" scores 98%. Utility rewards early alarms and penalizes missed sepsis. |
+| **Train on A, test on B** | In real life the model will be used in another hospital. This is the honest measure. |
+| **Thresholds chosen only on the validation set** | Choosing a threshold by looking at the test set makes the result look optimistic. |
+| **Features use only the past (causal)** | In a real ICU the model cannot see the future. Verified by tests. |
+| **Try clinical rules first** | A floor is needed to know whether the model is "good". |
+| **A "no time features" model** | To measure how much the model leans on the length-of-stay shortcut. |
+| **SHAP** | A score alone does not say *why* a model is good. The shortcut only became visible with SHAP. |
+| **Bootstrap + several seeds** | To tell whether differences of 0.01 are real or noise. |
+| **Virtual environment and download cache outside OneDrive** | So OneDrive does not try to sync tens of thousands of small files and slow the computer down. |
+| **Raw data and models are not in Git** | Data license (ODbL) and size. The scripts regenerate everything. |
+| **Data splits are in Git** | So every experiment uses the same patients and results are comparable. |
+
+---
+
+## 4. Problems met and how they were solved
+
+| Problem | Solution | Lesson |
+|---|---|---|
+| The download silently froze at 68% (no timeout) | Each file is written to a cache one by one; short timeouts and retry rounds | Long jobs must be able to resume after interruption |
+| PhysioNet cut the file listing short | Retries added to the listing, and the listing is saved to disk | Do not trust network requests; retry |
+| One file always timed out | Read timeout raised from 30 s to 60 s | |
+| LightGBM could not write to a path containing non-ASCII characters ("Masaüstü") | The model is converted to text and written/read with Python (`sepsisai.modeling.load_lgbm`) | On Windows, non-ASCII paths can break some C++ libraries |
+| PowerShell mangled double quotes in a commit message and the commit was silently not created | The commit message is passed from a file (`git commit -F`) | Check with `git log` after every commit |
+| The dashboard showed 25% "caught in time", the report 80% | The two used different definitions; the dashboard now uses the report's | A metric must be computed with a single definition everywhere |
+| The impression that "the Transformer is better on B" | Tested in week 8 with confidence intervals and several seeds; not distinguishable | Do not draw conclusions from a single run |
+| Removing time features cost little, so the model was assumed not to depend on them | SHAP showed that 40% of alarms relied on ICULOS | An aggregate score and the reasons behind individual predictions can tell different stories |
+| Measurement counts looked like "the strongest features" | Most of the signal disappeared when divided by the hour; it came from length of stay | Ask what a strong-looking feature actually represents |
+| Removing the unit fields showed a "significant" medical-ICU improvement (seed 42) | Repeated with three seeds; present in only one | Bootstrap intervals do not cover seed variation; confirm important results with several seeds |
+| Utility-maximizing per-unit thresholds were no better than one threshold on new patients | A rule targeting "equal false alarms" directly both balanced and slightly improved | What is best on the selection data may not be best on the test data; prefer stable rules with few parameters |
+
+---
+
+## 5. Technical setup
+
+**Environment:** Python 3.11, virtual environment outside the project folder (so OneDrive does not sync it). No GPU needed. Moved from Python 3.10 to 3.11 because security fixes (Pillow 13, Streamlit 1.67) need 3.11; the saved models give exactly the same scores in the new environment.
+
+**Repository:** https://github.com/betulaltunyuva/sepsis-ai. The local `main` branch tracks `origin/main`; `git push` after committing is enough.
+
+**Libraries:** pandas, pyarrow, scikit-learn, LightGBM, PyTorch (CPU), Streamlit, Plotly, matplotlib/seaborn, pytest
+
+**Running:**
+- All steps and setup: [README.md](README.md)
+- Dashboard: **F5** in VS Code ("SepsisAI dashboard") or `streamlit run app/panel.py` → `http://localhost:8501`
+- Tests: the Testing tab in VS Code or `pytest tests`
+
+**File map:**
+
+```
+app/panel.py                 Streamlit dashboard (3 tabs)
+scripts/01-32                steps that run in order
+src/sepsisai/
+  config.py                  paths, variable lists, seed
+  features.py                194 hourly features + feature display names (EN/TR)
+  sequences.py               patient sequences for the deep models
+  deep.py                    GRU and causal Transformer
+  deep_training.py           training the sequence models
+  modeling.py                LightGBM training/loading, SHAP
+  metrics.py                 utility score, alarm-burden metrics
+  calibration.py             calibration measures, recalibration
+  subgroups.py               patient groups, bootstrap AUROC, per-unit thresholds
+  dashboard.py               shared dashboard helpers
+  stats.py                   bootstrap confidence intervals
+tests/                       48 tests
+reports/                     14 reports, figures, result files
+paper/                       paper draft (English and Turkish)
+splits/                      patient-level splits, hospital-B adaptation split
+data/, models/               data and models (not in Git)
+```
+
+**Run times (on a laptop):** download ~1 h · features ~45 s · LightGBM models ~7 min · deep models ~35 min · robustness analysis ~30 min
+
+---
+
+## 6. Known limitations
+
+- **Two hospitals:** external validation was done on a single hospital (B).
+- **Record truncation:** complete-record scores are optimistic; in the first 48 hours LightGBM scores 0.234 instead of 0.451 and on hospital B cannot be told apart from SIRS (see stage 9).
+- **A new hospital needs local data:** without adaptation no variant is clearly better than SIRS in B's first 48 hours (stage 10); fine-tuning needs ~5,000 local patients to be reliable (stage 11). Only one new hospital was tested.
+- **Limited fairness analysis:** the dataset has no ethnicity or socioeconomic fields; only age, sex and ICU type could be studied (stage 12).
+- **Label definition:** SepsisLabel comes from a retrospective application of the Sepsis-3 criteria; the real clinical diagnosis time may differ.
+- **Limited tuning:** no hyperparameter search; the models use reasonable defaults.
+- **Very early alarms:** for 57% of septic patients the first alarm comes more than 12 hours early; not solved.
+- **Not prospective:** not tested in a real ICU with clinicians.
+- **How the code was written:** much of the code was written with AI assistance (Claude Code); the design decisions, experiments and their interpretation are documented in this log and the reports.
+
+---
+
+## 7. Future work
+
+In order of priority. Items marked ⭐ add the most value.
+
+### A. Visibility (short term, a few hours)
+- [x] ⭐ **Choose a code license:** code is MIT; data and derived files are ODbL (`LICENSE`).
+- [x] ⭐ **Upload to GitHub:** uploaded on 6 November 2026.
+- [ ] **Make the repository public:** license, ODbL attribution, security updates and English documentation are ready; only the visibility setting on GitHub is left (Settings → General → Danger Zone).
+- [x] ⭐ **English README:** `README.md` is detailed and in English (figures, pipeline diagram, stage-by-stage story). Turkish version: `README.tr.md`.
+- [x] ⭐ **English reports and code:** all reports, the dashboard, code comments and tests are in English (5 December 2026).
+- [x] **Dashboard screenshot:** at the top of the README, together with the results and shortcut figures and a pipeline diagram.
+- [x] **Short dashboard GIF:** an animated patient replay at the top of the README (`assets/demo*.gif`).
+- [x] **GitHub Actions:** tests run on every push with Python 3.11; dashboard tests that need the full data are skipped, and the dashboard is tested in demo mode.
+- [x] **Pin library versions:** `requirements.txt` and `app/requirements.txt` with exact versions.
+- [x] **Model card and citation:** `MODEL_CARD.md` / `MODEL_CARD.tr.md` (intended use, performance, calibration, subgroups, failure modes) and `CITATION.cff` for GitHub's "Cite this repository" button.
+
+### B. Improving the model
+- [x] ⭐ **Evaluation unaffected by record truncation:** done in stage 9 with time horizons and hour-stratified AUROC.
+- [x] ⭐ **Training that cannot use the shortcut:** done in stage 10; almost free on the same hospital, but does not fix transfer.
+- [x] ⭐ **Hospital adaptation:** done in stage 11; fine-tuning with ~5,000 local patients works, threshold re-tuning alone does not.
+- [ ] ⭐ **Adaptation with less data:** reduce the variance of small samples: choose the threshold with cross-validation, more cautious fine-tuning (fewer trees, regularization), a model updated continuously as local data accumulates.
+- [ ] ⭐ **Fewer very early alarms:** a loss that targets alarm timing directly, or predicting "hours until sepsis" (a time-to-event / survival model).
+- [ ] **Hyperparameter search:** with Optuna for LightGBM and the Transformer.
+- [x] **Calibration:** done in stage 12; well calibrated on its own hospital, fixed with Platt scaling and ~1,000–5,000 patients on a new one.
+- [ ] **Seed ensemble:** average models trained with different seeds; reduces LightGBM's seed variation in particular.
+- [ ] **True GRU-D:** the original GRU-D architecture, which "decays" missing values toward the mean over time.
+
+### C. Deeper evaluation
+- [x] ⭐ **Subgroup analysis:** done in stage 12; no significant differences by age or sex, alarm burden varies with ICU type on B.
+- [x] **Removing the unit fields from the model:** tried in stage 13; free, but does not close the unit gap.
+- [x] **Per-unit thresholds:** done in stage 14; thresholds that equalize false alarms on local data balance the alarm burden.
+- [ ] ⭐ **Earlier detection in the medical ICU:** thresholds balance the alarms, but sepsis is still caught later in the medical ICU; this needs model-side work.
+- [x] **Per-unit thresholds in the dashboard:** an "Alarm threshold" option in the sidebar (5 December 2026).
+- [ ] **Decision curve analysis**; calibration curves were done in stage 12.
+- [ ] **Alarm-level metrics:** the probability that a patient is really septic when an alarm goes off (PPV), the most meaningful metric from a nurse's point of view.
+- [ ] **External validation on another dataset:** MIMIC-IV or eICU. Requires PhysioNet credentialing and a short training course.
+
+### D. Dashboard and product
+- [ ] **Live stream simulation:** replay a patient's data as if it were arriving hour by hour and show the alarm moment live.
+- [ ] **Natural-language explanations:** turn SHAP results into sentences such as "Fever rose and lactate was measured, so the risk went up".
+- [ ] **Deploy the dashboard:** Streamlit Community Cloud, with the small demo bundle because of the data license and size.
+- [ ] **Docker:** run the project on another computer with a single command.
+
+### E. Academic
+- [ ] **Literature review:** studies on PhysioNet 2019; has the record-truncation observation been reported before?
+- [x] **Paper draft:** [paper/SepsisAI_paper.md](paper/SepsisAI_paper.md) (English) and [paper/SepsisAI_paper.tr.md](paper/SepsisAI_paper.tr.md) (Turkish), with the findings of all stages. Before submission: check references and literature, add affiliation, convert to PDF/LaTeX.
+- [ ] **Application:** adapt the draft for TÜBİTAK 2209-A or a Turkish symposium.
+- [ ] **Blog post:** a short write-up for non-technical readers.
+
+---
+
+## 8. Study guide
+
+Suggested method: for each week, read the matching report, open the matching code, try the matching part of the dashboard, then try to answer the questions below **in your own words**.
+
+### Weeks 1–2: Data and evaluation
+*Read: [01_exploratory_analysis.md](reports/01_exploratory_analysis.md), [02_evaluation.md](reports/02_evaluation.md), `src/sepsisai/metrics.py`*
+- [ ] What is sepsis? Why does `SepsisLabel` turn 1 six hours before sepsis?
+- [ ] Why are only 1.8% of hours positive? How does that affect the model?
+- [ ] Why use the utility score instead of accuracy? How does utility score early, late and false alarms?
+- [ ] What would have happened without a patient-level split?
+- [ ] Why does "train on A, test on B" matter?
+
+### Week 3: Features
+*Read: [03_features.md](reports/03_features.md), `src/sepsisai/features.py`, `tests/test_features.py`*
+- [ ] What does "causal feature" mean? How do the tests verify it?
+- [ ] Why can how often a test is ordered be a signal?
+- [ ] Why were measurement counts misleading, and why is the measurement rate more honest?
+- [ ] Why is the SOFA rise related to the Sepsis-3 definition?
+
+### Weeks 4–5: Models
+*Read: [04_models.md](reports/04_models.md), [05_deep_learning.md](reports/05_deep_learning.md)*
+- [ ] How does LightGBM work (a sum of decision trees)? Why is it better than logistic regression?
+- [ ] What is early stopping, and why is it done on the validation set?
+- [ ] How was the threshold chosen? Why not on the test set?
+- [ ] What is the difference between a GRU and a Transformer? What does a "causal mask" do?
+- [ ] Why could the deep models not beat LightGBM?
+
+### Week 6: Explainability and alarms
+*Read: [06_explainability.md](reports/06_explainability.md), [07_alarm_burden.md](reports/07_alarm_burden.md); the "why this risk?" section of the dashboard*
+- [ ] What does a SHAP value show? What do positive and negative SHAP values mean?
+- [ ] Explain the record-truncation shortcut in your own words. Why is it not leakage, and why is it still a problem?
+- [ ] What is alarm fatigue? How does the "3-hour average" reduce it?
+- [ ] What is the cost of reducing false alarms?
+
+### Week 8 and stages 9–14: Robustness, shortcut and adaptation
+*Read: [08_results.md](reports/08_results.md), [09_shortcut_impact.md](reports/09_shortcut_impact.md), [11_hospital_adaptation.md](reports/11_hospital_adaptation.md), `src/sepsisai/stats.py`*
+- [ ] What is the bootstrap? Why resample patients rather than hours?
+- [ ] What does it mean when a confidence interval contains 0?
+- [ ] Why was the impression "the Transformer is better on B" wrong?
+- [ ] Why does re-tuning only the threshold not help on a new hospital, while fine-tuning does?
+- [ ] Why can a model be well calibrated and still alarm poorly?
+
+### Final goal: explaining the project
+- [ ] **A 2-minute pitch:** problem, data, best model, most interesting finding, limitation.
+- [ ] **A 15-minute talk:** progress by week, decisions and why, a live example from the dashboard.
+- [ ] Interview question: *"What was the most important mistake you made, or the most important thing you fixed, in this project?"* (Hint: section 4)
+
+---
+
+## 9. Commit history
+
+| Commit | Content |
+|---|---|
+| `f112cc6` | Project status and roadmap document (this file) |
+| `c53b707` | Week 8: results, confidence intervals and limitations |
+| `a84b985` | Week 7: dashboard polish |
+| `7e4b4b4` | Week 6: explainability (SHAP) and alarm burden |
+| `960eb33` | Week 5: deep learning (GRU and causal Transformer) |
+| `22d8e39` | Week 4: first models and patient dashboard |
+| `11850b2` | Week 3: feature engineering |
+| `9faf1ea` | Week 2: evaluation setup and clinical-rule baselines |
+| `6dadbe0` | Week 1: data download, merging and exploratory analysis |
+
+> For the full commit list: `git log --oneline`, or the "commits" link on the GitHub repository page.
+>
+> Update this document after every important step: change the date at the top, add the work to the matching section and tick finished items in section 7.

@@ -1,24 +1,25 @@
-"""Hastaneye uyarlama: A'da eğitilen model, B'nin az miktarda verisiyle ne kadar iyileşir?
+"""Hospital adaptation: how much does the model trained on A improve with a small amount of data from B?
 
-B hastanesinin 20.000 hastası ikiye ayrılır (sepsis oranı korunarak):
-  uyarlama havuzu (10.000)   uyarlama örnekleri buradan çekilir
-  B test seti      (10.000)  hiçbir uyarlama adımında kullanılmaz
-Bölme splits/hospital_b_adaptation.csv dosyasına yazılır.
+Hospital B's 20,000 patients are split in two (keeping the sepsis rate):
+  adaptation pool (10,000)   adaptation samples are drawn from here
+  B test set      (10,000)   never used in any adaptation step
+The split is written to splits/hospital_b_adaptation.csv.
 
-Havuzdan N hasta çekilir (N = 250, 500, 1.000, 2.500, 5.000, 10.000; küçük N'ler şansa bağlı olduğu için
-her N 5 kez farklı hastalarla tekrarlanır). Stratejiler:
-  no_adapt    A modeli, A'nın doğrulama setinde seçilen eşik (bugünkü durum)
-  threshold   A modeli; eşik B örneğinin tamamında yeniden seçilir (model değişmez)
-  finetune    A modeline B örneğinin %70'iyle 100 yeni ağaç eklenir (öğrenme oranı 0,02); eşik kalan %30'da
-  b_only      sadece B örneğinin %70'iyle sıfırdan model; eşik kalan %30'da
-  sirs        SIRS kuralı; eşik B örneğinin tamamında seçilir
+N patients are drawn from the pool (N = 250, 500, 1,000, 2,500, 5,000, 10,000; small N depend on luck, so every N
+is repeated 5 times with different patients). Strategies:
+  no_adapt    the A model with the threshold chosen on A's validation set (today's situation)
+  threshold   the A model; the threshold is re-chosen on the whole B sample (the model does not change)
+  finetune    100 new trees are added to the A model with 70% of the B sample (learning rate 0.02);
+              threshold on the other 30%
+  b_only      a model from scratch on 70% of the B sample only; threshold on the other 30%
+  sirs        the SIRS rule; threshold chosen on the whole B sample
 
-Başlangıç modeli: 10. aşamanın "ilk 48 sa ile eğitim" LightGBM'i (models/lgbm_h48_external.txt).
-Tüm eğitim, eşik seçimi ve değerlendirme her hastanın ilk 48 saatinde yapılır (kısayol çalışamaz).
-N = 1.000 ve 10.000'de (ilk tekrar) stratejiler hasta bazlı eşleştirilmiş bootstrap ile karşılaştırılır.
+Starting model: stage 10's "trained on first 48 h" LightGBM (models/lgbm_h48_external.txt).
+All training, threshold selection and evaluation use the first 48 hours of each patient (the shortcut cannot work).
+At N = 1,000 and 10,000 (first repeat) the strategies are compared with a patient-level paired bootstrap.
 
-Çıktı: reports/results/11_adaptation.json, splits/hospital_b_adaptation.csv
-Çalıştırma:  python scripts/21_hospital_adaptation.py   (~10 dk)
+Output: reports/results/11_adaptation.json, splits/hospital_b_adaptation.csv
+Run:  python scripts/21_hospital_adaptation.py   (~10 min)
 """
 
 import json
@@ -50,7 +51,7 @@ PAIRS = [("threshold", "no_adapt"), ("finetune", "no_adapt"), ("b_only", "no_ada
 
 
 def split_b(patients: pd.DataFrame) -> pd.DataFrame:
-    """B hastalarını uyarlama havuzu ve test seti olarak ikiye böler (bir kez; sonuç Git'te saklanır)."""
+    """Splits B's patients into the adaptation pool and the test set (once; the result is kept in git)."""
     if B_SPLIT_CSV.exists():
         return pd.read_csv(B_SPLIT_CSV, index_col="patient_id")
     pool, _ = train_test_split(patients.index, test_size=0.5, stratify=patients["sepsis"], random_state=SEED)
@@ -66,7 +67,7 @@ def frame(data: pd.DataFrame, ids) -> pd.DataFrame:
 
 
 def tuned_threshold(df: pd.DataFrame, score: np.ndarray, thresholds=None) -> float:
-    if df[LABEL].sum() == 0:  # örnekte hiç sepsis saati yoksa eşik seçilemez
+    if df[LABEL].sum() == 0:  # no threshold can be chosen if the sample has no sepsis hours
         return float(np.quantile(score, 0.95))
     th, _ = best_threshold(df[["patient_id", LABEL]].assign(s=score), "s", thresholds=thresholds)
     return th
@@ -81,17 +82,17 @@ def main() -> None:
     splits = pd.read_csv(SPLITS_CSV, index_col="patient_id")["split"]
 
     b = data[data["hospital"].astype(str) == "B"]
-    # Bölme, hastanın tüm kaydındaki sepsis durumuna göre tabakalanır
+    # The split is stratified by the sepsis status over the patient's whole record
     full_b = pd.read_parquet(FEATURES_PARQUET, columns=["patient_id", "hospital", LABEL]).query("hospital == 'B'")
     roles = split_b(full_b.groupby("patient_id")[LABEL].max().rename("sepsis").to_frame())
     pool_ids = roles.index[roles["role"] == "pool"].to_numpy()
     test = frame(b, roles.index[roles["role"] == "test"])
     scorer = UtilityScorer(test)
     X_test, y_test = test[cols], test[LABEL].to_numpy()
-    print(f"B: {len(roles):,} hasta; havuz {len(pool_ids):,}, test {test['patient_id'].nunique():,} "
-          f"(ilk {HORIZON} sa: {len(test):,} saat)", flush=True)
+    print(f"B: {len(roles):,} patients; pool {len(pool_ids):,}, test {test['patient_id'].nunique():,} "
+          f"(first {HORIZON} h: {len(test):,} hours)", flush=True)
 
-    # Uyarlama yok: A'nın doğrulama setinde seçilen eşik
+    # No adaptation: the threshold chosen on A's validation set
     a_val = data[(data["hospital"].astype(str) == "A") & (data["patient_id"].map(splits) == "val")]
     a_val = a_val.reset_index(drop=True)
     th_a = tuned_threshold(a_val, base.predict(a_val[cols]))
@@ -137,15 +138,15 @@ def main() -> None:
                 intervals += [{"n": n, "strategy": s, **r} for s, r in summ.to_dict("index").items()]
                 comparisons += [{"n": n, "a": a, "b": b_, **compare(boot, a, b_)} for a, b_ in PAIRS]
             last = rows[-len(STRATEGIES):]
-            print(f"N={n:5d} tekrar {rep}: " + "  ".join(f"{r['strategy']}={r['utility']:.3f}" for r in last)
-                  + f"  (örnekte {last[0]['septic_in_sample']} sepsis hastası)", flush=True)
+            print(f"N={n:5d} repeat {rep}: " + "  ".join(f"{r['strategy']}={r['utility']:.3f}" for r in last)
+                  + f"  ({last[0]['septic_in_sample']} septic patients in the sample)", flush=True)
 
     out = {"rows": rows, "intervals": intervals, "comparisons": comparisons, "sample_sizes": SAMPLE_SIZES,
            "repeats": REPEATS, "horizon": HORIZON, "threshold_A": th_a,
            "test_patients": int(test["patient_id"].nunique()),
            "test_septic_patients": int(test.groupby("patient_id")[LABEL].max().sum())}
     (RESULTS_DIR / "11_adaptation.json").write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
-    print(f"Bitti ({(time.time() - start) / 60:.1f} dk): {RESULTS_DIR / '11_adaptation.json'}")
+    print(f"Done ({(time.time() - start) / 60:.1f} min): {RESULTS_DIR / '11_adaptation.json'}")
 
 
 if __name__ == "__main__":

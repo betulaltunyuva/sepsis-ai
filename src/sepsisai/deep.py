@@ -1,7 +1,7 @@
-"""Nedensel (geleceği görmeyen) dizi modelleri: GRU ve Transformer.
+"""Causal (future-blind) sequence models: GRU and Transformer.
 
-Her iki model de her saat için bir risk logiti üretir ve t saatindeki çıktı sadece
-0..t saatlerindeki girdilere bağlıdır (tests/test_deep.py doğrular).
+Both models produce a risk logit for every hour, and the output at hour t depends only on
+the inputs of hours 0..t (checked by tests/test_deep.py).
 """
 
 import torch
@@ -9,7 +9,7 @@ from torch import nn
 
 
 class GRUModel(nn.Module):
-    """Tek yönlü GRU: hastanın geçmişini bir "hafıza" vektöründe özetleyerek ilerler."""
+    """One-directional GRU: steps forward, summarizing the patient's history in a "memory" vector."""
 
     def __init__(self, d_in: int, hidden: int = 128, layers: int = 2, dropout: float = 0.2):
         super().__init__()
@@ -23,7 +23,7 @@ class GRUModel(nn.Module):
 
 
 class CausalTransformer(nn.Module):
-    """Transformer encoder + nedensel maske: her saat sadece kendisine ve öncesine "bakabilir"."""
+    """Transformer encoder + causal mask: each hour can only "look at" itself and earlier hours."""
 
     def __init__(self, d_in: int, d_model: int = 64, heads: int = 4, layers: int = 2,
                  dropout: float = 0.1, max_len: int = 512):

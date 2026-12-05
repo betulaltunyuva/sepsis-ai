@@ -1,7 +1,7 @@
-"""Dizi modellerinin eğitimi ve tahmini (GRU, nedensel Transformer).
+"""Training and prediction for the sequence models (GRU, causal Transformer).
 
-Kayıp: saatlik ikili çapraz entropi, sepsis saatlerine pos_weight ile ağırlık.
-Erken durdurma: val setinde AUPRC 3 epoch üst üste iyileşmezse durur, en iyi ağırlıklar kullanılır.
+Loss: hourly binary cross-entropy, with sepsis hours weighted by pos_weight.
+Early stopping: stops when validation AUPRC has not improved for 3 epochs in a row; the best weights are used.
 """
 
 import os
@@ -25,7 +25,7 @@ torch.set_num_threads(os.cpu_count())
 
 
 def predict(model, X, slices) -> np.ndarray:
-    """Her satır için olasılık; çıktı sırası satır sırasıyla aynı."""
+    """A probability for every row; the output order is the row order."""
     model.eval()
     out = np.empty(len(X), dtype=np.float32)
     with torch.no_grad():
@@ -58,7 +58,7 @@ def train(name, X_tr, y_tr, sl_tr, X_va, y_va, sl_va, seed: int = SEED):
             opt.step()
             total += loss.item()
         val_ap = average_precision_score(y_va, predict(model, X_va, sl_va))
-        print(f"  {name} epoch {epoch:2d}  kayıp={total:8.1f}  val AUPRC={val_ap:.4f}  ({time.time() - start:.0f} sn)",
+        print(f"  {name} epoch {epoch:2d}  loss={total:8.1f}  val AUPRC={val_ap:.4f}  ({time.time() - start:.0f} s)",
               flush=True)
         if val_ap > best:
             best, bad = val_ap, 0

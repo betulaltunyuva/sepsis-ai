@@ -1,7 +1,7 @@
-"""Final raporu: tüm haftaların sonuçlarını güven aralıklarıyla bir araya getirir.
+"""Final report: brings together the results of all earlier stages with confidence intervals.
 
-Çıktı: reports/08_sonuclar.md
-Çalıştırma:  python scripts/15_final_report.py   (önce 14_robustness.py)
+Output: reports/08_results.md
+Run:  python scripts/15_final_report.py   (after 14_robustness.py)
 """
 
 import json
@@ -11,21 +11,23 @@ import pandas as pd
 from sepsisai.config import REPORTS_DIR
 
 RESULTS_DIR = REPORTS_DIR / "results"
-NAMES = {"lgbm": "LightGBM", "lgbm_no_time": "LightGBM (zaman bilgisi yok)", "gru": "GRU",
-         "transformer": "Nedensel Transformer", "sirs": "SIRS (klinik kural)", "logreg": "Lojistik regresyon"}
-TESTS = {"internal": "İç test", "same_hospital": "A → A", "external": "A → B"}
+NAMES = {"lgbm": "LightGBM", "lgbm_no_time": "LightGBM (no time features)", "gru": "GRU",
+         "transformer": "Causal Transformer", "sirs": "SIRS (clinical rule)", "logreg": "Logistic regression"}
+TESTS = {"internal": "Internal", "same_hospital": "A → A", "external": "A → B"}
+# Column names in the result files (sepsisai.stats) -> report
+COLS = {"diff": "difference", "lower_95": "lower_95%", "upper_95": "upper_95%", "P(diff<=0)": "P(diff<=0)"}
 
 
 def ci(row) -> str:
-    return f"{row['utility']:.3f} [{row['alt_%95']:.3f}, {row['üst_%95']:.3f}]"
+    return f"{row['utility']:.3f} [{row['lower_95']:.3f}, {row['upper_95']:.3f}]"
 
 
 def verdict(c: dict) -> str:
-    if c["alt_%95"] > 0:
-        return "anlamlı şekilde daha iyi"
-    if c["üst_%95"] < 0:
-        return "anlamlı şekilde daha kötü"
-    return "ayırt edilemiyor (aralık 0'ı içeriyor)"
+    if c["lower_95"] > 0:
+        return "significantly better"
+    if c["upper_95"] < 0:
+        return "significantly worse"
+    return "not distinguishable (interval includes 0)"
 
 
 def main() -> None:
@@ -37,8 +39,8 @@ def main() -> None:
     drop_cmp = pd.DataFrame(rob["hospital_drop_compare"])
     base = pd.DataFrame(json.loads((RESULTS_DIR / "04_metrics.json").read_text(encoding="utf-8")))
 
-    # Ana tablo: utility [%95 GA]
-    main_tbl = iv.assign(değer=iv.apply(ci, axis=1)).pivot(index="model", columns="test", values="değer")
+    # Main table: utility [95% CI]
+    main_tbl = iv.assign(value=iv.apply(ci, axis=1)).pivot(index="model", columns="test", values="value")
     main_tbl = main_tbl.reindex(index=["lgbm", "lgbm_no_time", "transformer", "gru"], columns=list(TESTS))
     ref = base[base["model"].isin(["sirs", "logreg"])].pivot(index="model", columns="setup", values="utility")
     ref = ref.reindex(columns=list(TESTS)).map(lambda v: f"{v:.3f}")
@@ -46,29 +48,29 @@ def main() -> None:
     main_tbl.index = [NAMES[m] for m in main_tbl.index]
     main_tbl.columns = [TESTS[c] for c in main_tbl.columns]
 
-    # Karşılaştırmalar
+    # Comparisons
     c = cmp_.copy()
-    c["karşılaştırma"] = c["a"].map(NAMES) + " − " + c["b"].map(NAMES)
+    c["comparison"] = c["a"].map(NAMES) + " − " + c["b"].map(NAMES)
     c["test"] = c["test"].map(TESTS)
-    c["sonuç"] = c.apply(lambda r: verdict(r), axis=1)
+    c["result"] = c.apply(lambda r: verdict(r), axis=1)
     keep = [("lgbm", "lgbm_no_time"), ("transformer", "lgbm"), ("transformer", "gru")]
     c = c[[(a, b) in keep for a, b in zip(cmp_["a"], cmp_["b"])]]
-    cmp_tbl = c[["test", "karşılaştırma", "fark", "alt_%95", "üst_%95", "P(fark<=0)", "sonuç"]]
+    cmp_tbl = c[["test", "comparison", "diff", "lower_95", "upper_95", "P(diff<=0)", "result"]].rename(columns=COLS)
 
-    # Tohum değişkenliği
+    # Seed variability
     sd = seeds[seeds["test"].isin(["same_hospital", "external"])]
     seed_tbl = sd.groupby(["test", "model"])["utility"].agg(["count", "mean", "std", "min", "max"])
-    seed_tbl = seed_tbl.rename(columns={"count": "tohum", "mean": "ortalama", "std": "std", "min": "en_düşük",
-                                        "max": "en_yüksek"}).reset_index()
+    seed_tbl = seed_tbl.rename(columns={"count": "seeds"}).reset_index()
     seed_tbl["test"] = seed_tbl["test"].map(TESTS)
     seed_tbl["model"] = seed_tbl["model"].map(NAMES)
-    seed_tbl = seed_tbl.sort_values(["test", "ortalama"], ascending=[True, False]).round(3)
+    seed_tbl = seed_tbl.sort_values(["test", "mean"], ascending=[True, False]).round(3)
 
-    drop_tbl = drops.rename(index=NAMES).round(3)
-    dc = drop_cmp.assign(karşılaştırma=drop_cmp["a"].map(NAMES) + " − " + drop_cmp["b"].map(NAMES))
-    dc["sonuç"] = dc.apply(lambda r: "fark anlamlı" if r["alt_%95"] > 0 or r["üst_%95"] < 0 else "ayırt edilemiyor",
-                           axis=1)
-    dc_tbl = dc.set_index("karşılaştırma")[["fark", "alt_%95", "üst_%95", "P(fark<=0)", "sonuç"]].round(3)
+    drop_tbl = drops.rename(index=NAMES).rename(columns={"drop": "drop", **COLS}).round(3)
+    dc = drop_cmp.assign(comparison=drop_cmp["a"].map(NAMES) + " − " + drop_cmp["b"].map(NAMES))
+    dc["result"] = dc.apply(lambda r: "significant" if r["lower_95"] > 0 or r["upper_95"] < 0 else "not distinguishable",
+                            axis=1)
+    dc_tbl = dc.set_index("comparison")[["diff", "lower_95", "upper_95", "P(diff<=0)", "result"]].rename(columns=COLS)
+    dc_tbl = dc_tbl.round(3)
 
     get = lambda t, a, b: cmp_.query("test == @t and a == @a and b == @b").iloc[0]  # noqa: E731
     seed_stats = seeds.query("test == 'external'").groupby("model")["utility"].agg(["mean", "std"])
@@ -80,108 +82,111 @@ def main() -> None:
     sirs_int = base.query("setup == 'internal' and model == 'sirs'")["utility"].iloc[0]
 
     lines = [
-        "# 8. Sonuçlar",
+        "# 8. Results",
         "",
-        "## Özet",
+        "## Summary",
         "",
-        "PhysioNet 2019 verisindeki ~40.000 yoğun bakım hastasında sepsisi klinik tanıdan saatler önce tahmin eden "
-        "modeller geliştirildi ve yarışmanın resmi *utility* skoruyla, hasta bazlı bölmeler üzerinde değerlendirildi. "
-        f"Aynı hastanelerden gelen test hastalarında en iyi model LightGBM (utility {u('internal', 'lgbm'):.3f}); "
-        f"klinik kural SIRS ise {sirs_int:.3f}. "
-        f"Model yalnızca A hastanesinde eğitilip B hastanesinde test edildiğinde skor belirgin şekilde düşüyor "
+        "Models that predict sepsis hours before the clinical diagnosis were built on ~40,000 ICU patients from the "
+        "PhysioNet 2019 data and evaluated with the challenge's official *utility* score on patient-level splits. "
+        f"On test patients from the same hospitals the best model is LightGBM (utility {u('internal', 'lgbm'):.3f}); "
+        f"the SIRS clinical rule scores {sirs_int:.3f}. "
+        "When the model is trained on hospital A only and tested on hospital B, the score drops sharply "
         f"(LightGBM {u('same_hospital', 'lgbm'):.3f} → {u('external', 'lgbm'):.3f}).",
         "",
-        "## Ana sonuçlar: utility [%95 güven aralığı]",
+        "## Main results: utility [95% confidence interval]",
         "",
-        f"Güven aralıkları {rob['n_boot']} hasta bazlı bootstrap çekilişiyle hesaplandı (tohum 42 modelleri). "
-        "Lojistik regresyon ve SIRS için sadece nokta tahmini verildi.",
+        f"Confidence intervals come from {rob['n_boot']} patient-level bootstrap samples (seed-42 models). "
+        "Logistic regression and SIRS are given as point estimates only.",
         "",
         main_tbl.fillna("–").to_markdown(),
         "",
-        "## Model karşılaştırmaları (eşleştirilmiş bootstrap)",
+        "## Model comparisons (paired bootstrap)",
         "",
-        "Fark > 0: ilk model daha iyi. `P(fark<=0)`: çekilişlerin kaçında ilk model daha iyi değil.",
+        "Difference > 0: the first model is better. `P(diff<=0)`: share of bootstrap samples in which the first "
+        "model is not better.",
         "",
         cmp_tbl.round(3).to_markdown(index=False),
         "",
-        "## Hastane değişince kayıp (A → A eksi A → B)",
+        "## Loss when the hospital changes (A → A minus A → B)",
         "",
         drop_tbl.to_markdown(),
         "",
-        "Kayıplar arasındaki fark:",
+        "Difference between the losses:",
         "",
         dc_tbl.to_markdown(),
         "",
-        "## Tohum değişkenliği",
+        "## Seed variability",
         "",
-        "A'da eğitilen modeller farklı rastgele tohumlarla yeniden eğitildi (GRU sadece tohum 42):",
+        "The models trained on hospital A were retrained with different random seeds (GRU with seed 42 only):",
         "",
         seed_tbl.to_markdown(index=False),
         "",
-        "## Ana bulgular",
+        "## Key findings",
         "",
-        f"1. **LightGBM aynı hastanede en iyisi.** İç testte {u('internal', 'lgbm'):.3f}; derin modellerden "
-        f"(Transformer {u('internal', 'transformer'):.3f}, GRU {u('internal', 'gru'):.3f}) ve klinik kurallardan "
-        "belirgin şekilde iyi. Elle hazırlanmış özellikler bu veri boyutunda hâlâ çok değerli.",
-        f"2. **Transformer B hastanesinde LightGBM'den iyi mi?** Fark {tl_b['fark']:+.3f} "
-        f"[{tl_b['alt_%95']:+.3f}, {tl_b['üst_%95']:+.3f}]: **{verdict(tl_b)}**. Tohumlar arasında B'de "
-        f"Transformer {sb('transformer').min():.3f}–{sb('transformer').max():.3f}, LightGBM "
-        f"{sb('lgbm').min():.3f}–{sb('lgbm').max():.3f}; tohum ortalamaları Transformer "
-        f"{seed_stats.loc['transformer', 'mean']:.3f}, LightGBM {seed_stats.loc['lgbm', 'mean']:.3f}. "
-        f"5. haftadaki \"Transformer B'de önde\" izlenimi (0,272 ve 0,262) tek tohumun gürültüsüydü. "
-        f"A test setinde ise fark {tl_a['fark']:+.3f} ({verdict(tl_a)}).",
-        f"3. **Transformer hastane değişimine daha dayanıklı ve daha kararlı.** Hastane değişince kayıp: "
-        f"LightGBM {drops.loc['lgbm', 'düşüş']:.3f}, Transformer {drops.loc['transformer', 'düşüş']:.3f}; "
-        f"kayıpların farkı {dlt['fark']:+.3f} [{dlt['alt_%95']:+.3f}, {dlt['üst_%95']:+.3f}] ({dlt['sonuç']}). "
-        f"Ama bu daha küçük kayıp, Transformer'ın A'da zaten daha düşük başlamasından kaynaklanıyor: B'de ikisi "
-        f"eşit. Yani Transformer başka hastaneye daha iyi taşınıyor, ama sonunda LightGBM'i geçmiyor. "
-        f"Transformer tohumlar arasında da daha kararlı (B'de std {seed_stats.loc['transformer', 'std']:.3f}; "
+        f"1. **LightGBM is the best model in the same hospitals.** {u('internal', 'lgbm'):.3f} on the internal test, "
+        f"clearly better than the deep models (Transformer {u('internal', 'transformer'):.3f}, "
+        f"GRU {u('internal', 'gru'):.3f}) and the clinical rules. Hand-crafted features are still very valuable "
+        "at this data size.",
+        f"2. **Is the Transformer better than LightGBM on hospital B?** Difference {tl_b['diff']:+.3f} "
+        f"[{tl_b['lower_95']:+.3f}, {tl_b['upper_95']:+.3f}]: **{verdict(tl_b)}**. Across seeds on B the Transformer "
+        f"scores {sb('transformer').min():.3f}–{sb('transformer').max():.3f} and LightGBM "
+        f"{sb('lgbm').min():.3f}–{sb('lgbm').max():.3f}; seed means are Transformer "
+        f"{seed_stats.loc['transformer', 'mean']:.3f} and LightGBM {seed_stats.loc['lgbm', 'mean']:.3f}. "
+        "The stage-5 impression that \"the Transformer leads on B\" (0.272 vs. 0.262) was the noise of a single "
+        f"seed. On the A test set the difference is {tl_a['diff']:+.3f} ({verdict(tl_a)}).",
+        f"3. **The Transformer is more robust to the hospital change and more stable.** Loss when the hospital "
+        f"changes: LightGBM {drops.loc['lgbm', 'drop']:.3f}, Transformer {drops.loc['transformer', 'drop']:.3f}; "
+        f"difference between the losses {dlt['diff']:+.3f} [{dlt['lower_95']:+.3f}, {dlt['upper_95']:+.3f}] "
+        f"({dlt['result']}). But the smaller loss comes from the Transformer starting lower on A: on B the two are "
+        "equal. So the Transformer transfers better, but it does not end up beating LightGBM. It is also more "
+        f"stable across seeds (std on B {seed_stats.loc['transformer', 'std']:.3f}; "
         f"LightGBM {seed_stats.loc['lgbm', 'std']:.3f}).",
-        f"4. **Zaman bilgisinin katkısı:** iç testte LightGBM − zaman bilgisiz LightGBM = {nt_int['fark']:+.3f} "
-        f"[{nt_int['alt_%95']:+.3f}, {nt_int['üst_%95']:+.3f}] ({verdict(nt_int)}). Ama bu katkının bir kısmı "
-        "veri setinin yapısından geliyor: sepsis hastalarının kaydı sepsis anından ~3 saat sonra kesiliyor ve "
-        "yoğun bakımın ileri saatlerinde kalan hastaların çoğu sepsis hastası (bkz. 06_aciklanabilirlik.md).",
-        "5. **Alarm dengesi:** utility'ye göre seçilen eşikte sepsis olmayan hastaların ~%30'u en az bir yanlış "
-        "alarm alıyor ve sepsis hastalarının yarısından fazlasında ilk alarm 12 saatten daha erken geliyor. "
-        "\"3 saatlik ortalama\" kuralı yeni alarmları ~%30 azaltırken skoru korunuyor (bkz. 06_alarm_dengesi.md).",
+        f"4. **What time features add:** on the internal test, LightGBM − LightGBM without time features = "
+        f"{nt_int['diff']:+.3f} [{nt_int['lower_95']:+.3f}, {nt_int['upper_95']:+.3f}] ({verdict(nt_int)}). Part of "
+        "this comes from the structure of the dataset: septic patients' records end ~3 hours after onset, and most "
+        "patients still in the ICU at late hours are septic (see 06_explainability.md).",
+        "5. **Alarm burden:** at the utility-optimal threshold, ~30% of non-septic patients get at least one false "
+        "alarm, and more than half of septic patients get their first alarm more than 12 hours early. The "
+        "\"3-hour average\" rule cuts new alarms by ~30% at the same score (see 07_alarm_burden.md).",
         "",
-        "## Sınırlılıklar",
+        "## Limitations",
         "",
-        "- **İki hastane.** Dış doğrulama tek bir hastaneye (B) yapıldı; yarışmanın gizli üçüncü hastanesi "
-        "(C) kamuya açık değil.",
-        "- **Veri setinin yapısı.** Sepsis hastalarının kayıtlarının kesilmesi, yoğun bakımdaki saat gibi "
-        "özellikleri gerçekte olduğundan daha bilgilendirici gösteriyor; skorlar iyimser olabilir.",
-        "- **Etiket tanımı.** SepsisLabel, Sepsis-3 kriterlerinin geriye dönük uygulanmasıyla üretildi; "
-        "gerçek klinik tanı zamanı farklı olabilir.",
-        "- **Sınırlı hiperparametre araması.** Modeller makul varsayılanlarla eğitildi; sistematik bir arama "
-        "(ör. Optuna) skorları bir miktar artırabilir.",
-        "- **Prospektif değil.** Model gerçek zamanlı bir yoğun bakımda, klinisyenlerle birlikte test edilmedi.",
+        "- **Two hospitals.** External validation used a single hospital (B); the challenge's hidden third "
+        "hospital (C) is not public.",
+        "- **Dataset structure.** Because septic patients' records are cut short, features such as hours in the "
+        "ICU look more informative than they really are; scores may be optimistic.",
+        "- **Label definition.** SepsisLabel was derived by applying the Sepsis-3 criteria retrospectively; the "
+        "true clinical time of diagnosis may differ.",
+        "- **Limited hyperparameter search.** Models were trained with reasonable defaults; a systematic search "
+        "(e.g. Optuna) could raise the scores somewhat.",
+        "- **Not prospective.** The model was not tested in a real-time ICU with clinicians.",
         "",
-        "## Gelecek çalışmalar",
+        "## Future work",
         "",
-        "- Hastaneye özgü eşik ayarı / kalibrasyon ve alan uyarlaması (domain adaptation)",
-        "- Kayıt kesilmesinden etkilenmeyen bir değerlendirme (ör. sabit gözlem penceresi)",
-        "- Alarm zamanlamasını doğrudan hedefleyen bir kayıp fonksiyonu (çok erken alarmları azaltmak için)",
-        "- MIMIC-IV / eICU gibi başka veri setlerinde dış doğrulama",
+        "- Hospital-specific threshold tuning / calibration and domain adaptation",
+        "- An evaluation that is not affected by record truncation (e.g. a fixed observation window)",
+        "- A loss function that targets alarm timing directly (to reduce very early alarms)",
+        "- External validation on other datasets such as MIMIC-IV / eICU",
         "",
-        "## Rapor dizini",
+        "## Report index",
         "",
-        "| Hafta | Rapor |",
+        "| Stage | Report |",
         "|---|---|",
-        "| 1 | [Keşif analizi](01_kesif_analizi.md) |",
-        "| 2 | [Değerlendirme kurgusu ve klinik kurallar](02_degerlendirme.md) |",
-        "| 3 | [Özellik mühendisliği](03_ozellikler.md) |",
-        "| 4 | [LightGBM ve lojistik regresyon](04_modeller.md) |",
-        "| 5 | [GRU ve Transformer](05_derin_ogrenme.md) |",
-        "| 6 | [Açıklanabilirlik (SHAP)](06_aciklanabilirlik.md) · [Alarm dengesi](06_alarm_dengesi.md) |",
-        "| 8 | Sonuçlar (bu rapor) |",
+        "| 1 | [Exploratory analysis](01_exploratory_analysis.md) |",
+        "| 2 | [Evaluation setup and clinical rules](02_evaluation.md) |",
+        "| 3 | [Feature engineering](03_features.md) |",
+        "| 4 | [LightGBM and logistic regression](04_models.md) |",
+        "| 5 | [GRU and Transformer](05_deep_learning.md) |",
+        "| 6 | [Explainability (SHAP)](06_explainability.md) |",
+        "| 7 | [Alarm burden](07_alarm_burden.md) |",
+        "| 8 | Results (this report) |",
         "",
-        "⚠️ Bu proje eğitim ve araştırma amaçlıdır; klinik karar için kullanılamaz.",
+        "⚠️ This project is for research and teaching only; it must not be used for clinical decisions.",
         "",
     ]
-    out = REPORTS_DIR / "08_sonuclar.md"
+    out = REPORTS_DIR / "08_results.md"
     out.write_text("\n".join(lines), encoding="utf-8")
-    print("\n".join(lines))
+    print(f"Report: {out}")
 
 
 if __name__ == "__main__":

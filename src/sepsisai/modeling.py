@@ -1,4 +1,4 @@
-"""LightGBM eğitimi, kaydedilmiş modelleri yükleme ve açıklama yardımcıları."""
+"""LightGBM training, loading saved models, and explanation helpers."""
 
 import lightgbm as lgb
 import numpy as np
@@ -21,7 +21,7 @@ LGBM_PARAMS = {
 
 
 def fit_lgbm(X_tr, y_tr, X_val, y_val, seed: int = SEED, log_every: int = 250) -> lgb.Booster:
-    """Val setinde AUPRC 100 tur iyileşmezse durur; en iyi tur best_iteration'da."""
+    """Stops when validation AUPRC has not improved for 100 rounds; the best round is in best_iteration."""
     train_set = lgb.Dataset(X_tr, y_tr)
     val_set = lgb.Dataset(X_val, y_val, reference=train_set)
     return lgb.train(
@@ -31,17 +31,17 @@ def fit_lgbm(X_tr, y_tr, X_val, y_val, seed: int = SEED, log_every: int = 250) -
 
 
 def load_lgbm(name: str) -> lgb.Booster:
-    """name: models/ altındaki dosya adı, ör. 'lgbm_internal' veya 'lgbm_no_time_external'."""
-    # LightGBM, Türkçe karakterli yollardan ("Masaüstü") doğrudan okuyamıyor; metin olarak veriyoruz
+    """name: file name under models/, e.g. 'lgbm_internal' or 'lgbm_no_time_external'."""
+    # LightGBM cannot read directly from paths with non-ASCII characters; pass the model as text
     text = (MODELS_DIR / f"{name}.txt").read_text(encoding="utf-8")
     return lgb.Booster(model_str=text)
 
 
 def shap_values(booster: lgb.Booster, X: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
-    """Kesin TreeSHAP değerleri (log-odds ölçeğinde) ve taban değer.
+    """Exact TreeSHAP values (on the log-odds scale) and the base value.
 
-    Her satırda: taban + SHAP toplamı = modelin o saatteki log-odds çıktısı.
-    Pozitif SHAP = o özellik riski artırıyor, negatif = azaltıyor.
+    In every row: base + sum of SHAP = the model's log-odds output for that hour.
+    Positive SHAP = the feature raises the risk, negative = it lowers it.
     """
     contrib = booster.predict(X[booster.feature_name()], pred_contrib=True)
     return pd.DataFrame(contrib[:, :-1], columns=booster.feature_name(), index=X.index), contrib[:, -1]

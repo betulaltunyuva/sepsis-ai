@@ -1,15 +1,15 @@
-﻿"""README demo animasyonu: test setindeki bir sepsis hastasının saat saat tekrar oynatılması.
+"""README demo animation: an hour-by-hour replay of one septic patient from the test set.
 
-Panelin "Hasta takibi" sekmesinin hareketli küçük bir özeti. Model (iç test, tüm özellikler, ham skor)
-her saat yeni bir risk verir; eşik geçildiğinde alarm çalar. Sağdaki kart o saatteki riski ve SHAP'a
-göre riski en çok artıran üç nedeni gösterir.
+A small animated summary of the dashboard's "Patient timeline" tab. The model (internal test, all features, raw
+score) gives a new risk every hour; when the threshold is crossed the alarm goes off. The card on the right shows that
+hour's risk and the three reasons that raise it most according to SHAP.
 
-Hasta seçimi kurala bağlıdır (elle seçilmedi): iç test setinde, 36–72 saat kalmış, ilk alarmı klinik
-sepsis anından 5–9 saat önce gelen, ideal pencereden önce hiç alarm almamış ve vital ölçümleri en
-eksiksiz olan sepsis hastası.
+The patient is chosen by rule (not by hand): a septic patient from the internal test set with a 36–72 hour stay,
+whose first alarm comes 5–9 hours before clinical sepsis onset, with no alarm before the ideal window, and with the
+most complete vital-sign measurements.
 
-Çıktı: assets/demo.gif (İngilizce), assets/demo_tr.gif (Türkçe)
-Çalıştırma:  python scripts/23_readme_demo.py   (önce 06, 08 ve 13. adımlar)
+Output: assets/demo.gif (English), assets/demo_tr.gif (Turkish)
+Run:  python scripts/23_readme_demo.py   (after steps 06, 08 and 13)
 """
 
 import io
@@ -125,7 +125,7 @@ def render(lang: str, upto: int, d: dict) -> Image.Image:
     ax_v2.text(0.005, 0.95, t["temp"], transform=ax_v2.transAxes, fontsize=7.5, color=INK_2, va="top")
     ax_v2.set_xlabel(t["hour"], fontsize=8.5, color=INK_2)
 
-    # durum kartı
+    # status card
     card.set_axis_off()
     card.set_xlim(0, 1)
     card.set_ylim(0, 1)
@@ -167,7 +167,7 @@ def render(lang: str, upto: int, d: dict) -> Image.Image:
 def main() -> None:
     policies = pd.read_json(RESULTS_DIR / "06_alarm_policies.json")
     threshold = float(policies.query(
-        "setup == @SETUP and model == @MODEL and policy == 'ham' and rule == 'utility_en_iyi'")["threshold"].iloc[0])
+        "setup == @SETUP and model == @MODEL and policy == 'raw' and rule == 'best_utility'")["threshold"].iloc[0])
     pred_all = pd.read_parquet(RESULTS_DIR / f"06_predictions_{SETUP}.parquet")
     raw_all = pd.read_parquet(DATASET_PARQUET, columns=["patient_id", "hour", "HR", "Resp", "Temp"],
                               filters=[("patient_id", "in", pred_all["patient_id"].unique().tolist())])
@@ -186,7 +186,7 @@ def main() -> None:
     data = {"n": len(pred), "t_sepsis": t_sepsis, "threshold": threshold, "pred": pred, "raw": raw,
             "first_alarm": int(first.min()) if len(first) else None, "shap": shap, "X": X}
     first_row = raw.iloc[0]
-    print(f"Hasta {pid}: {len(pred)} saat, sepsis {t_sepsis}. saat, ilk alarm {data['first_alarm']}. saat")
+    print(f"Patient {pid}: {len(pred)} hours, sepsis at hour {t_sepsis}, first alarm at hour {data['first_alarm']}")
 
     for lang, path in OUT.items():
         t = TEXT[lang]
