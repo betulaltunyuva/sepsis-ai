@@ -29,7 +29,7 @@ This document keeps in one place what has been done so far, which decisions were
 
 **What the project produced:**
 - A 32-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/32`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
-- A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); ready for Streamlit Community Cloud (`app/requirements.txt`)
+- A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); live on Streamlit Community Cloud at https://sepsisai-demo.streamlit.app (`app/requirements.txt`)
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
 - 14 reports (`reports/`) and a paper draft in English and Turkish (`paper/`)
 - An interactive three-tab ICU dashboard (`app/panel.py`)
@@ -437,7 +437,7 @@ In order of priority. Items marked ⭐ add the most value.
 ### D. Dashboard and product
 - [ ] **Live stream simulation:** replay a patient's data as if it were arriving hour by hour and show the alarm moment live.
 - [ ] **Natural-language explanations:** turn SHAP results into sentences such as "Fever rose and lactate was measured, so the risk went up".
-- [ ] **Deploy the dashboard:** Streamlit Community Cloud, with the small demo bundle because of the data license and size.
+- [x] **Deploy the dashboard:** live at https://sepsisai-demo.streamlit.app (Streamlit Community Cloud, demo bundle, 5 December 2026). It redeploys on every push to `main`.
 - [ ] **Docker:** run the project on another computer with a single command.
 
 ### E. Academic
