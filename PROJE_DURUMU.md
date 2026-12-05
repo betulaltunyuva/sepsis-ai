@@ -28,12 +28,12 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 **Veri:** PhysioNet / Computing in Cardiology Challenge 2019. İki hastane (A ve B), 40.336 yoğun bakım hastası, 1.552.210 saatlik kayıt, saatlik 40 değişken.
 
 **Ortaya çıkanlar:**
-- 31 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/31` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
+- 32 adımlık, sırayla çalışan ve aynı sonuçları yeniden üreten bir analiz hattı (`scripts/01` ile `scripts/32` arası; 16, 23 ve 24. adımlar README görsellerini, 25. adım panelin demo paketini üretir)
 - Panelin **demo modu**: tam veri ve modeller yokken `demo/` klasöründeki 57 hastalık paketle (0,5 MB) çalışır; Streamlit Community Cloud'da yayınlanmaya hazır (`app/requirements.txt`)
 - 6 model: klinik kurallar, lojistik regresyon, iki LightGBM, GRU, nedensel Transformer
 - 14 rapor (`reports/`)
 - Üç sekmeli etkileşimli bir yoğun bakım paneli (`app/panel.py`)
-- 43 otomatik test (`tests/`)
+- 48 otomatik test (`tests/`)
 
 **Ana sonuçlar** (normalize utility; 1 = kusursuz, 0 = hiç alarm vermemek; köşeli parantezde %95 güven aralığı):
 
@@ -301,6 +301,8 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 - **Ünitelerin utility farkı sürüyor:** Dahili YBÜ'de aynı yanlış alarm oranında sepsis daha az zamanında yakalanıyor (%58; diğerlerinde %64 ve %72). Bu model tarafında bir sorun.
 - **Ders:** Seçim verisinde en iyi olan eşik testte en iyisi değil; sepsis olmayan hastaların skor dağılımına bağlanan kural daha kararlı.
 
+**Panele eklendi (5 Aralık 2026):** Kenar çubuğunda "Alarm eşiği" seçeneği: tek eşik ya da ünite bazında eşit yanlış alarm. Eşikler `scripts/32_panel_unit_thresholds.py` ile iç doğrulama setinde ve B'nin uyarlama havuzunda seçiliyor; panel ünitelere göre yanlış alarm oranlarını ve hastanın ünitesini, eşiğini gösteriyor. B'de lgbm, ham skor: yanlış alarm %46/%39/%20 → %32/%31/%31. Demo paketi de güncellendi (`demo/14_panel_unit_thresholds.json`). Ortak kod `sepsisai.dashboard` içinde (2 yeni test, panel testleri genişletildi).
+
 ---
 
 ## 3. Önemli kararlar ve nedenleri
@@ -357,7 +359,7 @@ Bu belge, projede şimdiye kadar ne yapıldığını, hangi kararların neden al
 
 ```
 app/panel.py                 Streamlit paneli (3 sekme)
-scripts/01-31                sırayla çalışan adımlar
+scripts/01-32                sırayla çalışan adımlar
 src/sepsisai/
   config.py                  yollar, değişken listeleri, tohum
   features.py                194 saatlik özellik + Türkçe özellik adları
@@ -369,7 +371,7 @@ src/sepsisai/
   calibration.py             kalibrasyon ölçüleri, yeniden kalibrasyon
   subgroups.py               hasta grupları, bootstrap AUROC, ünite eşikleri
   stats.py                   bootstrap güven aralıkları
-tests/                       43 test
+tests/                       48 test
 reports/                     14 rapor, grafikler, sonuç dosyaları
 splits/patient_splits.csv    hasta bazlı bölmeler
 data/, models/               veri ve modeller (Git'e girmez)
@@ -424,7 +426,7 @@ data/, models/               veri ve modeller (Git'e girmez)
 - [x] **Ünite bilgisini modelden çıkarmak:** Aşama 13'te denendi; bedelsiz ama ünite farkını kapatmıyor.
 - [x] **Ünite bazında eşik:** Aşama 14'te yapıldı; yerel veriyle yanlış alarmı eşitleyen eşikler alarm yükünü dengeliyor.
 - [ ] ⭐ **Dahili YBÜ'de daha erken yakalama:** Eşik alarmları dengeliyor ama dahili YBÜ'de sepsis hâlâ daha geç yakalanıyor; model tarafında çalışma gerekiyor.
-- [ ] **Panelde ünite bazında eşik.**
+- [x] **Panelde ünite bazında eşik:** Kenar çubuğunda "Alarm eşiği" seçeneği (5 Aralık 2026).
 - [ ] **Karar eğrisi analizi** (decision curve analysis); kalibrasyon eğrileri Aşama 12'de yapıldı.
 - [ ] **Alarm bazlı metrikler:** Bir alarm çaldığında gerçekten sepsis olma olasılığı (PPV); hemşire açısından en anlamlı metrik.
 - [ ] **Başka veri setinde dış doğrulama:** MIMIC-IV ya da eICU. PhysioNet kimlik doğrulaması ve kısa bir eğitim gerekir.

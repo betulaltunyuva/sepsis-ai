@@ -31,8 +31,9 @@ from plotly.subplots import make_subplots
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from sepsisai.config import DATASET_PARQUET, FEATURES_PARQUET, FIGURES_DIR, MODELS_DIR, REPORTS_DIR  # noqa: E402
-from sepsisai.dashboard import (CATEGORIES, DEMO_DIR, apply_policy, overview_metrics,  # noqa: E402
-                                patient_summary as summarize, threshold_for)
+from sepsisai.dashboard import (CATEGORIES, DEMO_DIR, UNITS, apply_policy, overview_metrics,  # noqa: E402
+                                patient_summary as summarize, patient_units, row_thresholds, threshold_for,
+                                unit_thresholds_for)
 from sepsisai.features import feature_label  # noqa: E402
 
 RESULTS_DIR = REPORTS_DIR / "results"
@@ -48,6 +49,11 @@ POLICIES = {
     "Ham skor": "ham",
     "3 saatlik ortalama": "ort3",
 }
+RULES = {
+    "Tek eşik (tüm hastalar)": "tek",
+    "Ünite bazında (eşit yanlış alarm)": "unite",
+}
+UNIT_THRESHOLDS = "14_panel_unit_thresholds.json"
 N_REASONS = 6
 VITAL_ROWS = [
     ("Nabız", ["HR"]),
@@ -80,23 +86,48 @@ def load_json(name: str) -> pd.DataFrame:
 
 
 @st.cache_data
-def load_predictions(setup: str, model: str, policy: str) -> pd.DataFrame:
+def unit_threshold_table() -> pd.DataFrame:
+    """Ünite bazında eşikler (scripts/32); yoksa boş tablo ve panel sadece tek eşik sunar."""
+    path = DEMO_DIR / UNIT_THRESHOLDS if DEMO else RESULTS_DIR / UNIT_THRESHOLDS
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.DataFrame(json.loads(path.read_text(encoding="utf-8"))["thresholds"])
+
+
+@st.cache_data
+def load_units() -> pd.Series:
+    """Hasta → yoğun bakım ünitesi (micu, sicu, unknown)."""
+    source = DEMO_DIR / "patients.parquet" if DEMO else DATASET_PARQUET
+    return patient_units(pd.read_parquet(source, columns=["patient_id", "Unit1", "Unit2"]))
+
+
+def thresholds(setup: str, model: str, policy: str, rule: str) -> dict[str, float]:
+    """Seçilen kuralda her ünitenin eşiği (tek eşikte üçü de aynı)."""
+    if rule == "unite":
+        return unit_thresholds_for(unit_threshold_table(), setup, model, policy)
+    th = threshold_for(load_json("06_alarm_policies.json"), setup, model, policy)
+    return {u: th for u in UNITS}
+
+
+@st.cache_data
+def load_predictions(setup: str, model: str, policy: str, rule: str) -> pd.DataFrame:
     source = DEMO_DIR / f"predictions_{setup}.parquet" if DEMO else RESULTS_DIR / f"06_predictions_{setup}.parquet"
-    threshold = threshold_for(load_json("06_alarm_policies.json"), setup, model, policy)
-    return apply_policy(pd.read_parquet(source), model, policy, threshold)
+    pred = pd.read_parquet(source)
+    return apply_policy(pred, model, policy, row_thresholds(pred, load_units(), thresholds(setup, model, policy, rule)))
 
 
 @st.cache_data
-def patient_summary(setup: str, model: str, policy: str) -> pd.DataFrame:
-    return summarize(load_predictions(setup, model, policy))
+def patient_summary(setup: str, model: str, policy: str, rule: str) -> pd.DataFrame:
+    return summarize(load_predictions(setup, model, policy, rule))
 
 
 @st.cache_data
-def cohort_metrics(setup: str, model: str, policy: str) -> dict:
+def cohort_metrics(setup: str, model: str, policy: str, rule: str) -> dict:
     """Üstteki metrikler: demo modunda da tüm test setinden (demo/overview.json)."""
     if DEMO:
-        return json.loads((DEMO_DIR / "overview.json").read_text(encoding="utf-8"))[f"{setup}|{model}|{policy}"]
-    return overview_metrics(patient_summary(setup, model, policy))
+        key = f"{setup}|{model}|{policy}" + ("|unite" if rule == "unite" else "")
+        return json.loads((DEMO_DIR / "overview.json").read_text(encoding="utf-8"))[key]
+    return overview_metrics(patient_summary(setup, model, policy, rule), load_units())
 
 
 @st.cache_data
@@ -202,10 +233,13 @@ def overview(m: dict) -> None:
                 help="Sepsis olmayan hastalardan en az bir alarm alanlar")
     c[4].metric("Günlük yeni alarm", f"{m['gunluk_alarm']:.2f}",
                 help="Hasta-günü başına yeni başlayan alarm sayısı (hemşirenin duyduğu alarm)")
+    if "yanlis_alarm_unite" in m:
+        st.caption("**Yoğun bakım tipine göre yanlış alarm alan hasta:** "
+                   + " · ".join(f"{UNITS[u]} %{100 * v:.0f}" for u, v in m["yanlis_alarm_unite"].items()))
 
 
-def patient_tab(setup: str, model: str, policy: str) -> None:
-    summary = patient_summary(setup, model, policy)
+def patient_tab(setup: str, model: str, policy: str, rule: str) -> None:
+    summary = patient_summary(setup, model, policy, rule)
     with st.sidebar:
         counts = summary["kategori"].value_counts()
         options = [c for c in CATEGORIES if c in counts]
@@ -225,7 +259,7 @@ def patient_tab(setup: str, model: str, policy: str) -> None:
             "- ▲ Koyu kırmızı üçgen: modelin alarm verdiği saatler"
         )
 
-    overview(cohort_metrics(setup, model, policy))
+    overview(cohort_metrics(setup, model, policy, rule))
     if DEMO:
         st.caption(f"Metrikler tüm test setinden hesaplandı. Demoda bu setten seçilmiş {len(summary)} hasta "
                    "incelenebilir; soldaki listede her sonuç türünden örnekler var.")
@@ -233,7 +267,7 @@ def patient_tab(setup: str, model: str, policy: str) -> None:
 
     info = summary.loc[pid]
     raw = load_patient(pid)
-    pred = load_predictions(setup, model, policy)
+    pred = load_predictions(setup, model, policy, rule)
     pred = pred[pred["patient_id"] == pid]
     n = int(info["saat"])
 
@@ -243,6 +277,8 @@ def patient_tab(setup: str, model: str, policy: str) -> None:
         first = raw.iloc[0]
         gender = {0: "Kadın", 1: "Erkek"}.get(int(first["Gender"]), "?")
         st.write(f"**{int(first['Age'])} yaş, {gender}** · hastane {first['hospital']}")
+        unit = load_units().get(pid, "unknown")
+        st.write(f"Yoğun bakım: **{UNITS[unit]}** · alarm eşiği **{float(pred['threshold'].iloc[0]):.3f}**")
         st.write(f"Yoğun bakımda **{n} saat**")
         st.write(f"Durum: **{info['kategori']}**")
         if info["sepsis"]:
@@ -341,11 +377,16 @@ iki hastaneden (A ve B) ~40.000 yoğun bakım hastası, saatlik 40 değişken. H
    hastaneye taşınmayı düzeltmiyor.
 6. **Hastaneye uyarlama işe yarıyor:** A modeline B'nin verisiyle ince ayar yapılınca B'nin ilk 48 saatinde skor
    0,023'ten 0,134'e (5.000 hasta) ve 0,173'e (10.000 hasta) çıkıyor. Sadece alarm eşiğini ayarlamak yetmiyor.
+7. **Tek eşik, yoğun bakım tiplerine eşit davranmıyor:** B hastanesinde dahili YBÜ'deki sepsis olmayan hastalar
+   çok daha fazla yanlış alarm alıyor. Her tipe aynı yanlış alarm oranını veren, ~1.000 yerel hastayla seçilen
+   ünite eşikleri bu farkı kapatıyor ve skoru biraz artırıyor (soldaki "Alarm eşiği" seçeneği).
 
 ### Sınırlılıklar
 - Sadece iki hastane; gerçek bir hastanede test edilmedi.
 - Her model tek bir kez eğitildi; küçük farklar gürültü olabilir.
 - Veri setinin yapısı (kayıtların kesilmesi) tam kayıt skorlarını iyimser gösteriyor (bkz. reports/09_kisayol_etkisi.md).
+- B hastanesinde ünite eşikleri, panelde de gösterilen 10.000 B hastasıyla seçildi; bu seçenekte B'deki sayılar
+  biraz iyimser.
 
 ⚠️ **Eğitim ve araştırma amaçlıdır; klinik karar için kullanılamaz.**
 """)
@@ -378,12 +419,22 @@ def main() -> None:
             "Alarm kuralı", list(POLICIES),
             help="3 saatlik ortalama, tek saatlik sıçramaları yumuşatır: yeni alarm sayısı ~%30 azalır, "
                  "skor neredeyse aynı kalır (bkz. reports/06_alarm_dengesi.md).")]
+        rules = RULES if not unit_threshold_table().empty else {k: v for k, v in RULES.items() if v == "tek"}
+        rule = rules[st.radio(
+            "Alarm eşiği", list(rules),
+            help="Tek eşikte bazı yoğun bakım tipleri çok daha fazla yanlış alarm alıyor. Ünite bazında eşik, her "
+                 "tipte (dahili, cerrahi, ünite kayıtlı değil) sepsis olmayan hastaların yanlış alarm oranını "
+                 "eşitler. B hastanesinde eşikler B'nin 10.000 hastasıyla seçildi; yerel veri gerekiyor "
+                 "(bkz. reports/14_unite_esikleri.md).")]
+        if rule == "unite":
+            th = thresholds(setup, model, policy, rule)
+            st.caption("Eşikler: " + " · ".join(f"{UNITS[u]} {th[u]:.3f}" for u in UNITS))
         st.divider()
         st.header("Hasta seçimi")
 
     tab_patient, tab_compare, tab_about = st.tabs(["🩺 Hasta takibi", "📊 Model karşılaştırması", "ℹ️ Proje hakkında"])
     with tab_patient:
-        patient_tab(setup, model, policy)
+        patient_tab(setup, model, policy, rule)
     with tab_compare:
         comparison_tab(setup)
     with tab_about:
