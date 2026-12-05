@@ -16,8 +16,6 @@
 
 **[📖 About](#-about)** · **[📊 Results](#-results)** · **[🔍 The story](#-the-story-in-four-figures)** · **[🧪 What was built](#-what-was-built)** · **[🩺 Dashboard](#-icu-dashboard)** · **[🚀 Getting started](#-getting-started)** · **[🪪 Model card](MODEL_CARD.md)**
 
-🇬🇧 English · **🇹🇷 [Türkçe](README.tr.md)**
-
 <br>
 
 <img src="assets/demo.gif" alt="Animated replay of a held-out ICU patient: the risk score crosses the alarm threshold six hours before clinical sepsis" width="760">
@@ -649,22 +647,22 @@ pip install -e .
 | 13 | `python scripts/13_alarm_policy.py` | Alarm rules → `reports/07_alarm_burden.md` | 3 min |
 | 14 | `python scripts/14_robustness.py` | Seeds and bootstrap confidence intervals | 30 min |
 | 15 | `python scripts/15_final_report.py` | Final report → `reports/08_results.md` | sec |
-| 16 | `python scripts/16_readme_figures.py` | README figures (EN/TR) → `reports/figures/readme/` | 2 min |
+| 16 | `python scripts/16_readme_figures.py` | README figures → `reports/figures/readme/` (Turkish versions for the Turkish paper → `readme/tr/`) | 2 min |
 | 17 | `python scripts/17_truncation_robust.py` | Shortcut impact: horizons, time-stratified AUROC, bootstrap | 3 min |
 | 18 | `python scripts/18_report_truncation.py` | → `reports/09_shortcut_impact.md` and its figures | sec |
 | 19 | `python scripts/19_shortcut_free_training.py` | Shortcut-free LightGBM variants, 3 seeds, 2 setups | 18 min |
 | 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_shortcut_free_training.md` | sec |
 | 21 | `python scripts/21_hospital_adaptation.py` | Hospital adaptation: 4 strategies × 6 sample sizes × 5 repeats | 6 min |
 | 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hospital_adaptation.md` | sec |
-| 23 | `python scripts/23_readme_demo.py` | Animated patient replay (EN/TR) → `assets/demo*.gif` | 10 sec |
-| 24 | `python scripts/24_readme_story.py` | Story cards for the README (EN/TR) → `reports/figures/readme/story_*.png` | 10 sec |
+| 23 | `python scripts/23_readme_demo.py` | Animated patient replay → `assets/demo.gif` | 10 sec |
+| 24 | `python scripts/24_readme_story.py` | Story cards for the README → `reports/figures/readme/story_*.png` | 10 sec |
 | 25 | `python scripts/25_demo_bundle.py` | Demo bundle for the dashboard (57 patients) → `demo/` | 1 min |
 | 26 | `python scripts/26_calibration_subgroups.py` | Calibration, recalibration on hospital B, subgroups with bootstrap CIs | 6 min |
-| 27 | `python scripts/27_report_calibration.py` | → `reports/12_calibration_subgroups.md` and its figures (EN/TR) | 10 sec |
+| 27 | `python scripts/27_report_calibration.py` | → `reports/12_calibration_subgroups.md` and its figures | 10 sec |
 | 28 | `python scripts/28_no_unit_features.py` | LightGBM without the ICU unit fields, 3 seeds, 2 setups | 15 min |
-| 29 | `python scripts/29_report_no_unit.py` | → `reports/13_icu_unit_fields.md` and its figure (EN/TR) | sec |
+| 29 | `python scripts/29_report_no_unit.py` | → `reports/13_icu_unit_fields.md` and its figure | sec |
 | 30 | `python scripts/30_unit_thresholds.py` | Three alarm-threshold rules per ICU unit, 3 seeds, 1,000–10,000 local B patients | 47 min |
-| 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unit_thresholds.md` and its figure (EN/TR) | sec |
+| 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unit_thresholds.md` and its figure | sec |
 | 32 | `python scripts/32_panel_unit_thresholds.py` | Per-unit alarm thresholds for the dashboard (both models and alarm rules); then re-run step 25 to add them to the demo | 1 min |
 
 Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them after step 22. Step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32, so run it last.

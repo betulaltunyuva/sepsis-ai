@@ -1,6 +1,6 @@
 """Builds the "calibration and subgroups" report and figures from the outputs of 26_calibration_subgroups.py.
 
-The figures are made in two languages (English for the report and README.md, Turkish for README.tr.md):
+The figures are made in two languages (English for the report and README.md, Turkish for the Turkish paper):
   calibration.png     reliability curves: internal test, A → A, A → B (first 48 h)
   recalibration.png   recalibration on B: before/after curve, and utility by the number of patients used from B
   subgroups.png       utility and AUROC in subgroups, with 95% confidence intervals

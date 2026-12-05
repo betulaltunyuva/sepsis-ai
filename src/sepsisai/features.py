@@ -44,7 +44,7 @@ SUFFIX_LABELS = {
     "_diff6": "6 h change", "_dev": "deviation from own mean", "_delta": "change between last two tests",
 }
 
-# Turkish names, for the Turkish README figures
+# Turkish names, for the figures of the Turkish paper
 VAR_LABELS_TR = {
     "HR": "Nabız", "O2Sat": "O₂ satürasyonu", "Temp": "Ateş", "SBP": "Sistolik tansiyon", "MAP": "Ortalama tansiyon",
     "DBP": "Diyastolik tansiyon", "Resp": "Solunum sayısı", "EtCO2": "EtCO2", "BaseExcess": "Baz açığı",

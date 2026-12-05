@@ -1,6 +1,6 @@
 """Builds the "training without the ICU unit fields" report and figure from the outputs of 28_no_unit_features.py.
 
-The figure is made in two languages (English for the report and README.md, Turkish for README.tr.md):
+The figure is made in two languages (English for the report and README.md, Turkish for the Turkish paper):
   no_unit.png   utility and false alarms by unit group on hospital B, two models, 3 seeds
 
 Output: reports/13_icu_unit_fields.md, reports/figures/readme/{,tr/}no_unit.png

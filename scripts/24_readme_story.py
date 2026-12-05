@@ -6,7 +6,7 @@ Summaries of the detailed figures of step 16. Each card carries a single message
   story_3_negative.png     shortcut-free training does not fix hospital B
   story_4_adaptation.png   fine-tuning with local data does
 
-Output: reports/figures/readme/story_*.png (English), reports/figures/readme/tr/story_*.png (Turkish)
+Output: reports/figures/readme/story_*.png
 Run:  python scripts/24_readme_story.py   (after steps 17, 19 and 21)
 """
 
@@ -22,7 +22,7 @@ import pandas as pd
 from sepsisai.config import DATASET_PARQUET, FIGURES_DIR, LABEL, REPORTS_DIR
 
 RESULTS_DIR = REPORTS_DIR / "results"
-OUT_DIRS = {"en": FIGURES_DIR / "readme", "tr": FIGURES_DIR / "readme" / "tr"}
+OUT_DIRS = {"en": FIGURES_DIR / "readme"}
 
 SURFACE, INK, INK_2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 BLUE, ORANGE, AQUA, VIOLET, PINK = "#2a78d6", "#eb6834", "#1baf7a", "#6250d6", "#e87ba4"
@@ -45,25 +45,6 @@ TEXT = {
         "s4_x": "Hospital-B patients used", "s4_y": "Utility on B, first 48 h",
         "s4_lines": {"finetune": "Fine-tuning", "threshold": "Threshold only", "no_adapt": "No adaptation"},
         "num": lambda v, d=3: f"{v:.{d}f}", "pct": lambda v: f"{v:.0f}%", "int": lambda n: f"{n:,}",
-    },
-    "tr": {
-        "s1_title": "Uzun yatış neredeyse sepsis demek",
-        "s1_y": "Kayıtta kalanlar\narasında sepsis", "s1_x": "Yoğun bakımdaki saat",
-        "s1_note": "72. saat: {v}", "s1_all": "tüm hastalar: {v}",
-        "s2_title": "İlk 48 saatte skor yarıya iniyor",
-        "s2_x": "Kaydın değerlendirilen kısmı", "s2_y": "Normalize utility",
-        "s2_h": ["24 sa", "36 sa", "48 sa", "60 sa", "tamamı"],
-        "s2_lines": {"internal": "LightGBM, iç test", "external": "LightGBM, B hastanesi", "sirs": "SIRS, iç test"},
-        "s2_band": "burada kısayol çalışamaz",
-        "s3_title": "Kısayolsuz eğitim de B'ye taşınmıyor",
-        "s3_x": "B hastanesinde utility, ilk 48 sa\n(3 tohumun ortalaması ± std)",
-        "s3_variants": {"lgbm": "Mevcut model", "lgbm_no_time": "Zaman bilgisi yok",
-                        "lgbm_h48": "İlk 48 sa ile eğitim", "lgbm_h48_no_time": "İlk 48 sa, zamansız"},
-        "s4_title": "Yerel veri sorunu çözüyor",
-        "s4_x": "B hastanesinden kullanılan hasta", "s4_y": "B'de utility, ilk 48 sa",
-        "s4_lines": {"finetune": "İnce ayar", "threshold": "Sadece eşik", "no_adapt": "Uyarlama yok"},
-        "num": lambda v, d=3: f"{v:.{d}f}".replace(".", ","), "pct": lambda v: f"%{v:.0f}",
-        "int": lambda n: f"{n:,}".replace(",", "."),
     },
 }
 
@@ -204,9 +185,9 @@ def story_adaptation(lang) -> None:
 
 if __name__ == "__main__":
     curve = stay_share()
-    for lang in ["en", "tr"]:
+    for lang in OUT_DIRS:
         story_shortcut(lang, *curve)
         story_impact(lang)
         story_negative(lang)
         story_adaptation(lang)
-    print(f"Kaydedildi: {OUT_DIRS['en']} ve {OUT_DIRS['tr']} (her birinde 4 kart)")
+    print(f"Saved 4 cards to {OUT_DIRS['en']}")

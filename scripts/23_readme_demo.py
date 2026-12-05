@@ -8,7 +8,7 @@ The patient is chosen by rule (not by hand): a septic patient from the internal 
 whose first alarm comes 5–9 hours before clinical sepsis onset, with no alarm before the ideal window, and with the
 most complete vital-sign measurements.
 
-Output: assets/demo.gif (English), assets/demo_tr.gif (Turkish)
+Output: assets/demo.gif
 Run:  python scripts/23_readme_demo.py   (after steps 06, 08 and 13)
 """
 
@@ -28,7 +28,7 @@ from sepsisai.features import feature_label
 from sepsisai.modeling import load_lgbm, shap_values
 
 RESULTS_DIR = REPORTS_DIR / "results"
-OUT = {"en": ROOT / "assets" / "demo.gif", "tr": ROOT / "assets" / "demo_tr.gif"}
+OUT = {"en": ROOT / "assets" / "demo.gif"}
 MODEL, SETUP = "lgbm", "internal"
 
 SURFACE, INK, INK_2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
@@ -42,14 +42,6 @@ TEXT = {
         "alarm": "ALARM", "quiet": "monitoring", "reasons": "Top reasons right now (SHAP)",
         "lead": "{h} h before clinical sepsis", "not_measured": "not measured",
         "age": "{age} y, {sex}", "sex": {0: "female", 1: "male"},
-    },
-    "tr": {
-        "risk": "Sepsis riski (LightGBM)", "threshold": "alarm eşiği", "onset": "klinik sepsis",
-        "window": "ideal alarm penceresi", "hr": "Nabız (atım/dk)", "temp": "Ateş (°C)",
-        "hour": "Yoğun bakımdaki saat", "patient": "Test setinden bir hasta", "now": "Saat", "score": "risk",
-        "alarm": "ALARM", "quiet": "izleniyor", "reasons": "Şu anki en güçlü nedenler (SHAP)",
-        "lead": "klinik sepsisten {h} sa önce", "not_measured": "ölçülmedi",
-        "age": "{age} yaş, {sex}", "sex": {0: "kadın", 1: "erkek"},
     },
 }
 
@@ -198,7 +190,7 @@ def main() -> None:
         durations = [220] * (len(frames) - 1) + [3500]
         path.parent.mkdir(parents=True, exist_ok=True)
         frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
-        print(f"{path.relative_to(ROOT)}: {len(frames)} kare, {path.stat().st_size / 1e6:.2f} MB")
+        print(f"{path.relative_to(ROOT)}: {len(frames)} frames, {path.stat().st_size / 1e6:.2f} MB")
 
 
 if __name__ == "__main__":
