@@ -1,10 +1,10 @@
-"""İndirilen zip arşivlerindeki hasta dosyalarını tek bir Parquet tablosunda birleştirir.
+"""Combines the patient files in the downloaded zip archives into a single Parquet table.
 
-Çıktı: data/processed/sepsis.parquet
-Her satır = bir hastanın yoğun bakımdaki bir saati.
-Eklenen sütunlar: patient_id, hospital (A/B), hour (yatıştan itibaren saat, 0'dan başlar)
+Output: data/processed/sepsis.parquet
+Each row = one hour of one patient in the ICU.
+Added columns: patient_id, hospital (A/B), hour (hours since ICU admission, starting at 0)
 
-Çalıştırma:  python scripts/02_build_parquet.py
+Run:  python scripts/02_build_parquet.py
 """
 
 import zipfile
@@ -18,7 +18,7 @@ from sepsisai.config import DATASET_PARQUET, HOSPITALS, LABEL, RAW_DIR
 def read_hospital(hospital: str, folder: str) -> list[pd.DataFrame]:
     frames = []
     with zipfile.ZipFile(RAW_DIR / f"{folder}.zip") as zf:
-        for name in tqdm(sorted(zf.namelist()), desc=f"Hastane {hospital}"):
+        for name in tqdm(sorted(zf.namelist()), desc=f"Hospital {hospital}"):
             with zf.open(name) as f:
                 df = pd.read_csv(f, sep="|")
             df.insert(0, "hour", range(len(df)))
@@ -39,7 +39,7 @@ def main() -> None:
 
     DATASET_PARQUET.parent.mkdir(parents=True, exist_ok=True)
     data.to_parquet(DATASET_PARQUET, index=False)
-    print(f"{data['patient_id'].nunique()} hasta, {len(data):,} saat -> {DATASET_PARQUET}")
+    print(f"{data['patient_id'].nunique()} patients, {len(data):,} hours -> {DATASET_PARQUET}")
 
 
 if __name__ == "__main__":

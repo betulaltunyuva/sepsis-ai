@@ -1,0 +1,211 @@
+# Erken Sepsis Tahmininde Kayıt Uzunluğu Kısayolu ve Hastane Değişimi: PhysioNet/CinC 2019 Verisi Üzerinde Yeniden Değerlendirme
+
+**Betül ALTUNYUVA**
+
+*Taslak · Aralık 2026* · [English version](SepsisAI_paper.md)
+
+> **Yazara not (göndermeden önce silinecek):** kurum ve iletişim bilgileri boş bırakıldı. Aşağıdaki kaynaklar yerleşik oldukları için seçildi; yine de her atıf, sayfa numarası ve yıl özgün kaynakla karşılaştırılmalı. Kayıt uzunluğu artefaktının (Bölüm 3.2) daha önce tanımlanıp tanımlanmadığını görmek için kısa bir literatür taraması da gerekiyor; metin o zamana kadar bilerek yenilik iddiasından kaçınıyor.
+
+---
+
+## Özet
+
+**Arka plan.** Erken sepsis tahmini için makine öğrenmesi modelleri sıklıkla PhysioNet/Computing in Cardiology Challenge 2019 verisi üzerinde, yarışmanın normalize utility skoru ve tam yoğun bakım kayıtları kullanılarak geliştirilir ve karşılaştırılır.
+
+**Yöntem.** İki hastaneden (A ve B) 40.336 yoğun bakım hastası üzerinde klinik kuralları (SIRS, qSOFA), lojistik regresyonu, 194 nedensel saatlik özellikle LightGBM'i ve nedensel GRU ile Transformer dizi modellerini eğittik. Hasta düzeyinde bölme, görülmemiş hastanede dış doğrulama, hasta düzeyinde bootstrap güven aralıkları ve birden çok rastgele tohum kullandık. Ardından alarmları TreeSHAP ile açıkladık, tüm modelleri her hastanın ilk *H* saatinde yeniden değerlendirdik, kayıt uzunluğundan yararlanamayan modeller eğittik, yeni hastaneden 250–10.000 hastayla hastane uyarlamasını test ettik; kalibrasyonu, yerel yeniden kalibrasyonu ve alt grup performansını inceledik.
+
+**Bulgular.** Tam kayıtlarda LightGBM 0,451 utility'ye ulaştı (%95 GA 0,414–0,489; SIRS: 0,083), ancak A hastanesinde eğitilip B hastanesinde test edildiğinde 0,262'ye düştü. SHAP, alarmların %40'ında en büyük nedenin "yoğun bakımdaki saat" olduğunu gösterdi. Nedeni veride: sepsisli hastaların kayıtları başlangıçtan en fazla ~3 saat sonra bitiyor, sepsis olmayan yatışların ise %99,4'ü 60 saatten kısa; bu yüzden 72. saatte hâlâ kaydı süren hastaların %83'ü sepsisli. Değerlendirmeyi bu etkinin çalışamadığı ilk 48 saatle sınırlamak iç skoru yarıya indirdi (0,234) ve dış skoru klinik kural düzeyine getirdi (0,012'ye karşı 0,023); buna karşın sabit yoğun bakım saatinde ayırt etme gücü gerçekti (AUROC 0,79–0,84). Kısayol olmadan eğitmek aktarımı düzeltmedi (sürümler arasında 0,009–0,036, üç tohumun ortalaması). A hastanesi modelini yerel veriyle ince ayarlamak ise düzeltti: B hastanesinin ilk 48 saatindeki utility 5.000 yerel hastayla 0,023'ten 0,134 ± 0,007'ye, 10.000 hastayla 0,173 ± 0,020'ye yükseldi; yalnızca alarm eşiğini yeniden ayarlamanın etkisi olmadı. Model içeride iyi kalibre idi (beklenen/gözlenen oranı 0,98), B hastanesinde ise riski düşük tahmin etti (0,72, kalibrasyon eğimi 0,66); yerel yeniden kalibrasyon olasılıkları düzeltti ama alarm utility'sini düzeltmedi. Yaş ve cinsiyete göre anlamlı fark bulunmadı; B hastanesinde alarm yükü yoğun bakım türüne göre değişti.
+
+**Sonuç.** Bu veri setinde tam kayıt utility'si, kayıtların kesilme biçimi nedeniyle performansı abartıyor ve modeller yerel veri olmadan yeni bir hastaneye aktarılamıyor. Ufku sınırlanmış ve zamana göre katmanlanmış değerlendirmeyi, birden çok tohumu ve birkaç bin yoğun bakım yatışı düzeyinde yerel ince ayar planlamasını öneriyoruz; gösterilen risk yüzdeleri de yerel yeniden kalibrasyon gerektiriyor.
+
+---
+
+## 1. Giriş
+
+Sepsis, enfeksiyona karşı düzensiz konak yanıtının yol açtığı, hayatı tehdit eden organ işlev bozukluğudur [1]. Erken tedavi sonuçları iyileştirir; bu da rutin olarak toplanan yaşamsal bulgulardan ve laboratuvar değerlerinden sepsisi klinik tanıdan saatler önce tahmin eden pek çok modeli motive etmiştir. PhysioNet/Computing in Cardiology Challenge 2019 [2] yaygın kullanılan bir açık kıyaslama sağladı: iki hastanedeki yoğun bakım hastalarının saatlik verisi, Sepsis-3 ile tanımlanan klinik başlangıçtan altı saat önce pozitife dönen bir etiket ve zamanında alarmları ödüllendirip geç ya da yanlış alarmları cezalandıran *normalize utility* skoru.
+
+Klinik makine öğrenmesinde iki kaygı tekrar tekrar karşımıza çıkar. Birincisi, modeller *kısayollar* öğrenebilir: belirli bir veri setinde etiketi klinik mekanizmayla ilgisiz nedenlerle tahmin eden özellikler [3, 4]. İkincisi, bir hastanede doğrulanan modeller başka bir hastanede sıklıkla kötüleşir [4, 5]. Bu çalışma, ikisinin PhysioNet 2019 verisinde erken sepsis tahminini ne kadar etkilediğini ve bunlara karşı ne yapılabileceğini soruyor. Katkılarımız:
+
+1. Özenli bir temel: klinik kurallar, lojistik regresyon, LightGBM ve nedensel dizi modelleri; hasta düzeyinde bölme, görülmemiş hastane testi, bootstrap güven aralıkları ve birden çok tohumla değerlendirildi.
+2. Açıklamadan doğan bir bulgu: alarm düzeyinde SHAP analizi bir kayıt uzunluğu kısayolunu ortaya çıkarıyor ve veri bunun neden var olduğunu gösteriyor.
+3. Ufku sınırlanmış ve zamana göre katmanlanmış değerlendirmeyle bu kısayolun etkisinin ölçülmesi.
+4. Olumsuz bir sonuç: kısayolu öğrenemeyen modeller daha iyi aktarılmıyor.
+5. Ne kadar yerel veri gerektiğini ölçen bir hastane uyarlama deneyi.
+6. Yerel yeniden kalibrasyonun olasılıkları düzelttiğini ama alarmları düzeltmediğini, alarm yükünün de yaş ya da cinsiyete değil yoğun bakım türüne bağlı olduğunu gösteren bir kalibrasyon ve alt grup analizi.
+
+## 2. Veri ve yöntem
+
+### 2.1 Veri
+
+Yarışmanın açık eğitim verisi, A hastanesinden (20.336; %8,8 sepsis) ve B hastanesinden (20.000; %5,7 sepsis) 40.336 yoğun bakım hastasını; 40 değişkenli 1.552.210 saatlik kaydı içerir: 8 yaşamsal bulgu, 26 laboratuvar değeri ve 6 demografik/yatış alanı [2]. `SepsisLabel`, klinik sepsis zamanı *t*<sub>sepsis</sub>'ten altı saat önceden itibaren 1'dir. Saatlerin yalnızca %1,8'i pozitiftir ve herhangi bir saatte laboratuvar değerlerinin %83–99'u eksiktir.
+
+### 2.2 Değerlendirme protokolü
+
+- **Bölme.** Hastalar (saatler değil) hastaneye ve sepsis durumuna göre tabakalanarak 70/15/15 oranında eğitim, doğrulama ve test kümelerine ayrıldı.
+- **Dış doğrulama.** Modeller ayrıca yalnızca A hastanesinde eğitilip A'nın ayrılmış hastalarında (A → A) ve B hastanesinin tamamında (A → B) değerlendirildi.
+- **Metrik.** Yarışmanın normalize utility'si [2]; vektörel olarak yeniden yazıldı ve referans kodun satır satır aktarımıyla doğrulandı. AUROC ve AUPRC ikincil metrik olarak raporlandı.
+- **Eşikler** her zaman doğrulama verisinde seçildi, asla test verisinde seçilmedi.
+- **Belirsizlik.** Modeller arasında eşleştirilmiş 1.000 hasta düzeyinde bootstrap yeniden örneklemesinden %95 güven aralıkları; temel deneyler üç rastgele tohumla (42, 7, 123) tekrarlandı.
+
+### 2.3 Özellikler ve modeller
+
+LightGBM [6], yalnızca o saate kadar mevcut veriden hesaplanan 194 saatlik özellik kullandı: son gözlenen değerler, ölçüm geçmişi (son ölçümden bu yana geçen saat, ölçüm sayısı ve sıklığı), yaşamsal bulguların altı saatlik eğilimleri, son iki laboratuvar sonucu arasındaki değişim ve klinik skorlar (şok indeksi, SIRS, qSOFA, kısmi bir SOFA skoru ve 24 saatlik artışı). Birim testleri, bir kaydın *t* saatinde kesilmesinin *t* saatindeki özellikleri asla değiştirmediğini ve hastaların birbirini asla etkilemediğini doğruluyor.
+
+Dizi modelleri saat başına 109 ham girdi aldı (GRU-D [7] yaklaşımıyla 34 değişken için son değer, gözlem maskesi ve son ölçümden bu yana geçen sürenin logaritması; artı statik alanlar). GRU [8], 128 birimlik bir girdi gömmesi ve iki tek yönlü katman kullandı; Transformer [9], öğrenilen konumlarla 64 boyutlu gömme, iki kodlayıcı katman, dört başlık ve nedensel dikkat maskesi kullandı. İkisi de ağırlıklı saatlik çapraz entropiyle ve doğrulama AUPRC'sine göre erken durdurmayla eğitildi; testler gelecekteki girdilerin ve dolgunun daha önceki çıktıları asla değiştirmediğini doğruluyor.
+
+### 2.4 Açıklama, kısayol analizi ve uyarlama
+
+- **SHAP.** LightGBM için kesin TreeSHAP değerleri [10, 11]; rastgele test saatleri ve her alarm saati için hesaplandı.
+- **Ufuk değerlendirmesi.** Her model, her hastanın ilk *H* ∈ {24, 36, 48, 60} saatinde yeniden değerlendirildi; eşik, doğrulama kümesinin aynı ufkunda yeniden ayarlandı.
+- **Zamana göre katmanlı AUROC.** Ayırt etme gücü, yoğun bakım süresinin 12 saatlik dilimleri içinde ölçüldü; bu, yatış süresinin etkisini nötrler.
+- **Kısayolsuz eğitim.** Dört LightGBM sürümü (tam kayıt ya da ilk 48 saat eğitim verisi, zaman özellikleriyle ya da onlarsız), her biri üç tohumla.
+- **Hastane uyarlaması.** B hastanesi bir uyarlama havuzuna ve uyarlamada asla kullanılmayan 10.000 hastalık bir test kümesine (ilk 48 saatte sepsis olan 368 hasta) ayrıldı. Havuzdan her boyut için beş tekrarla 250–10.000 hasta çekildi. Stratejiler: uyarlama yok; yalnızca eşiği yeniden ayarlama; ince ayar (A hastanesi modeline öğrenme oranı 0,02 ile 100 ek ağaç, örneğin %70'i kullanılarak, eşik kalan %30'da); yalnızca B hastanesi örneğiyle eğitilmiş bir model; ve yerel ayarlanmış eşikli SIRS.
+- **Kalibrasyon.** Beklenen/gözlenen oranı (B/G), genel kalibrasyon (calibration-in-the-large), kalibrasyon eğimi (etiketin tahminin logitine lojistik regresyonu), Brier skoru, 20 eşit sayılı dilimde beklenen kalibrasyon hatası ve güvenilirlik eğrileri [12]; 200 hasta düzeyinde bootstrap yeniden örneklemesiyle. B hastanesinin uyarlama örnekleri ayrıca Platt ölçekleme [13] ve izotonik regresyon [14] için kullanıldı; A hastanesinin olasılık eşiği korundu.
+- **Alt gruplar.** Yaş (<45, 45–64, 65–79, ≥80), cinsiyet, yoğun bakım türü (dahili, cerrahi, kayıtlı değil) ve içeride hastane. Hasta düzeyinde bootstrap güven aralıklarıyla tam kayıtlarda utility ve ilk 48 saatte AUROC; en iyi ve en kötü grup arasındaki farklar bağımsız bootstrap yeniden örneklemeleriyle test edildi.
+
+## 3. Bulgular
+
+### 3.1 Standart değerlendirme
+
+![Tüm modellerin %95 güven aralıklı utility'si](../reports/figures/readme/tr/results.png)
+
+**Tablo 1.** Tam kayıtlarda normalize utility (%95 GA).
+
+| Model | İç test | A → A | A → B |
+|---|:---:|:---:|:---:|
+| LightGBM (194 özellik) | **0,451** (0,414–0,489) | **0,422** (0,374–0,468) | 0,262 (0,237–0,290) |
+| LightGBM, zaman özellikleri yok | 0,419 (0,378–0,458) | 0,364 (0,319–0,414) | 0,240 (0,215–0,264) |
+| Nedensel Transformer | 0,365 (0,324–0,401) | 0,380 (0,329–0,426) | 0,272 (0,245–0,299) |
+| GRU | 0,369 (0,328–0,408) | 0,325 (0,269–0,373) | 0,164 (0,137–0,191) |
+| Lojistik regresyon | 0,322 | 0,357 | 0,238 |
+| SIRS | 0,083 | 0,053 | −0,014 |
+
+LightGBM aynı hastanelerde en iyisiydi (iç AUROC 0,852). B hastanesinde tek bir çalıştırma Transformer'ın daha iyi genelleştiğini düşündürdü (0,272'ye karşı 0,262), ancak eşleştirilmiş bootstrap farkı sıfırdan ayırt edilemedi (+0,010, GA −0,007 ile +0,026) ve üç tohumun ortalaması ikisi için de 0,268 oldu. Transformer tohumlar arasında daha kararlıydı (SS 0,005'e karşı 0,013).
+
+### 3.2 Bir kayıt uzunluğu kısayolu
+
+İç test kümesinde tam modelin alarmlarının %40'ında en büyük tekil SHAP katkısı "yoğun bakımdaki saat" idi ve alarmların %45'ini yatışla ilgili özellikler yönlendirdi. Zaman özelliklerini çıkarmak yalnızca 0,033 utility kaybettirdi; bu da söz konusu bağımlılığı gizlemişti.
+
+![Hâlâ kaydı süren hastalar arasında sepsis oranı](../reports/figures/readme/tr/shortcut.png)
+
+Neden, kayıtların bitiş biçiminde. Sepsisli hastaların kayıtları *t*<sub>sepsis</sub>'ten en fazla yaklaşık üç saat sonra bitiyor (%64'ünde tam üç saat, %27'sinde iki saat); bu da utility penceresinin kapandığı nokta. Buna karşın sepsis olmayan yatışların %99,4'ü 60 saatten kısa. Sonuç olarak hâlâ kaydı süren hastalar arasında sepsisli olanların payı genelde %7,3'ten 72. saatte %83'e (1.030 hasta) çıkıyor. Nedensel bir model kaydın ne zaman biteceğini göremez, dolayısıyla bu bir sızıntı değil; ama "hâlâ yoğun bakımda olmak" burada gerçek bir yoğun bakımda taşımayacağı bir bilgi taşıyor.
+
+### 3.3 Kısayolun etkisi
+
+![Değerlendirilen ufka göre utility](../reports/figures/readme/tr/truncation_horizon.png)
+
+**Tablo 2.** Her hastanın ilk 48 saatinde utility (%95 GA).
+
+| Model | İç test | A → B |
+|---|:---:|:---:|
+| LightGBM | 0,234 (0,174–0,288) | 0,012 (−0,017–0,042) |
+| LightGBM, zaman özellikleri yok | 0,212 (0,141–0,269) | 0,049 (0,020–0,076) |
+| GRU | 0,162 (0,105–0,215) | −0,027 (−0,056–0,002) |
+| Nedensel Transformer | 0,102 (0,049–0,147) | 0,024 (−0,006–0,051) |
+| SIRS | 0,008 (−0,005–0,023) | 0,023 (0,014–0,035) |
+
+İlk 48 saatle sınırlandığında LightGBM'in iç utility'si 0,451'den 0,234'e düştü. Bu şişmenin bir kısmı modelden değil, değerlendirilen popülasyondan geliyor: hiç zaman bilgisi kullanmayan SIRS de 0,008'den (ilk 48 saat) 0,083'e (tam kayıt) yükseldi, çünkü 60. saatten sonra neredeyse her alarm sepsisli bir hastaya denk geliyor. B hastanesinde LightGBM ilk 48 saatte SIRS'ten ayırt edilemedi (fark −0,012, GA −0,041 ile +0,018); tam kayıttaki 0,262'lik skorunun neredeyse tamamı 60. saatten sonra geldi (ilk 60 saatte 0,047).
+
+Fizyolojik sinyalin kendisi gerçekti. İlk 48 saatin 12 saatlik yoğun bakım dilimleri içinde LightGBM'in iç test AUROC'u 0,79–0,84 idi; yalnızca saati bilen bir skor ise 0,48–0,56'ya ulaştı. Zorluk, utility'nin ödüllendirdiği *zamanlamada*, özellikle yatıştan kısa süre sonra sepsis gelişen hastalarda.
+
+### 3.4 Kısayol olmadan eğitim
+
+![Kısayolsuz eğitim](../reports/figures/readme/tr/shortcut_free.png)
+
+**Tablo 3.** İlk 48 saatte utility, üç tohumda ortalama ± SS.
+
+| Sürüm | İç test | A → A | A → B |
+|---|:---:|:---:|:---:|
+| Tam kayıt, tüm özellikler | 0,220 ± 0,012 | 0,172 ± 0,009 | 0,027 ± 0,024 |
+| Tam kayıt, zaman özellikleri yok | 0,202 ± 0,014 | 0,149 ± 0,012 | 0,036 ± 0,016 |
+| Yalnızca ilk 48 sa | 0,216 ± 0,016 | 0,149 ± 0,004 | 0,020 ± 0,010 |
+| Yalnızca ilk 48 sa, zaman özellikleri yok | 0,201 ± 0,005 | 0,149 ± 0,015 | 0,009 ± 0,010 |
+| SIRS | 0,008 | 0,001 | 0,023 |
+
+Yalnızca ilk 48 saatte eğitmek kısayolu öğrenme fırsatını ortadan kaldırıyor ve içeride neredeyse hiçbir şey kaybettirmiyor (0,216'ya karşı 0,220); zaman özelliklerinin SHAP payını da %9,1'den %6,7'ye düşürdü. Aktarımı ise **iyileştirmedi**: B hastanesinde tüm sürümler klinik kural düzeyinde kaldı ve farklar tohumdan tohuma değişimden büyük değildi.
+
+Tek tohumlu iki sonuç tekrarlamada ayakta kalmadı. 42 tohumuyla, zaman özellikleri olmayan model B hastanesinde tam modelden anlamlı olarak daha iyi göründü (+0,037, GA +0,022 ile +0,053), ilk 48 saat eğitimi de anlamlı olarak daha iyi göründü (+0,020, GA +0,003 ile +0,036); üç tohumun ortalamasında iki fark da tutarlı değildi. Hasta düzeyinde bootstrap aralıkları test kümesi değişkenliğini yakalar, eğitim rastlantısallığını yakalamaz.
+
+### 3.5 Hastane uyarlaması
+
+![Hastane uyarlaması](../reports/figures/readme/tr/adaptation.png)
+
+**Tablo 4.** B hastanesinin ayrılmış test kümesinde (ilk 48 saat) utility, beş tekrarda ortalama ± SS.
+
+| Kullanılan B hastanesi hastası | 250 | 1.000 | 2.500 | 5.000 | 10.000 |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Örnekteki sepsisli hasta (ortalama) | 10 | 37 | 94 | 190 | 375 |
+| Uyarlama yok | 0,023 | 0,023 | 0,023 | 0,023 | 0,023 |
+| Yalnızca eşiği yeniden ayarlama | 0,011 ± 0,015 | 0,014 ± 0,009 | 0,018 ± 0,011 | 0,022 ± 0,001 | 0,021 ± 0,000 |
+| **İnce ayar** | 0,025 ± 0,062 | 0,075 ± 0,041 | 0,068 ± 0,047 | **0,134 ± 0,007** | **0,173 ± 0,020** |
+| Yalnızca B hastanesi modeli | −0,017 ± 0,045 | 0,019 ± 0,053 | 0,053 ± 0,029 | 0,112 ± 0,018 | 0,139 ± 0,021 |
+| SIRS, yerel eşik | 0,008 ± 0,009 | 0,008 ± 0,009 | 0,011 ± 0,008 | 0,015 ± 0,000 | 0,015 ± 0,000 |
+
+Yalnızca eşiği yeniden ayarlamanın hiçbir örnek boyutunda etkisi olmadı; A hastanesi modelinin B hastanesindeki AUROC'u (0,709) sorunun çalışma noktasında değil sıralamada olduğunu gösteriyor. İnce ayar 5.000 hastadan (yaklaşık 190 sepsisli) itibaren tutarlı hale geldi ve 10.000 hastayla 0,173'e ulaştı; bu, aynı modelin kendi hastanesindeki skorunun (0,149) üzerinde. İlk tekrarda uyarlama yokluğuna göre kazanç +0,132 idi (GA +0,094 ile +0,169). Her boyutta yalnızca B hastanesi verisiyle eğitilmiş modeli geride bıraktı (10.000'de 0,173'e karşı 0,139; fark −0,047, GA −0,077 ile −0,015). Yaklaşık 2.500 hastanın altında kazanç tekrarlar arasında çok değişti (SS 0,04–0,06), oysa AUROC 250 hastayla bile 0,709'dan 0,742'ye yükseldi. Olası darboğaz, bir avuç sepsisli hastadan eşik seçmek.
+
+### 3.6 Kalibrasyon ve alt gruplar
+
+![Kalibrasyon eğrileri](../reports/figures/readme/tr/calibration.png)
+
+**Tablo 5.** Ana LightGBM modelinin her hastanın ilk 48 saatindeki kalibrasyonu (%95 GA).
+
+| Test kümesi | B/G | Genel kalibrasyon | Eğim | AUROC |
+|---|:---:|:---:|:---:|:---:|
+| İç test | 0,98 (0,88–1,12) | 0,02 (−0,11–0,14) | 1,05 (0,98–1,13) | 0,815 |
+| A → A | 0,83 (0,72–1,00) | 0,19 (0,00–0,35) | 0,83 (0,73–0,93) | 0,773 |
+| A → B | 0,72 (0,67–0,79) | 0,34 (0,25–0,41) | 0,66 (0,60–0,73) | 0,683 |
+
+Model iç test kümesinde iyi kalibre idi: tahmini riski yaklaşık %5 olan saatlerde pozitif etiket oranı da yaklaşık %5'ti. B hastanesinde riski yaklaşık %28 düşük tahmin etti ve tahminleri fazla uçtaydı. Kısayol kalibrasyonu da etkiledi: B hastanesinin tam kayıtlarında aynı model riski *yüksek* tahmin etti (B/G 1,25, GA 1,13–1,39); yani hatanın yönü hangi saatlerin değerlendirildiğine bağlıydı. İlk 48 saat modeli ilk 48 saatte benzer davrandı (B'de B/G 0,74, eğim 0,73) ve tam kayıtlarda riski düşük tahmin etti (B/G 0,55–0,73); geç ve çoğunlukla sepsisli saatleri hiç görmemiş bir modelden beklenen de buydu.
+
+A hastanesinin ilk 48 saat modelini B hastanesi hastalarıyla (Bölüm 3.5'teki örneklerin aynısı) yeniden kalibre etmek olasılıklarını düzeltti: 5.000 hastayla Platt ölçekleme B/G 1,04 ± 0,06 ve eğim 1,02 ± 0,06 verdi; 250 hasta ise kararsız sonuç verdi (B/G SS 0,40). A hastanesinin olasılık eşiği korunduğunda utility iyileşmedi (0,021 ± 0,002; uyarlama olmadan 0,023; izotonik regresyon 0,012 ± 0,012). Eşik, olasılıklar yanlış olduğu için değil, model B hastanesi hastalarını kötü sıraladığı için aktarılamıyor.
+
+![Alt grup performansı](../reports/figures/readme/tr/subgroups.png)
+
+Ana modelin alt grupları arasında iç test kümesinde yaşa ya da cinsiyete göre hiçbir fark anlamlı değildi; en düşük grup 80 yaş ve üzeriydi (0,371; 65–79 yaş için 0,485; fark 0,114, GA −0,002 ile 0,230). B hastanesinde dahili yoğun bakım hastaları 0,178, yoğun bakım birimi kayıtlı olmayan hastalar 0,312 aldı (fark 0,134, GA 0,069 ile 0,199); AUROC neredeyse aynıydı (0,688'e karşı 0,675). Fark yanlış alarmlardan geldi (sepsis olmayan hastaların %46'sına karşı %20'sinde alarm). Birim alanları model girdisi ve A hastanesi hastalarının yaklaşık yarısında eksik; bir açıklama, modelin "birim kayıtlı değil" bilgisini düşük risk işareti olarak öğrenmiş olması, bunu aşağıda test ediyoruz. B hastanesinde genç hastaların AUROC'u daha düşüktü (45 yaş altı 0,648, 80 ve üzeri 0,723; fark 0,074, GA 0,010 ile 0,143); 14 grup farkı düzeltme yapılmadan test edildiği için bu sınırda bir sonuç.
+
+Yoğun bakım birimi farkının birim alanlarının kendisinden kaynaklanıp kaynaklanmadığını test etmek için LightGBM'i `Unit1` ve `Unit2` olmadan yeniden eğittik (192 özellik, üç tohum, iki düzenek). Genel utility tohum değişkenliği içinde değişmedi (iç 0,440'a karşı 0,439; B hastanesi 0,268'e karşı 0,255, üç tohumun ortalaması). 42 tohumuyla B hastanesinde dahili yoğun bakım utility'si anlamlı olarak iyileşti (+0,037, GA +0,018 ile +0,057), ancak bu tohumlar arasında tekrarlanmadı (0,178 → 0,174, 0,178 → 0,215, 0,224 → 0,216). Yanlış alarmlar birimler arasında yer değiştirdi (sepsis olmayan hastaların dahili yoğun bakımda %42 → %32'si, cerrahi yoğun bakımda %36 → %48'i), birim içi AUROC değişmedi ve birimi kayıtlı olmayan hastalarla dahili yoğun bakım hastaları arasındaki fark yalnızca 0,115'ten 0,093'e daraldı. Dolayısıyla birim alanları ana neden değil; tüm yoğun bakım türleri için tek bir eşik kullanmak daha olası bir neden.
+
+Ardından modeli sabit tutup yalnızca alarm eşiğini değiştirdik ve B hastanesinin ayrılmış yarısında (10.000 hasta) üç kuralı karşılaştırdık: tek eşik, utility'yi en yükseğe çıkaran birime özgü eşikler ve her birime tek eşiğin genelde verdiği yanlış alarm oranının aynısını veren birime özgü eşikler. Eşikler A hastanesinde ya da B hastanesinin uyarlama havuzundan (Bölüm 3.5) 1.000–10.000 hastada, üç tohumla seçildi. Utility'yi en yükseğe çıkaran birime özgü eşikler yardımcı olmadı (fark −0,001, GA −0,004 ile +0,002, 42 tohumuyla) ve 1.000 yerel hastayla zarar verdi (0,257'ye karşı 0,270). Yerel veride seçilen eşit yanlış alarm eşikleri, birimler arasındaki yanlış alarm farkını 24 yüzde puanından 3'e indirdi; genel yanlış alarm oranını ve zamanında yakalamayı değiştirmedi ve utility'yi 0,277'den 0,286'ya çıkardı (42 tohumu: +0,013, GA +0,003 ile +0,022; üç tohumda da daha yüksek); 1.000 yerel hasta yetti. A hastanesinde ayarlanan aynı kural, B hastanesinin cerrahi yoğun bakımında yanlış alarmları ikiye katladı (%69). Birimler arasındaki utility farkı kaldı, çünkü aynı yanlış alarm oranında dahili yoğun bakımda sepsis daha az zamanında yakalandı (%58'e karşı %64 ve %72).
+
+### 3.7 Alarm yükü
+
+Tam kayıtlarda utility'yi en yükseğe çıkaran eşikte LightGBM, sepsisli hastaların %82'si için ideal pencerede (başlangıçtan 12 saat önce ile 3 saat sonra arası) alarm verdi; ancak sepsis olmayan hastaların %30'u en az bir yanlış alarm aldı ve sepsisli hastaların %57'si ilk alarmını başlangıçtan 12 saatten daha önce aldı. Riskin son üç saatte ortalamasını almak, hasta-günü başına yeni alarmları %29 azalttı (0,47'den 0,33'e); utility ise neredeyse değişmedi (0,450).
+
+## 4. Tartışma
+
+**Bu veri setinde tam kayıt utility'si iyimser.** Kayıt uzunluğu artefaktı, yoğun bakımda geçen süreyle ilişkili her sinyali ödüllendiriyor; zamandan habersiz bir kural bile geç ve çoğunlukla sepsisli popülasyondan yararlanıyor. Dolayısıyla bu veri üzerindeki karşılaştırmalar ufku sınırlanmış utility'yi ve zamana göre katmanlanmış ayırt etme gücünü de raporlamalı. Böyle bir bağımlılığı fark etmek için toplu ablasyonlar yetmiyor: zaman özelliklerini çıkarmak utility'yi yalnızca 0,03 değiştirdi, alarm başına açıklamalar ise alarmların %40'ının ona dayandığını gösterdi.
+
+**Hastane değişimi daha büyük sorun ve kısayoldan kaynaklanmıyor.** Kısayolu öğrenemeyen modeller daha iyi aktarılmadı. İki hastane hasta karışımı ve ölçüm pratiği bakımından farklı (örneğin EtCO2 A hastanesinde hiç kaydedilmiyor) ve A hastanesi modelinin B hastanesi hastalarını sıralaması zayıf. Yerel kalibrasyonun en ucuz biçimi olan eşiği yeniden ayarlamak bir sıralama sorununu çözemez.
+
+**Kalibrasyon ve aktarım farklı sorunlar.** Bir model kendi hastanesinde iyi kalibre, yeni bir hastanede kötü kalibre olabilir; kayıt uzunluğu artefaktı hatanın yönünü bile tersine çevirebilir. Yerel yeniden kalibrasyon ucuzdur (iki parametre) ve yaklaşık 1.000–5.000 yerel hastayla gösterilen risk yüzdelerini anlamlı kılar, ama sıralamayı, dolayısıyla alarm utility'sini değiştirmez. Alt grup sonuçları da aynı yönü gösteriyor: B hastanesindeki en büyük fark, yoğun bakım türüne bağlı yanlış alarmlarla açıklandı ve birim alanlarını çıkarmak bunu çözmedi. Yaklaşık 1.000 yerel hastada seçilen, yanlış alarm oranını eşitleyen birime özgü eşikler, utility'den ödün vermeden alarm yükünü dengeledi; zamanında yakalamadaki kalan fark model tarafında çalışma gerektiriyor.
+
+**Yerel ince ayar etkili ama veri gerektiriyor.** A hastanesi modelinden başlamak, her örnek boyutunda sıfırdan yerel eğitimden daha iyiydi ve birkaç bin yerel yatış, özgün hastanenin performansını aşmaya yetti. Daha az hastayla sonuç güvenilmezdi; bunun başlıca nedeni çalışma noktası seçmek için yeterli sepsis vakası bulunmaması.
+
+**Yöntemsel dersler.** Tek tohumlu bootstrap aralıkları, tohumlar arasında tekrarlanmayan iki "anlamlı" fark üretti. Hem test kümesi belirsizliğini hem eğitim tohumu değişkenliğini raporlamak gradyan artırmalı modeller için ucuzdur ve rutin olmalıdır.
+
+**Sınırlılıklar.** Yalnızca iki hastane vardı; yarışmanın gizli üçüncü hastanesi açık değil ve uyarlama tek bir yeni hastanede test edildi. Etiketler Sepsis-3 ölçütlerinin geriye dönük uygulanmasından geliyor. Veride etnik köken ya da sosyoekonomik alan yok; bu yüzden adalet analizi yaş, cinsiyet ve yoğun bakım türüyle sınırlı kaldı ve çoklu karşılaştırma düzeltmesi uygulanmadı. Hiperparametreler sistematik olarak ayarlanmadı, ince ayar ayarları sabitti ve ileriye dönük ya da klinik bir değerlendirme yapılmadı. Modeller yalnızca araştırma amaçlıdır ve klinik kararlarda kullanılmamalıdır.
+
+## 5. Sonuç
+
+PhysioNet/CinC 2019 verisinde güçlü bir gradyan artırmalı model klinik kuralları açıkça geride bırakıyor; ancak standart tam kayıt değerlendirmesi, kayıtların kesilme biçimi nedeniyle performansını abartıyor ve model görülmemiş bir hastaneye aktarılamıyor. Kısayolu kaldırmak aktarımı çözmüyor; birkaç bin yerel yoğun bakım yatışıyla ince ayar çözüyor. Bu kıyaslama üzerinde geliştirilen modellere ufku sınırlanmış değerlendirme, zamana göre katmanlanmış ayırt etme gücü, alarm düzeyinde açıklamalar, çok tohumlu raporlama ve açık bir yerel uyarlama planı eşlik etmeli.
+
+## Kod ve veri erişilebilirliği
+
+Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`32`, sırayla çalıştırılır). Veri, PhysioNet'ten Open Data Commons Open Database License altında açık olarak erişilebilir [2].
+
+## Kaynaklar
+
+1. Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). *JAMA*. 2016;315(8):801–810.
+2. Reyna MA, Josef CS, Jeter R, Shashikumar SP, Westover MB, Nemati S, Clifford GD, Sharma A. Early Prediction of Sepsis From Clinical Data: The PhysioNet/Computing in Cardiology Challenge 2019. *Critical Care Medicine*. 2020;48(2):210–217.
+3. Geirhos R, Jacobsen JH, Michaelis C, et al. Shortcut learning in deep neural networks. *Nature Machine Intelligence*. 2020;2:665–673.
+4. Zech JR, Badgeley MA, Liu M, Costa AB, Titano JJ, Oermann EK. Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study. *PLOS Medicine*. 2018;15(11):e1002683.
+5. Wong A, Otles E, Donnelly JP, et al. External Validation of a Widely Implemented Proprietary Sepsis Prediction Model in Hospitalized Patients. *JAMA Internal Medicine*. 2021;181(8):1065–1070.
+6. Ke G, Meng Q, Finley T, et al. LightGBM: A Highly Efficient Gradient Boosting Decision Tree. *Advances in Neural Information Processing Systems* 30. 2017.
+7. Che Z, Purushotham S, Cho K, Sontag D, Liu Y. Recurrent Neural Networks for Multivariate Time Series with Missing Values. *Scientific Reports*. 2018;8:6085.
+8. Cho K, van Merriënboer B, Gulcehre C, et al. Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation. *Proceedings of EMNLP*. 2014.
+9. Vaswani A, Shazeer N, Parmar N, et al. Attention Is All You Need. *Advances in Neural Information Processing Systems* 30. 2017.
+10. Lundberg SM, Lee SI. A Unified Approach to Interpreting Model Predictions. *Advances in Neural Information Processing Systems* 30. 2017.
+11. Lundberg SM, Erion G, Chen H, et al. From local explanations to global understanding with explainable AI for trees. *Nature Machine Intelligence*. 2020;2:56–67.
+12. Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. *BMC Medicine*. 2019;17:230.
+13. Platt J. Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. In: *Advances in Large Margin Classifiers*. MIT Press; 1999.
+14. Zadrozny B, Elkan C. Transforming classifier scores into accurate multiclass probability estimates. *Proceedings of KDD*. 2002.

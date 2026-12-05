@@ -1,4 +1,4 @@
-"""Bootstrap güven aralıklarının tutarlılığını doğrular."""
+"""Checks that the bootstrap confidence intervals are consistent."""
 
 import numpy as np
 import pandas as pd
@@ -18,8 +18,8 @@ def data():
         "SepsisLabel": np.concatenate([lab for lab, _ in patients]),
     })
     labels = df["SepsisLabel"].to_numpy(dtype=bool)
-    good = labels | (rng.random(len(df)) < 0.02)   # etikete yakın tahmin
-    noisy = rng.random(len(df)) < 0.2               # rastgele tahmin
+    good = labels | (rng.random(len(df)) < 0.02)   # prediction close to the label
+    noisy = rng.random(len(df)) < 0.2               # random prediction
     return df, {"good": good, "noisy": noisy}
 
 
@@ -38,12 +38,12 @@ def test_bootstrap_interval_contains_point_and_orders_models(data):
     boot = bootstrap_utility(scorer, preds, n_boot=300)
     point = {k: scorer(p) for k, p in preds.items()}
     s = summarize(boot, point)
-    assert ((s["alt_%95"] <= s["utility"]) & (s["utility"] <= s["üst_%95"])).all()
+    assert ((s["lower_95"] <= s["utility"]) & (s["utility"] <= s["upper_95"])).all()
     c = compare(boot, "good", "noisy")
-    assert c["alt_%95"] > 0 and c["P(fark<=0)"] == 0
+    assert c["lower_95"] > 0 and c["P(diff<=0)"] == 0
 
 
 def test_identical_models_have_zero_difference(data):
     df, preds = data
     boot = bootstrap_utility(UtilityScorer(df), {"a": preds["good"], "b": preds["good"]}, n_boot=50)
-    assert compare(boot, "a", "b")["fark"] == pytest.approx(0)
+    assert compare(boot, "a", "b")["diff"] == pytest.approx(0)

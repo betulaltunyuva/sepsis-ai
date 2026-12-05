@@ -19,7 +19,7 @@ def test_patient_table_groups():
     p = patient_table(pd.DataFrame(rows))
     assert list(p["age_group"]) == ["<45", "45-64", "65-79", "80+"]
     assert list(p["sex"]) == ["female", "male", "male", "female"]
-    assert list(p["unit"]) == ["micu", "sicu", "unknown", "unknown"]  # p4: Unit2 = 0, Unit1 kayıtlı değil
+    assert list(p["unit"]) == ["micu", "sicu", "unknown", "unknown"]  # p4: Unit2 = 0, Unit1 not recorded
     assert list(p["sepsis"]) == [0, 1, 0, 0]
     assert list(p["stay"]) == [3, 3, 3, 3]
 
@@ -35,14 +35,14 @@ def test_bootstrap_auroc_centered_on_point_estimate():
 
 
 def two_group_frame(seed: int = 0):
-    """İki grup: 'noisy' grubunda sepsis olmayan hastaların skorları da yüksek, yani daha yüksek eşik gerekiyor."""
+    """Two groups: in the 'noisy' group non-septic patients also score high, so a higher threshold is needed."""
     rng = np.random.default_rng(seed)
     rows, scores, groups = [], [], []
     for pid in range(600):
         g = "noisy" if pid % 2 else "clean"
         septic = rng.random() < 0.2
         n = 30
-        noise = 0.1 * rng.random()  # hasta başına sabit gürültü: yanlış alarm oranı eşikle düzgün değişir
+        noise = 0.1 * rng.random()  # fixed noise per patient: the false-alarm rate changes smoothly with the threshold
         onset = 20 if septic else n
         for h in range(n):
             label = int(septic and h >= onset - 6)
@@ -61,7 +61,7 @@ def test_group_thresholds_beat_single_threshold():
     scorer = UtilityScorer(f)
     best_single = max(scorer(s >= t) for t in grid)
     assert scorer(apply_thresholds(s, g, th)) >= best_single
-    # Az sepsis hastası olan grup yedek eşiği alır
+    # A group with few septic patients gets the fallback threshold
     assert group_thresholds(f, s, g, grid, fallback=0.123, min_septic=10_000) == {"clean": 0.123, "noisy": 0.123}
 
 

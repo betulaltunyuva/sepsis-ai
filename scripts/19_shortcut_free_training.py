@@ -1,21 +1,21 @@
-"""Kısayola dayanamayan eğitim: kayıt uzunluğu kısayolunu öğrenemeyen modeller başka hastaneye daha iyi taşınır mı?
+"""Shortcut-free training: do models that cannot learn the record-length shortcut transfer better to another hospital?
 
-Dört LightGBM sürümü (hepsi 3 tohumla, iki düzende):
-  lgbm               194 özellik, tam kayıtlarla eğitim (mevcut model)
-  lgbm_no_time       zaman özellikleri yok (ICULOS, *_n), tam kayıtlarla eğitim (mevcut model)
-  lgbm_h48           194 özellik, sadece her hastanın ilk 48 saatiyle eğitim
-  lgbm_h48_no_time   zaman özellikleri yok, sadece ilk 48 saatle eğitim
+Four LightGBM variants (all with 3 seeds, in two setups):
+  lgbm               194 features, trained on full records (current model)
+  lgbm_no_time       no time features (ICULOS, *_n), trained on full records (current model)
+  lgbm_h48           194 features, trained only on the first 48 hours of each patient
+  lgbm_h48_no_time   no time features, trained only on the first 48 hours
 
-Ufukla eğitilen modeller, kayıtta neredeyse sadece sepsis hastalarının kaldığı ileri saatleri hiç görmez.
-Erken durdurma da doğrulama setinin ilk 48 saatinde yapılır.
+The models trained on the horizon never see the late hours in which almost only septic patients remain recorded.
+Early stopping also uses the first 48 hours of the validation set.
 
-Değerlendirme (bkz. 17_truncation_robust.py): her hastanın ilk H saati (24/36/48/60 sa ve tam kayıt), eşik
-doğrulama setinin aynı ufkunda seçilir. 48 saatte tohum 42 modelleri hasta bazlı eşleştirilmiş bootstrap ile
-karşılaştırılır. SHAP ile modellerin zaman özelliklerine ne kadar yaslandığı ölçülür.
+Evaluation (see 17_truncation_robust.py): the first H hours of each patient (24/36/48/60 h and full record), with
+the threshold chosen on the same horizon of the validation set. At 48 hours the seed-42 models are compared with a
+patient-level paired bootstrap. SHAP measures how much the models lean on the time features.
 
-Düzenler: internal (train → test), external (A/train → A/test ve B)
-Çıktı: reports/results/10_shortcut_free.json, models/lgbm_h48*_{internal,external}.txt (tohum 42)
-Çalıştırma:  python scripts/19_shortcut_free_training.py   (~15 dk)
+Setups: internal (train → test), external (A/train → A/test and B)
+Output: reports/results/10_shortcut_free.json, models/lgbm_h48*_{internal,external}.txt (seed 42)
+Run:  python scripts/19_shortcut_free_training.py   (~15 min)
 """
 
 import json
@@ -36,7 +36,7 @@ TRAIN_HORIZON = 48
 EVAL_HORIZONS = [24, 36, 48, 60, None]
 MAIN_HORIZON = 48
 ID_COLS = ["patient_id", "hospital", "hour", LABEL]
-VARIANTS = {  # ad: (zaman özellikleri var mı, eğitim ufku)
+VARIANTS = {  # name: (with time features?, training horizon)
     "lgbm": (True, None),
     "lgbm_no_time": (False, None),
     "lgbm_h48": (True, TRAIN_HORIZON),
@@ -51,7 +51,7 @@ def is_time_feature(c: str) -> bool:
 
 
 def horizon_label(h) -> str:
-    return "tam kayıt" if h is None else f"ilk {h} sa"
+    return "full record" if h is None else f"first {h} h"
 
 
 def within(df: pd.DataFrame, h) -> np.ndarray:
@@ -86,7 +86,7 @@ def main() -> None:
             va_m = va & (data["hour"].to_numpy() < train_h) if train_h else va
             for seed in SEEDS:
                 t0 = time.time()
-                if seed == SEED and train_h is None:  # 4. haftanın modelleri
+                if seed == SEED and train_h is None:  # the stage-4 models
                     booster = load_lgbm(f"{variant}_{setup}")
                 else:
                     booster = fit_lgbm(data.loc[tr_m, c], data.loc[tr_m, LABEL], data.loc[va_m, c],
@@ -110,7 +110,7 @@ def main() -> None:
                         if seed == SEED and h == MAIN_HORIZON:
                             preds42[test][variant] = pred
 
-                if seed == SEED and setup == "internal":  # zamana ne kadar yaslanıyor?
+                if seed == SEED and setup == "internal":  # how much does it lean on time?
                     m48 = within(frames["internal"], MAIN_HORIZON)
                     X = data.loc[tests["internal"], c].reset_index(drop=True)[m48]
                     sv, _ = shap_values(booster, X.sample(30_000, random_state=SEED))
@@ -119,12 +119,12 @@ def main() -> None:
                                       "time_share_%": 100 * share[[x for x in share.index if is_time_feature(x)]].sum(),
                                       "top5": share.sort_values(ascending=False).head(5).index.tolist()})
                 last = [r for r in rows if r["setup"] == setup and r["variant"] == variant and r["seed"] == seed
-                        and r["horizon"] == "ilk 48 sa"]
-                print(f"{setup:9s} {variant:17s} tohum {seed:3d}: "
+                        and r["horizon"] == "first 48 h"]
+                print(f"{setup:9s} {variant:17s} seed {seed:3d}: "
                       + "  ".join(f"{r['test']}@48={r['utility']:.3f}" for r in last)
-                      + f"  ({time.time() - t0:.0f} sn)", flush=True)
+                      + f"  ({time.time() - t0:.0f} s)", flush=True)
 
-        # 48 saatte SIRS referansı ve eşleştirilmiş bootstrap (tohum 42)
+        # SIRS reference and paired bootstrap at 48 hours (seed 42)
         mv = within(frames["va"], MAIN_HORIZON)
         th, _ = best_threshold(frames["va"][mv].reset_index(drop=True).assign(s=sirs["va"][mv]), "s",
                                thresholds=[1, 2, 3, 4])
@@ -137,12 +137,12 @@ def main() -> None:
             summ = summarize(boot, {k: scorer(p) for k, p in preds42[test].items()})
             intervals += [{"test": test, "variant": k, **r} for k, r in summ.to_dict("index").items()]
             comparisons += [{"test": test, "a": a, "b": b, **compare(boot, a, b)} for a, b in PAIRS]
-            print(f"bootstrap {test} tamam", flush=True)
+            print(f"bootstrap {test} done", flush=True)
 
     out = {"rows": rows, "intervals_h48": intervals, "comparisons_h48": comparisons, "shap": shap_rows,
            "seeds": SEEDS, "train_horizon": TRAIN_HORIZON}
     (RESULTS_DIR / "10_shortcut_free.json").write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
-    print(f"Bitti ({(time.time() - start) / 60:.1f} dk): {RESULTS_DIR / '10_shortcut_free.json'}")
+    print(f"Done ({(time.time() - start) / 60:.1f} min): {RESULTS_DIR / '10_shortcut_free.json'}")
 
 
 if __name__ == "__main__":

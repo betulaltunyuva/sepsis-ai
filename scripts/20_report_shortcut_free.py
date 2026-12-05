@@ -1,7 +1,7 @@
-"""19_shortcut_free_training.py çıktılarından "kısayolsuz eğitim" raporunu ve grafiğini üretir.
+"""Builds the "shortcut-free training" report and figure from the outputs of 19_shortcut_free_training.py.
 
-Çıktı: reports/10_kisayolsuz_egitim.md, reports/figures/kisayolsuz_egitim.png
-Çalıştırma:  python scripts/20_report_shortcut_free.py
+Output: reports/10_shortcut_free_training.md, reports/figures/shortcut_free_training.png
+Run:  python scripts/20_report_shortcut_free.py
 """
 
 import json
@@ -17,34 +17,34 @@ from sepsisai.config import FIGURES_DIR, REPORTS_DIR
 from sepsisai.features import feature_label
 
 RESULTS_DIR = REPORTS_DIR / "results"
-NAMES = {"lgbm": "Tam kayıt, tüm özellikler (mevcut)", "lgbm_no_time": "Tam kayıt, zaman bilgisi yok",
-         "lgbm_h48": "İlk 48 sa ile eğitim", "lgbm_h48_no_time": "İlk 48 sa ile eğitim, zaman bilgisi yok",
-         "sirs": "SIRS (klinik kural)"}
+NAMES = {"lgbm": "Full record, all features (current)", "lgbm_no_time": "Full record, no time features",
+         "lgbm_h48": "Trained on first 48 h", "lgbm_h48_no_time": "Trained on first 48 h, no time features",
+         "sirs": "SIRS (clinical rule)"}
 VARIANTS = ["lgbm", "lgbm_no_time", "lgbm_h48", "lgbm_h48_no_time"]
-TESTS = {"internal": "İç test", "same_hospital": "A → A", "external": "A → B"}
-HORIZONS = ["ilk 24 sa", "ilk 36 sa", "ilk 48 sa", "ilk 60 sa", "tam kayıt"]
+TESTS = {"internal": "Internal test", "same_hospital": "A → A", "external": "A → B"}
+HORIZONS = ["first 24 h", "first 36 h", "first 48 h", "first 60 h", "full record"]
 COLORS = {"lgbm": "#2a78d6", "lgbm_no_time": "#eb6834", "lgbm_h48": "#1baf7a", "lgbm_h48_no_time": "#6250d6"}
 SURFACE, INK, INK_2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
 
 
 def f(v, d=3) -> str:
-    return f"{v:.{d}f}".replace(".", ",").replace("-", "−")
+    return f"{v:.{d}f}".replace("-", "−")
 
 
 def verdict(c) -> str:
-    if c["alt_%95"] > 0:
-        return "anlamlı şekilde daha iyi"
-    if c["üst_%95"] < 0:
-        return "anlamlı şekilde daha kötü"
-    return "ayırt edilemiyor"
+    if c["lower_95"] > 0:
+        return "significantly better"
+    if c["upper_95"] < 0:
+        return "significantly worse"
+    return "not distinguishable"
 
 
 def ci_text(c) -> str:
-    return f"{'+' if c['fark'] > 0 else ''}{f(c['fark'])} [{f(c['alt_%95'])}, {f(c['üst_%95'])}]"
+    return f"{'+' if c['diff'] > 0 else ''}{f(c['diff'])} [{f(c['lower_95'])}, {f(c['upper_95'])}]"
 
 
 def figure(rows: pd.DataFrame, sirs: dict) -> None:
-    d = rows[rows["horizon"] == "ilk 48 sa"]
+    d = rows[rows["horizon"] == "first 48 h"]
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.9), sharey=True, facecolor=SURFACE)
     y = np.arange(len(VARIANTS))[::-1]
     for ax, test in zip(axes, TESTS):
@@ -69,14 +69,14 @@ def figure(rows: pd.DataFrame, sirs: dict) -> None:
         ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f(v, 2)))
     axes[0].set_yticks(y, [NAMES[v] for v in VARIANTS], fontsize=9.5, color=INK)
     axes[0].set_ylim(-0.6, len(VARIANTS) - 0.4)
-    axes[1].set_xlabel("Normalize utility, her hastanın ilk 48 saati (eşik doğrulama setinin ilk 48 saatinde seçildi)",
-                       fontsize=9, color=INK_2, labelpad=8)
-    fig.text(0.01, 0.01, "Elmas: 3 tohumun ortalaması · soluk noktalar: tek tek tohumlar · kesikli çizgi: SIRS · "
-             "panellerin yatay ölçekleri farklı", fontsize=8, color=MUTED)
-    fig.suptitle("Kısayola dayanamayan eğitim: kısayolun işlemediği ilk 48 saatte skorlar", fontsize=11,
-                 color=INK, x=0.01, ha="left")
+    axes[1].set_xlabel("Normalized utility, first 48 hours of each patient (threshold chosen on the first 48 hours "
+                       "of validation)", fontsize=9, color=INK_2, labelpad=8)
+    fig.text(0.01, 0.01, "Diamond: mean of 3 seeds · faint dots: individual seeds · dashed line: SIRS · "
+             "the panels have different horizontal scales", fontsize=8, color=MUTED)
+    fig.suptitle("Shortcut-free training: scores in the first 48 hours, where the shortcut does not work",
+                 fontsize=11, color=INK, x=0.01, ha="left")
     fig.tight_layout(rect=(0, 0.05, 1, 1))
-    fig.savefig(FIGURES_DIR / "kisayolsuz_egitim.png", dpi=150, facecolor=SURFACE)
+    fig.savefig(FIGURES_DIR / "shortcut_free_training.png", dpi=150, facecolor=SURFACE)
     plt.close(fig)
 
 
@@ -89,7 +89,7 @@ def main() -> None:
     figure(rows, iv[iv["variant"] == "sirs"].set_index("test")["utility"].to_dict())
 
     agg = rows.groupby(["test", "variant", "horizon"])["utility"].agg(["mean", "std"]).reset_index()
-    m = lambda t, v, h="ilk 48 sa": agg.query("test == @t and variant == @v and horizon == @h")["mean"].iloc[0]  # noqa: E731
+    m = lambda t, v, h="first 48 h": agg.query("test == @t and variant == @v and horizon == @h")["mean"].iloc[0]  # noqa: E731
     c = lambda t, a, b: cmp_.query("test == @t and a == @a and b == @b").iloc[0]  # noqa: E731
 
     def seed_table(horizon: str) -> str:
@@ -108,137 +108,143 @@ def main() -> None:
         out = {}
         for test in TESTS:
             t = iv[iv["test"] == test].set_index("variant")
-            out[TESTS[test]] = [f"{f(t.loc[v, 'utility'])} [{f(t.loc[v, 'alt_%95'])}, {f(t.loc[v, 'üst_%95'])}]"
+            out[TESTS[test]] = [f"{f(t.loc[v, 'utility'])} [{f(t.loc[v, 'lower_95'])}, {f(t.loc[v, 'upper_95'])}]"
                                 for v in VARIANTS + ["sirs"]]
         return pd.DataFrame(out, index=[NAMES[v] for v in VARIANTS + ["sirs"]]).to_markdown()
 
     def cmp_table() -> str:
-        rows_ = [{"test": TESTS[x["test"]], "karşılaştırma": f"{NAMES[x['a']]} − {NAMES[x['b']]}",
-                  "fark [%95 GA]": ci_text(x), "sonuç": verdict(x)} for x in cmp_.to_dict("records")]
+        rows_ = [{"test": TESTS[x["test"]], "comparison": f"{NAMES[x['a']]} − {NAMES[x['b']]}",
+                  "difference [95% CI]": ci_text(x), "result": verdict(x)} for x in cmp_.to_dict("records")]
         return pd.DataFrame(rows_).to_markdown(index=False)
 
     shap_tbl = pd.DataFrame({
-        "zaman özelliklerinin |SHAP| payı": [f"%{f(shap.loc[v, 'time_share_%'], 1)}" for v in VARIANTS],
-        "en önemli 5 özellik": [", ".join(feature_label(x) for x in shap.loc[v, "top5"]) for v in VARIANTS],
+        "share of |SHAP| from time features": [f"{f(shap.loc[v, 'time_share_%'], 1)}%" for v in VARIANTS],
+        "top 5 features": [", ".join(feature_label(x) for x in shap.loc[v, "top5"]) for v in VARIANTS],
     }, index=[NAMES[v] for v in VARIANTS]).to_markdown()
 
     best_ext = max(VARIANTS, key=lambda v: m("external", v))
-    ext48 = rows[(rows["test"] == "external") & (rows["horizon"] == "ilk 48 sa")]
+    ext48 = rows[(rows["test"] == "external") & (rows["horizon"] == "first 48 h")]
     seeds_of = lambda v: " / ".join(f(x) for x in ext48[ext48["variant"] == v].sort_values("seed")["utility"])  # noqa: E731
     sirs_ext = iv.query("test == 'external' and variant == 'sirs'")["utility"].iloc[0]
-    ext_std = agg.query("test == 'external' and horizon == 'ilk 48 sa'")["std"]
+    ext_std = agg.query("test == 'external' and horizon == 'first 48 h'")["std"]
     nt_vs_full = c("external", "lgbm_no_time", "lgbm")
     h48_ext = c("external", "lgbm_h48", "lgbm")
     h48nt_int = c("internal", "lgbm_h48_no_time", "lgbm")
+    h = r["train_horizon"]
 
     lines = [
-        "# 10. Kısayola Dayanamayan Eğitim",
+        "# 10. Shortcut-Free Training",
         "",
-        "## Soru",
+        "## Question",
         "",
-        "9. aşama, kayıt uzunluğu kısayolunun skorları şişirdiğini ve kısayolun işlemediği ilk 48 saatte "
-        "zaman bilgisi olmayan modelin B hastanesine daha iyi taşındığını gösterdi. Bu aşamada şu soruyu "
-        "soruyoruz: **Kısayolu öğrenemeyecek şekilde eğitilen bir model, gerçekçi koşullarda ve başka bir "
-        "hastanede daha iyi mi?**",
+        "Stage 9 showed that the record-length shortcut inflates the scores, and that in the first 48 hours, where "
+        "the shortcut does not work, the model without time features seemed to transfer better to hospital B. This "
+        "stage asks: **is a model trained so that it cannot learn the shortcut better under realistic conditions "
+        "and in another hospital?**",
         "",
-        "## Yöntem",
+        "## Method",
         "",
-        "Dört LightGBM sürümü, her biri 3 tohumla (42, 7, 123) ve iki düzende (iç test; A'da eğit → A ve B'de test):",
+        "Four LightGBM variants, each with 3 seeds (42, 7, 123) and in two setups (internal test; train on A → test "
+        "on A and B):",
         "",
-        "| Sürüm | Özellikler | Eğitim verisi |",
+        "| Variant | Features | Training data |",
         "|---|---|---|",
-        "| Tam kayıt, tüm özellikler (mevcut) | 194 | Tam kayıtlar |",
-        "| Tam kayıt, zaman bilgisi yok | 168 (ICULOS ve ölçüm sayıları yok) | Tam kayıtlar |",
-        f"| İlk {r['train_horizon']} sa ile eğitim | 194 | Her hastanın sadece ilk {r['train_horizon']} saati |",
-        f"| İlk {r['train_horizon']} sa ile eğitim, zaman bilgisi yok | 168 | Her hastanın sadece ilk "
-        f"{r['train_horizon']} saati |",
+        "| Full record, all features (current) | 194 | Full records |",
+        "| Full record, no time features | 168 (no ICULOS and no measurement counts) | Full records |",
+        f"| Trained on first {h} h | 194 | Only the first {h} hours of each patient |",
+        f"| Trained on first {h} h, no time features | 168 | Only the first {h} hours of each patient |",
         "",
-        "Ufukla eğitilen modeller, kayıtta neredeyse sadece sepsis hastalarının kaldığı ileri saatleri hiç görmez; "
-        "erken durdurma da doğrulama setinin ilk 48 saatinde yapılır. Değerlendirme 9. aşamayla aynı: her hastanın "
-        "ilk *H* saati, eşik doğrulama setinin aynı ufkunda seçilir. 48 saatte tohum 42 modelleri hasta bazlı "
-        "eşleştirilmiş bootstrap (1.000 çekiliş) ile karşılaştırıldı.",
+        "The models trained on the horizon never see the late hours in which almost only septic patients remain "
+        "recorded; early stopping also uses the first 48 hours of the validation set. The evaluation is the same "
+        "as in stage 9: the first *H* hours of each patient, with the threshold chosen on the same horizon of the "
+        "validation set. At 48 hours the seed-42 models were compared with a patient-level paired bootstrap "
+        "(1,000 draws).",
         "",
-        "## Sonuçlar",
+        "## Results",
         "",
-        "![](figures/kisayolsuz_egitim.png)",
+        "![](figures/shortcut_free_training.png)",
         "",
-        "### İlk 48 saat: 3 tohumun ortalaması ± standart sapma",
+        "### First 48 hours: mean ± standard deviation over 3 seeds",
         "",
-        seed_table("ilk 48 sa"),
+        seed_table("first 48 h"),
         "",
-        "### Tam kayıt (standart değerlendirme): 3 tohumun ortalaması ± standart sapma",
+        "### Full record (standard evaluation): mean ± standard deviation over 3 seeds",
         "",
-        seed_table("tam kayıt"),
+        seed_table("full record"),
         "",
-        "### Ufka göre (3 tohumun ortalaması)",
+        "### By horizon (mean of 3 seeds)",
         "",
         "**A → B**",
         "",
         horizon_table("external"),
         "",
-        "**İç test**",
+        "**Internal test**",
         "",
         horizon_table("internal"),
         "",
-        "### İlk 48 saat: güven aralıkları (tohum 42)",
+        "### First 48 hours: confidence intervals (seed 42)",
         "",
         ci_table(),
         "",
         cmp_table(),
         "",
-        "### Modeller zamana ne kadar yaslanıyor? (SHAP, iç test, ilk 48 saat)",
+        "### How much do the models lean on time? (SHAP, internal test, first 48 hours)",
         "",
         shap_tbl,
         "",
-        "## Bulgular",
+        "## Findings",
         "",
-        "Bulgular **üç tohumun ortalamasına** dayanıyor. Tablodaki bootstrap güven aralıkları tek bir tohuma (42) "
-        "ait; test hastalarının rastgeleliğini ölçer, eğitimin rastgeleliğini ölçmez (bkz. bulgu 6).",
+        "The findings rest on **the mean of three seeds**. The bootstrap confidence intervals in the table belong "
+        "to a single seed (42); they measure the randomness of the test patients, not the randomness of training "
+        "(see finding 6).",
         "",
-        f"1. **Kısayolsuz eğitim B hastanesine taşınmayı düzeltmiyor.** B'nin ilk 48 saatinde dört sürümün tohum "
-        f"ortalamaları {f(min(m('external', v) for v in VARIANTS))}–{f(max(m('external', v) for v in VARIANTS))}; "
-        f"SIRS {f(sirs_ext)}. En yüksek ortalama: {NAMES[best_ext]} ({f(m('external', best_ext))}), ama farklar "
-        f"tohumlar arası oynamayla aynı büyüklükte (std {f(ext_std.min())}–{f(ext_std.max())}).",
-        f"2. **B'deki tek tohumlu farklar tutarlı değil.** Tohum 42'de İlk 48 sa ile eğitim − mevcut model = "
-        f"{ci_text(h48_ext)} ({verdict(h48_ext)}), ama üç tohumun ortalamasında sıralama tersine dönüyor "
-        f"({f(m('external', 'lgbm_h48'))} ve {f(m('external', 'lgbm'))}). Bu yüzden B'de sürümler arasında bir "
-        "kazanan ilan edilemez.",
-        f"3. **Aynı hastanede ufukla eğitmenin bedeli küçük.** İlk 48 saatte tohum ortalamaları: iç testte mevcut "
-        f"model {f(m('internal', 'lgbm'))}, İlk 48 sa ile eğitim {f(m('internal', 'lgbm_h48'))} (fark yok denecek "
-        f"kadar az); A → A'da {f(m('same_hospital', 'lgbm'))} ve {f(m('same_hospital', 'lgbm_h48'))} (~"
-        f"{f(m('same_hospital', 'lgbm') - m('same_hospital', 'lgbm_h48'), 2)} puan düşük; A → A'da eğitim verisi "
-        f"yarı yarıya). Zaman bilgisi de çıkarılınca iç testte {f(m('internal', 'lgbm_h48_no_time'))} "
-        f"(tohum 42'de fark {ci_text(h48nt_int)}).",
-        f"4. **Ufukla eğitilen model zamana daha az yaslanıyor.** SHAP'te zaman özelliklerinin payı "
-        f"%{f(shap.loc['lgbm', 'time_share_%'], 1)} → %{f(shap.loc['lgbm_h48', 'time_share_%'], 1)}; "
-        "\"Yoğun bakımdaki saat\" en önemli beş özellikten çıkıyor, yerine BUN, kreatinin ve şok indeksi giriyor.",
-        f"5. **Standart değerlendirmede bedel:** tam kayıtta mevcut model iç testte {f(m('internal', 'lgbm', 'tam kayıt'))}, "
-        f"ufukla eğitilen zaman bilgisiz model {f(m('internal', 'lgbm_h48_no_time', 'tam kayıt'))}. Kısayolu "
-        "kullanmayan model, kısayolun ödüllendirildiği standart değerlendirmede doğal olarak daha düşük görünüyor.",
-        f"6. **9. aşamadaki bir bulgu tohuma bağlıymış.** 9. aşamada (tek tohum, 42) zaman bilgisiz model B'nin ilk 48 "
-        f"saatinde mevcut modelden anlamlı şekilde iyiydi ({ci_text(nt_vs_full)}). Üç tohuma bakınca bu tutarlı değil: "
-        f"mevcut model {seeds_of('lgbm')}, zaman bilgisiz model {seeds_of('lgbm_no_time')} (tohum 7 / 42 / 123). "
-        "Bootstrap güven aralığı test hastalarının rastgeleliğini ölçer, eğitimin rastgeleliğini ölçmez; ikisine "
-        "birden bakmak gerekiyor.",
+        f"1. **Shortcut-free training does not fix the transfer to hospital B.** In the first 48 hours of B the seed "
+        f"means of the four variants are {f(min(m('external', v) for v in VARIANTS))}–"
+        f"{f(max(m('external', v) for v in VARIANTS))}; SIRS {f(sirs_ext)}. The highest mean: {NAMES[best_ext]} "
+        f"({f(m('external', best_ext))}), but the differences are the same size as the variation between seeds "
+        f"(std {f(ext_std.min())}–{f(ext_std.max())}).",
+        f"2. **Single-seed differences on B are not consistent.** With seed 42, trained on first 48 h − current "
+        f"model = {ci_text(h48_ext)} ({verdict(h48_ext)}), but over the mean of three seeds the order is reversed "
+        f"({f(m('external', 'lgbm_h48'))} vs. {f(m('external', 'lgbm'))}). So no winner can be declared among the "
+        "variants on B.",
+        f"3. **In the same hospital the cost of training on the horizon is small.** Seed means in the first 48 "
+        f"hours: on the internal test the current model {f(m('internal', 'lgbm'))}, trained on first 48 h "
+        f"{f(m('internal', 'lgbm_h48'))} (practically no difference); on A → A {f(m('same_hospital', 'lgbm'))} vs. "
+        f"{f(m('same_hospital', 'lgbm_h48'))} (~{f(m('same_hospital', 'lgbm') - m('same_hospital', 'lgbm_h48'), 2)} "
+        "points lower; on A → A the training data is halved). With the time features removed too: "
+        f"{f(m('internal', 'lgbm_h48_no_time'))} on the internal test (seed-42 difference {ci_text(h48nt_int)}).",
+        f"4. **The model trained on the horizon leans less on time.** In SHAP the share of the time features goes "
+        f"from {f(shap.loc['lgbm', 'time_share_%'], 1)}% to {f(shap.loc['lgbm_h48', 'time_share_%'], 1)}%; \"hours "
+        "in the ICU\" drops out of the top five features, replaced by BUN, creatinine and the shock index.",
+        f"5. **The cost in the standard evaluation:** on the full record the current model scores "
+        f"{f(m('internal', 'lgbm', 'full record'))} on the internal test, the horizon-trained model without time "
+        f"features {f(m('internal', 'lgbm_h48_no_time', 'full record'))}. A model that does not use the shortcut "
+        "naturally looks worse in the standard evaluation, which rewards the shortcut.",
+        f"6. **A finding of stage 9 depended on the seed.** In stage 9 (single seed, 42) the model without time "
+        f"features was significantly better than the current model in the first 48 hours of B ({ci_text(nt_vs_full)}). "
+        f"Over three seeds this is not consistent: current model {seeds_of('lgbm')}, model without time features "
+        f"{seeds_of('lgbm_no_time')} (seeds 7 / 42 / 123). A bootstrap confidence interval measures the randomness "
+        "of the test patients, not the randomness of training; both need to be looked at.",
         "",
-        "## Ne anlama geliyor?",
+        "## What does it mean?",
         "",
-        f"Kısayolsuz eğitim **aynı hastanede küçük bir bedelle** yapılabiliyor, ama **başka hastaneye taşınmayı "
-        f"düzeltmiyor**: B'nin ilk 48 saatinde dört sürümün tohum ortalamaları "
-        f"{f(min(m('external', v) for v in VARIANTS))}–{f(max(m('external', v) for v in VARIANTS))} aralığında, "
-        f"SIRS {f(sirs_ext)}. Yani B'deki zorluğun asıl kaynağı muhtemelen kayıt uzunluğu kısayolu değil, iki "
-        "hastane arasındaki fark (hasta profili, ölçüm alışkanlıkları; örneğin EtCO2 A'da hiç ölçülmemiş). Bu "
-        "olumsuz sonuç bir sonraki yönü netleştiriyor: başka hastaneye taşınabilirlik için kısayolu kaldırmak "
-        "yetmiyor; yeni hastanenin az miktarda verisiyle eşik ya da model ayarı (alan uyarlaması) denenmeli.",
+        f"Shortcut-free training is possible **at a small cost in the same hospital**, but it **does not fix the "
+        f"transfer to another hospital**: in the first 48 hours of B the seed means of the four variants are in "
+        f"{f(min(m('external', v) for v in VARIANTS))}–{f(max(m('external', v) for v in VARIANTS))}, SIRS "
+        f"{f(sirs_ext)}. So the main source of the difficulty on B is probably not the record-length shortcut but "
+        "the difference between the two hospitals (patient mix, measurement habits; for example EtCO2 was never "
+        "measured in A). This negative result points to the next direction: removing the shortcut is not enough for "
+        "transferability; threshold or model tuning with a small amount of data from the new hospital (domain "
+        "adaptation) should be tried.",
         "",
-        f"Yine de **ilk 48 saatle eğitilen model** gerçek kullanım için daha savunulabilir bir aday: iç testte mevcut "
-        f"modelle aynı sonucu veriyor ({f(m('internal', 'lgbm_h48'))} ve {f(m('internal', 'lgbm'))}), ama kayıtta "
-        "neredeyse sadece sepsis hastalarının kaldığı ileri saatleri hiç görmediği için kısayolu öğrenemiyor ve "
-        "zamana daha az yaslanıyor (bulgu 4). Zaman bilgisini tamamen çıkarmak ise iç testte ~"
-        f"{f(m('internal', 'lgbm_h48') - m('internal', 'lgbm_h48_no_time'))} puan daha kaybettiriyor.",
+        f"Still, **the model trained on the first 48 hours** is a more defensible candidate for real use: on the "
+        f"internal test it matches the current model ({f(m('internal', 'lgbm_h48'))} vs. {f(m('internal', 'lgbm'))}), "
+        "but since it never sees the late hours in which almost only septic patients remain recorded, it cannot "
+        "learn the shortcut and leans less on time (finding 4). Removing the time features entirely costs another "
+        f"~{f(m('internal', 'lgbm_h48') - m('internal', 'lgbm_h48_no_time'))} points on the internal test.",
         "",
     ]
-    out = REPORTS_DIR / "10_kisayolsuz_egitim.md"
+    out = REPORTS_DIR / "10_shortcut_free_training.md"
     out.write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines[-9:]))
 

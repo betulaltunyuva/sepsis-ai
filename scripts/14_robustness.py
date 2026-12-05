@@ -1,13 +1,13 @@
-"""Sonuçlar ne kadar sağlam? Tohum değişkenliği + hasta bazlı bootstrap güven aralıkları.
+"""How robust are the results? Seed variability + patient-level bootstrap confidence intervals.
 
-1) Tohum değişkenliği: A'da eğitilen LightGBM (iki sürüm) ve Transformer, 3 farklı rastgele tohumla
-   eğitilir; A test ve B hastanesindeki utility'nin ne kadar oynadığı ölçülür.
-   (Tohum 42'nin modelleri 4. ve 5. haftadan yüklenir, diğerleri yeniden eğitilir.)
-2) Bootstrap: tohum 42 modelleri için 1000 hasta bazlı çekilişle %95 güven aralıkları ve
-   eşleştirilmiş model karşılaştırmaları. Hastane değişince düşüşün (A test - B) güven aralığı da hesaplanır.
+1) Seed variability: the LightGBM (two variants) and the Transformer trained on A are trained with 3 different
+   random seeds; how much the utility on A's test set and on hospital B moves is measured.
+   (The seed-42 models are loaded from stages 4 and 5; the others are retrained.)
+2) Bootstrap: 95% confidence intervals and paired model comparisons for the seed-42 models with 1,000
+   patient-level draws. The confidence interval of the drop when the hospital changes (A test - B) is computed too.
 
-Çıktı: reports/results/08_robustness.json
-Çalıştırma:  python scripts/14_robustness.py   (CPU'da ~30-40 dk; çoğu Transformer eğitimi)
+Output: reports/results/08_robustness.json
+Run:  python scripts/14_robustness.py   (~30-40 min on CPU; mostly Transformer training)
 """
 
 import json
@@ -31,7 +31,7 @@ N_BOOT = 1000
 
 
 class Setup:
-    """Bir eğitim düzeni: train/val satırları ve bir ya da iki test seti."""
+    """One training setup: train/val rows and one or two test sets."""
 
     def __init__(self, name, tr, va, tests, raw, inputs, features):
         self.name, self.tr, self.va, self.tests = name, tr, va, tests
@@ -67,7 +67,7 @@ class Setup:
         return model
 
     def evaluate(self, scores) -> tuple[float, dict[str, float], dict[str, np.ndarray]]:
-        """Eşik val'de utility'ye göre; döndürür: eşik, test utility'leri, test alarm vektörleri."""
+        """Threshold by utility on val; returns: threshold, test utilities, test alarm vectors."""
         th, _ = best_threshold(self.frames["va"].assign(s=scores["va"]), "s")
         preds = {k: scores[k] >= th for k in self.tests}
         return th, {k: self.scorers[k](p) for k, p in preds.items()}, preds
@@ -111,11 +111,11 @@ def main() -> None:
                     seed_rows.append({"test": test, "model": model, "seed": seed, "threshold": th, "utility": u})
                     if seed == SEED:
                         preds42[(test, model)] = preds[test]
-                print(f"{sname:9s} {model:13s} tohum {seed:4d}: "
+                print(f"{sname:9s} {model:13s} seed {seed:4d}: "
                       + "  ".join(f"{t}={u:.3f}" for t, u in utils.items())
-                      + f"  ({(time.time() - start) / 60:.1f} dk)", flush=True)
+                      + f"  ({(time.time() - start) / 60:.1f} min)", flush=True)
 
-    # Bootstrap: her test setinde tohum 42 modelleri, eşleştirilmiş
+    # Bootstrap: the seed-42 models on every test set, paired
     intervals, comparisons, boots = [], [], {}
     pairs = [("lgbm", "lgbm_no_time"), ("lgbm", "transformer"), ("transformer", "lgbm"),
              ("transformer", "gru"), ("lgbm_no_time", "transformer")]
@@ -127,19 +127,19 @@ def main() -> None:
             summ = summarize(boot, {m: scorer(v) for m, v in p.items()})
             intervals += [{"test": test, "model": m, **row} for m, row in summ.to_dict("index").items()]
             comparisons += [{"test": test, "a": a, "b": b, **compare(boot, a, b)} for a, b in pairs]
-            print(f"bootstrap {test} tamam", flush=True)
+            print(f"bootstrap {test} done", flush=True)
 
-    # Hastane değişince düşüş: A test ve B bağımsız hasta kümeleri -> bağımsız çekilişlerin farkı
+    # Drop when the hospital changes: A test and B are independent patient sets -> difference of independent draws
     drop = boots["same_hospital"] - boots["external"]
-    drops = [{"model": m, "düşüş": float(drop[m].mean()), "alt_%95": float(drop[m].quantile(0.025)),
-              "üst_%95": float(drop[m].quantile(0.975))} for m in drop]
+    drops = [{"model": m, "drop": float(drop[m].mean()), "lower_95": float(drop[m].quantile(0.025)),
+              "upper_95": float(drop[m].quantile(0.975))} for m in drop]
     drop_compare = [{"a": a, "b": b, **{k: v for k, v in compare(drop, a, b).items()}}
                     for a, b in [("lgbm", "transformer"), ("gru", "transformer"), ("lgbm", "lgbm_no_time")]]
 
     out = {"seeds": seed_rows, "intervals": intervals, "comparisons": comparisons,
            "hospital_drop": drops, "hospital_drop_compare": drop_compare, "n_boot": N_BOOT}
     (RESULTS_DIR / "08_robustness.json").write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
-    print(f"Sonuçlar: {RESULTS_DIR / '08_robustness.json'}")
+    print(f"Results: {RESULTS_DIR / '08_robustness.json'}")
 
 
 if __name__ == "__main__":

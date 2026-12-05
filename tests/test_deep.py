@@ -1,4 +1,4 @@
-"""Dizi modellerinin ve dizi girdilerinin geleceği görmediğini doğrular."""
+"""Checks that the sequence models and their inputs cannot see the future."""
 
 import numpy as np
 import pandas as pd

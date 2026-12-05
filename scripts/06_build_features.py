@@ -1,12 +1,12 @@
-"""Tüm hastalar için saatlik özellik tablosunu üretir.
+"""Builds the hourly feature table for all patients.
 
-Hastalar parça parça işlenir (özellikler hasta bazlı olduğu için sonuç aynıdır),
-böylece bellek kullanımı düşük kalır.
+Patients are processed in chunks (the features are per patient, so the result is the same),
+which keeps memory use low.
 
-Çıktı: data/processed/features.parquet
-  patient_id, hospital, hour, SepsisLabel + ~180 özellik sütunu
+Output: data/processed/features.parquet
+  patient_id, hospital, hour, SepsisLabel + 194 feature columns
 
-Çalıştırma:  python scripts/06_build_features.py
+Run:  python scripts/06_build_features.py
 """
 
 import pyarrow as pa
@@ -24,7 +24,7 @@ def main() -> None:
     data = pd.read_parquet(DATASET_PARQUET)
     ids = data["patient_id"].unique()
     writer = None
-    for start in tqdm(range(0, len(ids), PATIENTS_PER_CHUNK), desc="Özellikler"):
+    for start in tqdm(range(0, len(ids), PATIENTS_PER_CHUNK), desc="Features"):
         chunk = data[data["patient_id"].isin(ids[start: start + PATIENTS_PER_CHUNK])]
         feats = build_features(chunk)
         out = pd.concat([chunk[["patient_id", "hospital", "hour", LABEL]], feats], axis=1)
@@ -36,7 +36,7 @@ def main() -> None:
     writer.close()
 
     meta = pq.ParquetFile(FEATURES_PARQUET).metadata
-    print(f"{meta.num_rows:,} satır, {meta.num_columns - 4} özellik -> {FEATURES_PARQUET}")
+    print(f"{meta.num_rows:,} rows, {meta.num_columns - 4} features -> {FEATURES_PARQUET}")
 
 
 if __name__ == "__main__":

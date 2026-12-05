@@ -1,20 +1,19 @@
-"""Kalibrasyon: modelin verdiği risk, gerçekte görülen orana ne kadar uyuyor?
+"""Calibration: how well does the risk the model gives match the rate actually seen?
 
-Ayırt etme gücü (AUROC) hastaları doğru sıraya koymayı ölçer; kalibrasyon ise sayının kendisinin doğru olup
-olmadığını: model "%10 risk" dediği saatlerin gerçekten ~%10'unda sepsis etiketi var mı?
+Discrimination (AUROC) measures putting patients in the right order; calibration measures whether the number
+itself is right: of the hours where the model says "10% risk", do ~10% really carry the sepsis label?
 
-Bu modülün ölçüleri (hepsi saat bazında; isteğe bağlı ağırlıkla, böylece hasta bazlı bootstrap'te
-yeniden çekilen hastalar ağırlık olarak verilebilir):
-  E/O         beklenen / gözlenen: ortalama tahmin ÷ gerçek oran. 1 = ortalamada doğru, >1 = riski abartıyor
-  citl        "calibration-in-the-large": eğim 1'e sabitken log-odds kayması. 0 = doğru, <0 = abartıyor
-  slope       kalibrasyon eğimi: y ~ a + b·logit(p) lojistik uydurmasında b. 1 = doğru,
-              <1 = tahminler fazla uç (yüksekler fazla yüksek, düşükler fazla düşük), >1 = fazla temkinli
+The measures of this module (all hourly; with optional weights, so that patients redrawn in a patient-level
+bootstrap can be passed as weights):
+  E/O         expected / observed: mean prediction ÷ true rate. 1 = right on average, >1 = overestimates the risk
+  citl        "calibration-in-the-large": log-odds shift with the slope fixed at 1. 0 = right, <0 = overestimates
+  slope       calibration slope: b in the logistic fit y ~ a + b·logit(p). 1 = right,
+              <1 = predictions too extreme (highs too high, lows too low), >1 = too cautious
   brier       ortalama (p - y)²
-  ece         beklenen kalibrasyon hatası: eşit sayıda saat içeren dilimlerde |ortalama tahmin - gözlenen oran|
+  ece         expected calibration error: |mean prediction - observed rate| over bins with equal numbers of hours
 
-Yeniden kalibrasyon: Platt (logit üzerinde 2 parametreli lojistik) ve izotonik regresyon. İkisi de skorların
-sırasını değiştirmez (izotonik yalnızca eşitlik yaratabilir); yani AUROC aynı kalır, değişen sadece sayının
-anlamıdır.
+Recalibration: Platt (a 2-parameter logistic on the logit) and isotonic regression. Neither changes the order of
+the scores (isotonic can only create ties), so AUROC stays the same; only the meaning of the number changes.
 """
 
 import numpy as np
@@ -30,15 +29,15 @@ def logit(p) -> np.ndarray:
 
 
 def sigmoid(x) -> np.ndarray:
-    # tanh biçimi taşmaz ve bu makinede scipy.special.expit'ten ~3 kat hızlı
+    # the tanh form does not overflow and was ~3x faster than scipy.special.expit here
     return 0.5 * (1 + np.tanh(0.5 * np.asarray(x, dtype=float)))
 
 
 def newton_steps(x, y, w, a: float, b: float, slope: bool = True, steps: int = 2) -> tuple[float, float]:
-    """Verilen noktadan birkaç saf Newton adımı (adım yarılama yok).
+    """A few plain Newton steps from the given point (no step halving).
 
-    Bootstrap için: her çekiliş tüm veriyle bulunan çözümün çok yakınındadır; oradan iki Newton adımı
-    tam çözümle ~1e-5 içinde aynı sonucu verir (güven aralıklarının genişliği ~1e-2), ama çok daha hızlıdır.
+    For the bootstrap: every draw is very close to the solution found on all the data; two Newton steps from there
+    agree with the full solution to within ~1e-5 (the confidence intervals are ~1e-2 wide), but are much faster.
     """
     for _ in range(steps):
         p = sigmoid(a + b * x)
@@ -55,12 +54,12 @@ def newton_steps(x, y, w, a: float, b: float, slope: bool = True, steps: int = 2
 
 def logistic_fit(x, y, weight=None, slope: bool = True, iters: int = 50, tol: float = 1e-7,
                  start: tuple[float, float] = (0.0, 1.0)) -> tuple[float, float]:
-    """Ağırlıklı lojistik regresyon, Newton yöntemiyle.
+    """Weighted logistic regression with Newton's method.
 
-    slope=True:  y ~ a + b·x          döndürür (a, b)
-    slope=False: y ~ a + x  (offset)  döndürür (a, 1.0)
-    Başlangıç (0, 1): tahminler iyi kalibre ise birkaç adımda yakınsar. Bootstrap'te nokta tahmininden
-    başlatmak (start) adım sayısını iyice azaltır.
+    slope=True:  y ~ a + b·x          returns (a, b)
+    slope=False: y ~ a + x  (offset)  returns (a, 1.0)
+    Start (0, 1): converges in a few steps if the predictions are well calibrated. In the bootstrap, starting
+    from the point estimate (start) cuts the number of steps further.
     """
     x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
     w = np.ones_like(x) if weight is None else np.asarray(weight, dtype=float)
@@ -80,10 +79,10 @@ def logistic_fit(x, y, weight=None, slope: bool = True, iters: int = 50, tol: fl
             step = np.linalg.lstsq(hess, grad, rcond=None)[0]
         else:
             step = np.array([r.sum() / h.sum(), 0.0])
-        if np.abs(step).max() < tol:  # yakınsadı; yuvarlama gürültüsüyle uğraşma
+        if np.abs(step).max() < tol:  # converged; do not chase rounding noise
             a, b = a + step[0], b + step[1]
             break
-        # Adım yarılama: olabilirlik artmıyorsa adımı küçült (uç tahminlerde Newton taşabilir)
+        # Step halving: shrink the step if the likelihood does not rise (Newton can overshoot on extreme predictions)
         for _ in range(30):
             new = loglik(a + step[0], b + step[1])
             if new >= current - 1e-10 * abs(current):
@@ -96,18 +95,18 @@ def logistic_fit(x, y, weight=None, slope: bool = True, iters: int = 50, tol: fl
 
 
 def ece(y, p, weight=None, n_bins: int = 20) -> float:
-    """Eşit sayıda saat içeren (tahmin sırasına göre) dilimlerle beklenen kalibrasyon hatası."""
+    """Expected calibration error with bins (in prediction order) holding equal numbers of hours."""
     curve = reliability_curve(y, p, weight=weight, n_bins=n_bins)
     return float((curve["weight"] * (curve["mean_pred"] - curve["observed"]).abs()).sum() / curve["weight"].sum())
 
 
 def reliability_curve(y, p, weight=None, n_bins: int = 20) -> pd.DataFrame:
-    """Tahmin sırasına göre n_bins dilim: her dilimde ortalama tahmin, gözlenen oran ve toplam ağırlık."""
+    """n_bins bins in prediction order: mean prediction, observed rate and total weight in each bin."""
     y, p = np.asarray(y, dtype=float), np.asarray(p, dtype=float)
     w = np.ones_like(p) if weight is None else np.asarray(weight, dtype=float)
     order = np.argsort(p, kind="stable")
     cum = np.cumsum(w[order])
-    # Dilim, saatin ağırlıklı sıradaki konumuna göre; sonra saatlerin özgün sırasına geri döner
+    # The bin follows the hour's position in the weighted order; then back to the original order of the hours
     bins = _unsort(np.minimum(((cum - w[order] / 2) / cum[-1] * n_bins).astype(int), n_bins - 1), order)
     df = pd.DataFrame({"bin": bins, "w": w, "wp": w * p, "wy": w * y})
     g = df.groupby("bin").sum()
@@ -122,7 +121,7 @@ def _unsort(values_in_sorted_order: np.ndarray, order: np.ndarray) -> np.ndarray
 
 
 def calibration_stats(y, p, weight=None, n_bins: int = 20) -> dict:
-    """Tek bir tahmin kümesi için tüm kalibrasyon ölçüleri (bkz. modül açıklaması)."""
+    """All calibration measures for one set of predictions (see the module docstring)."""
     y, p = np.asarray(y, dtype=float), np.asarray(p, dtype=float)
     w = np.ones_like(p) if weight is None else np.asarray(weight, dtype=float)
     observed = float((w * y).sum() / w.sum())
@@ -144,9 +143,9 @@ def calibration_stats(y, p, weight=None, n_bins: int = 20) -> dict:
 
 def bootstrap_calibration(y, p, patient_codes, n_boot: int = 200, seed: int = 42,
                           keys=("e_o", "citl", "slope")) -> pd.DataFrame:
-    """Hasta bazlı bootstrap: hastalar iadeli çekilir, çekilme sayısı o hastanın saatlerine ağırlık olur.
+    """Patient-level bootstrap: patients are drawn with replacement, and the draw count becomes the weight of their hours.
 
-    Döndürür: her satır bir çekiliş, sütunlar istenen ölçüler. (ECE ve Brier hesaplanmaz; yavaş ve gereksiz.)
+    Returns: one row per draw, the requested measures as columns. (ECE and Brier are not computed; slow and not needed.)
     """
     y, lp = np.asarray(y, dtype=float), logit(p)
     p = np.asarray(p, dtype=float)
@@ -170,7 +169,7 @@ def bootstrap_calibration(y, p, patient_codes, n_boot: int = 200, seed: int = 42
 
 
 class PlattCalibrator:
-    """p' = sigmoid(a + b·logit(p)). İki parametre: az veriyle bile kararlı."""
+    """p' = sigmoid(a + b·logit(p)). Two parameters: stable even with little data."""
 
     def fit(self, p, y, weight=None) -> "PlattCalibrator":
         self.a, self.b = logistic_fit(logit(p), y, weight, slope=True)
@@ -181,7 +180,7 @@ class PlattCalibrator:
 
 
 class IsotonicCalibrator:
-    """Monoton, parça parça sabit eşleme. Esnek ama az veride basamaklı ve oynak olabilir."""
+    """A monotone, piecewise-constant mapping. Flexible, but step-like and unstable with little data."""
 
     def fit(self, p, y, weight=None) -> "IsotonicCalibrator":
         self.model = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip")

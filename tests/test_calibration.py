@@ -8,7 +8,7 @@ from sepsisai.calibration import (IsotonicCalibrator, PlattCalibrator, bootstrap
 @pytest.fixture(scope="module")
 def calibrated():
     rng = np.random.default_rng(0)
-    p = rng.beta(0.5, 12, 200_000)  # düşük oranlar: sepsis saatleri gibi
+    p = rng.beta(0.5, 12, 200_000)  # low rates, like sepsis hours
     y = (rng.random(p.size) < p).astype(float)
     return p, y
 
@@ -24,9 +24,9 @@ def test_calibrated_predictions(calibrated):
 
 def test_overconfident_and_shifted_predictions(calibrated):
     p, y = calibrated
-    extreme = sigmoid(2 * logit(p))          # fazla uç: eğim ~0,5
+    extreme = sigmoid(2 * logit(p))          # too extreme: slope ~0.5
     assert calibration_stats(y, extreme)["slope"] == pytest.approx(0.5, abs=0.04)
-    high = sigmoid(logit(p) + 1)             # riski abartıyor
+    high = sigmoid(logit(p) + 1)             # overestimates the risk
     s = calibration_stats(y, high)
     assert s["e_o"] > 1.5
     assert s["citl"] == pytest.approx(-1, abs=0.05)
@@ -48,7 +48,7 @@ def test_recalibration_fixes_shift_and_keeps_order(calibrated, cls):
     s = calibration_stats(y, fixed)
     assert s["e_o"] == pytest.approx(1, abs=0.03)
     assert s["ece"] < 0.005
-    assert np.all(np.diff(fixed[np.argsort(shifted)]) >= -1e-12)  # sıra korunuyor
+    assert np.all(np.diff(fixed[np.argsort(shifted)]) >= -1e-12)  # order is kept
 
 
 def test_reliability_curve_bins(calibrated):
@@ -62,7 +62,7 @@ def test_reliability_curve_bins(calibrated):
 
 def test_bootstrap_calibration_shapes(calibrated):
     p, y = calibrated
-    codes = np.arange(p.size) // 40  # 40 saatlik "hastalar"
+    codes = np.arange(p.size) // 40  # 40-hour "patients"
     b = bootstrap_calibration(y[:20_000], p[:20_000], codes[:20_000], n_boot=20)
     assert list(b.columns) == ["e_o", "citl", "slope"]
     assert len(b) == 20

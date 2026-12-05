@@ -1,4 +1,4 @@
-"""Panelin ortak hesapları: ünite bazında eşik ve ünitelere göre yanlış alarm."""
+"""Shared dashboard logic: per-unit thresholds and false alarms by unit."""
 
 import numpy as np
 import pandas as pd
@@ -14,13 +14,13 @@ def test_patient_units_uses_first_recorded_value():
 
 
 def test_per_unit_thresholds_and_unit_false_alarms():
-    # İki sepsis olmayan hasta, aynı skorlar; sadece ünite eşikleri farklı
+    # Two non-septic patients with the same scores; only the unit thresholds differ
     pred = pd.DataFrame({"patient_id": ["a"] * 3 + ["b"] * 3, "hour": [0, 1, 2] * 2, "SepsisLabel": 0,
                          "score_m": [0.1, 0.5, 0.2] * 2})
     units = pd.Series({"a": "micu", "b": "sicu"})
     th = row_thresholds(pred, units, {"micu": 0.4, "sicu": 0.6, "unknown": 0.5})
-    df = apply_policy(pred, "m", "ham", th)
+    df = apply_policy(pred, "m", "raw", th)
     assert df.groupby("patient_id")["alarm"].sum().to_dict() == {"a": 1, "b": 0}
     m = overview_metrics(patient_summary(df), units)
-    assert m["yanlis_alarm"] == pytest.approx(0.5)
-    assert m["yanlis_alarm_unite"] == {"micu": 1.0, "sicu": 0.0}
+    assert m["false_alarm"] == pytest.approx(0.5)
+    assert m["false_alarm_by_unit"] == {"micu": 1.0, "sicu": 0.0}

@@ -1,13 +1,13 @@
-"""Derin öğrenme: GRU ve nedensel Transformer, ayrıca LightGBM + GRU ortalaması.
+"""Deep learning: GRU and causal Transformer, plus a LightGBM + GRU average.
 
-Değerlendirme 4. haftayla aynı: val'de erken durdurma + eşik, test'te rapor.
-  internal                -> iki hastane karışık
-  same_hospital/external  -> A'da eğitilen aynı model, A test ve B hastanesinde
+The evaluation is the same as in stage 4: early stopping + threshold on val, report on test.
+  internal                -> both hospitals mixed
+  same_hospital/external  -> the same model trained on A, on A's test set and on hospital B
 
-Eğitim ayrıntıları (kayıp, erken durdurma): src/sepsisai/deep_training.py
+Training details (loss, early stopping): src/sepsisai/deep_training.py
 
-Çıktı: reports/results/05_metrics.json, models/{gru,transformer}_{internal,external}.pt
-Çalıştırma:  python scripts/10_train_deep.py   (CPU'da ~30-60 dk)
+Output: reports/results/05_metrics.json, models/{gru,transformer}_{internal,external}.pt
+Run:  python scripts/10_train_deep.py   (~30-60 min on CPU)
 """
 
 import json
@@ -27,8 +27,8 @@ RESULTS_DIR = REPORTS_DIR / "results"
 
 
 def lgbm_scores(setup: str, rows: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
-    """4. haftada kaydedilen LightGBM modelinin val/test tahminleri (ortalama modeli için).
-    Özellik tablosu büyük olduğu için sadece burada okunur ve iş bitince bellekten çıkar."""
+    """Val/test predictions of the LightGBM model saved in stage 4 (for the average model).
+    The feature table is large, so it is read only here and freed when done."""
     booster = load_lgbm(f"lgbm_{setup}")
     features = pd.read_parquet(FEATURES_PARQUET, columns=booster.feature_name())
     return {k: booster.predict(features.loc[r]) for k, r in rows.items()}
@@ -63,7 +63,7 @@ def main() -> None:
         sl = {k: patient_slices(pids[m]) for k, m in masks.items()}
         y = {k: y_all[m] for k, m in masks.items()}
         frame = {k: raw.loc[m, ["patient_id", LABEL]].reset_index(drop=True) for k, m in masks.items()}
-        print(f"\n=== {train_name}: train {tr.sum():,} / val {va.sum():,} saat, {X['tr'].shape[1]} girdi ===", flush=True)
+        print(f"\n=== {train_name}: train {tr.sum():,} / val {va.sum():,} hours, {X['tr'].shape[1]} inputs ===", flush=True)
 
         scores = {}
         for name in ["gru", "transformer"]:
@@ -72,7 +72,7 @@ def main() -> None:
             torch.save(model.state_dict(), MODELS_DIR / f"{name}_{train_name}.pt")
             scores[name] = {k: predict(model, X[k], sl[k]) for k in ["va", *tests]}
             minutes = (time.time() - start) / 60
-            print(f"  {name}: {epochs} epoch, {minutes:.1f} dk", flush=True)
+            print(f"  {name}: {epochs} epochs, {minutes:.1f} min", flush=True)
 
         lgbm = lgbm_scores(train_name, {k: masks[k] for k in ["va", *tests]})
         scores["lgbm"] = lgbm
@@ -88,7 +88,7 @@ def main() -> None:
                       f"auprc={m['auprc']:.3f}", flush=True)
 
     (RESULTS_DIR / "05_metrics.json").write_text(json.dumps(results, indent=2, default=float), encoding="utf-8")
-    print(f"\nSonuçlar: {RESULTS_DIR / '05_metrics.json'}")
+    print(f"\nResults: {RESULTS_DIR / '05_metrics.json'}")
 
 
 if __name__ == "__main__":

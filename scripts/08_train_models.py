@@ -1,23 +1,23 @@
-"""İlk makine öğrenmesi modelleri: lojistik regresyon ve LightGBM.
+"""First machine learning models: logistic regression and LightGBM.
 
-İki değerlendirme düzeni (splits/patient_splits.csv):
-  internal       -> train'de eğit, val'de erken durdurma + eşik seçimi, test'te raporla
-  same_hospital  -> A/train'de eğit, A/val'de ayarla, A/test'te raporla
-  external       -> A/train'de eğit, A/val'de ayarla, B hastanesinin tamamında raporla
+Evaluation setups (splits/patient_splits.csv):
+  internal       -> train on train, early stopping + threshold on val, report on test
+  same_hospital  -> train on A/train, tune on A/val, report on A/test
+  external       -> train on A/train, tune on A/val, report on all of hospital B
 
-Modeller:
-  sirs           referans klinik kural (eğitim yok)
-  logreg         lojistik regresyon (eksikler medyanla doldurulur, standartlaştırılır)
-  lgbm           LightGBM, tüm özellikler
-  lgbm_no_time   LightGBM, yatış süresini kodlayan özellikler olmadan (ICULOS, *_n)
-                 -> model "uzun yatan hasta riskli" kısayoluna ne kadar yaslanıyor?
+Models:
+  sirs           reference clinical rule (no training)
+  logreg         logistic regression (missing values filled with the median, standardized)
+  lgbm           LightGBM, all features
+  lgbm_no_time   LightGBM without the features that encode length of stay (ICULOS, *_n)
+                 -> how much does the model lean on the "long stay = risky" shortcut?
 
-Çıktılar:
-  models/*.txt, models/*.joblib        eğitilmiş modeller
-  reports/results/04_metrics.json      tüm metrikler
-  reports/results/04_importance.csv    LightGBM özellik önemleri (gain)
+Outputs:
+  models/*.txt, models/*.joblib        trained models
+  reports/results/04_metrics.json      all metrics
+  reports/results/04_importance.csv    LightGBM feature importances (gain)
 
-Çalıştırma:  python scripts/08_train_models.py   (~15-25 dk)
+Run:  python scripts/08_train_models.py   (~15-25 min)
 """
 
 import json
@@ -45,8 +45,8 @@ def setups(data: pd.DataFrame, splits: pd.DataFrame) -> dict:
     a_train, a_val = (hosp == "A") & (split == "train"), (hosp == "A") & (split == "val")
     return {
         "internal": (split == "train", split == "val", split == "test"),
-        # same_hospital ve external aynı A modelini kullanır; tek fark test edilen hastane.
-        # Böylece "başka hastane" etkisi "daha az eğitim verisi" etkisinden ayrılır.
+        # same_hospital and external use the same A model; only the test hospital differs.
+        # This separates the "other hospital" effect from the "less training data" effect.
         "same_hospital": (a_train, a_val, (hosp == "A") & (split == "test")),
         "external": (a_train, a_val, hosp == "B"),
     }
@@ -76,9 +76,9 @@ def main() -> None:
         y_tr, y_va = data.loc[tr, LABEL], data.loc[va, LABEL]
         val_df = data.loc[va, ["patient_id", LABEL]].copy()
         test_df = data.loc[te, ["patient_id", LABEL]].copy()
-        print(f"\n=== {setup}: train {tr.sum():,} / val {va.sum():,} / test {te.sum():,} saat ===")
+        print(f"\n=== {setup}: train {tr.sum():,} / val {va.sum():,} / test {te.sum():,} hours ===")
 
-        # Referans: SIRS kuralı
+        # Reference: the SIRS rule
         val_df["score"], test_df["score"] = data.loc[va, "sirs"], data.loc[te, "sirs"]
         th, _ = best_threshold(val_df, "score", thresholds=[1, 2, 3, 4])
         results.append({"setup": setup, "model": "sirs", "threshold": th, **evaluate(test_df, "score", th)})
@@ -93,8 +93,8 @@ def main() -> None:
             else:
                 model = fit_lgbm(data.loc[tr, cols], y_tr, data.loc[va, cols], y_va)
                 predict = lambda X, m=model: m.predict(X, num_iteration=m.best_iteration)  # noqa: E731
-                # LightGBM'in C++ tarafı Türkçe karakterli yollara ("Masaüstü") yazamıyor;
-                # modeli metne çevirip Python ile yazıyoruz. Okurken: lgb.Booster(model_str=...)
+                # LightGBM's C++ side cannot write to paths with non-ASCII characters;
+                # the model is turned into text and written from Python. To read: lgb.Booster(model_str=...)
                 text = model.model_to_string(num_iteration=model.best_iteration)
                 (MODELS_DIR / f"{name}_{setup}.txt").write_text(text, encoding="utf-8")
                 n_trees = model.best_iteration
@@ -109,16 +109,16 @@ def main() -> None:
             results.append({"setup": setup, "model": name, "threshold": th, "val_utility": val_u,
                             "n_trees": n_trees, "train_minutes": minutes, **metrics})
             print(f"{name:14s} utility={metrics['utility']:.3f} auroc={metrics['auroc']:.3f} "
-                  f"auprc={metrics['auprc']:.3f} ({minutes:.1f} dk)")
+                  f"auprc={metrics['auprc']:.3f} ({minutes:.1f} min)")
 
-            # Panel ve SHAP için test tahminlerini sakla
+            # Keep the test predictions for the dashboard and SHAP
             if name == "lgbm":
                 out = data.loc[te, ["patient_id", "hour", LABEL]].assign(score=test_df["score"], threshold=th)
                 out.to_parquet(RESULTS_DIR / f"04_predictions_{setup}.parquet", index=False)
 
     (RESULTS_DIR / "04_metrics.json").write_text(json.dumps(results, indent=2, default=float), encoding="utf-8")
     pd.concat(importances, axis=1).to_csv(RESULTS_DIR / "04_importance.csv")
-    print(f"\nSonuçlar: {RESULTS_DIR}")
+    print(f"\nResults: {RESULTS_DIR}")
 
 
 if __name__ == "__main__":

@@ -16,11 +16,11 @@ A one-page summary of what the main SepsisAI model is, what it was tested on, wh
 | **Developer** | Betül ALTUNYUVA |
 | **Version / date** | Stage 14, December 2026 |
 | **Type** | Gradient-boosted decision trees (LightGBM 4.7, binary objective) |
-| **Input** | 194 features per ICU hour, computed only from data available up to that hour: last values, measurement history, 6-hour vital-sign trends, lab changes, clinical scores (SIRS, qSOFA, partial SOFA) and admission fields ([report 3](reports/03_ozellikler.md)) |
+| **Input** | 194 features per ICU hour, computed only from data available up to that hour: last values, measurement history, 6-hour vital-sign trends, lab changes, clinical scores (SIRS, qSOFA, partial SOFA) and admission fields ([report 3](reports/03_features.md)) |
 | **Output** | A risk score every hour; an alarm when the score is above a threshold chosen on validation data |
 | **Training** | Early stopping on validation AUPRC (120 trees for the internal model, 210 for the hospital-A model); learning rate 0.05, 63 leaves; no class weighting |
-| **Variants** | `lgbm_internal` (trained on both hospitals), `lgbm_external` (hospital A only), plus a "first 48 h only" model used for hospital adaptation ([report 10](reports/10_kisayolsuz_egitim.md)) |
-| **Explanations** | Exact TreeSHAP for every alarm; the dashboard shows the top reasons for each hour ([report 6](reports/06_aciklanabilirlik.md)) |
+| **Variants** | `lgbm_internal` (trained on both hospitals), `lgbm_external` (hospital A only), plus a "first 48 h only" model used for hospital adaptation ([report 10](reports/10_shortcut_free_training.md)) |
+| **Explanations** | Exact TreeSHAP for every alarm; the dashboard shows the top reasons for each hour ([report 6](reports/06_explainability.md)) |
 | **License** | Code: MIT. Data and derived files: ODbL v1.0 ([LICENSE](LICENSE)) |
 
 ## 2. Intended use
@@ -54,7 +54,7 @@ Splits are by patient and stratified by hospital and sepsis status; they are fix
 
 ## 5. Performance
 
-**Complete records** ([report 8](reports/08_sonuclar.md)):
+**Complete records** ([report 8](reports/08_results.md)):
 
 | | Internal test | A → A | A → B |
 |---|:---:|:---:|:---:|
@@ -62,11 +62,11 @@ Splits are by patient and stratified by hospital and sepsis status; they are fix
 | AUROC | 0.852 | 0.822 | 0.762 |
 | SIRS (clinical rule), utility | 0.083 | 0.053 | −0.014 |
 
-**First 48 hours of each stay**, where the record-length shortcut cannot act ([report 9](reports/09_kisayol_etkisi.md)): utility **0.234** internally and **0.012** on hospital B, not distinguishable from SIRS (0.023).
+**First 48 hours of each stay**, where the record-length shortcut cannot act ([report 9](reports/09_shortcut_impact.md)): utility **0.234** internally and **0.012** on hospital B, not distinguishable from SIRS (0.023).
 
-**Alarm burden** at the default threshold, internal test ([report 7](reports/06_alarm_dengesi.md)): 82% of septic patients alarmed within the ideal window, 30% of non-septic patients receive at least one false alarm, 57% of septic patients get their first alarm more than 12 hours early, 0.47 new alarms per patient-day (0.33 with the 3-hour average rule).
+**Alarm burden** at the default threshold, internal test ([report 7](reports/07_alarm_burden.md)): 82% of septic patients alarmed within the ideal window, 30% of non-septic patients receive at least one false alarm, 57% of septic patients get their first alarm more than 12 hours early, 0.47 new alarms per patient-day (0.33 with the 3-hour average rule).
 
-**Calibration**, first 48 hours ([report 12](reports/12_kalibrasyon_alt_gruplar.md)):
+**Calibration**, first 48 hours ([report 12](reports/12_calibration_subgroups.md)):
 
 | | Internal test | A → A | A → B |
 |---|:---:|:---:|:---:|
@@ -75,18 +75,18 @@ Splits are by patient and stratified by hospital and sepsis status; they are fix
 
 ## 6. Factors and subgroups
 
-Evaluated by age, sex, ICU type and hospital ([report 12](reports/12_kalibrasyon_alt_gruplar.md)):
+Evaluated by age, sex, ICU type and hospital ([report 12](reports/12_calibration_subgroups.md)):
 
 - **Age and sex:** no significant utility difference on the internal test. Lowest group: age 80+ (0.371 vs. 0.485; difference 0.114 [−0.002, 0.230]).
-- **ICU type:** on hospital B, medical-ICU patients score 0.178 vs. 0.312 for patients with no recorded unit (difference 0.134 [0.069, 0.199]) at the same AUROC. 46% vs. 20% of non-septic patients get an alarm. The unit fields are model inputs and are missing for about half of hospital A's patients, but retraining without them did not close the gap: false alarms moved from the medical to the surgical ICU and the gap shrank only from 0.115 to 0.093 (mean of 3 seeds; [report 13](reports/13_unite_bilgisi.md)). A single threshold for all ICU types is the main issue: per-unit thresholds that give each unit the same false-alarm rate, chosen on ~1,000 local patients, cut the spread in false alarms from 24 to 3 points and raise utility slightly (0.277 → 0.286; [report 14](reports/14_unite_esikleri.md)). Medical-ICU sepsis is still caught in time less often (58% vs. 64–72%).
+- **ICU type:** on hospital B, medical-ICU patients score 0.178 vs. 0.312 for patients with no recorded unit (difference 0.134 [0.069, 0.199]) at the same AUROC. 46% vs. 20% of non-septic patients get an alarm. The unit fields are model inputs and are missing for about half of hospital A's patients, but retraining without them did not close the gap: false alarms moved from the medical to the surgical ICU and the gap shrank only from 0.115 to 0.093 (mean of 3 seeds; [report 13](reports/13_icu_unit_fields.md)). A single threshold for all ICU types is the main issue: per-unit thresholds that give each unit the same false-alarm rate, chosen on ~1,000 local patients, cut the spread in false alarms from 24 to 3 points and raise utility slightly (0.277 → 0.286; [report 14](reports/14_unit_thresholds.md)). Medical-ICU sepsis is still caught in time less often (58% vs. 64–72%).
 - **Hospital:** the largest factor. Performance and calibration drop sharply in the unseen hospital.
 - **Not available:** ethnicity, insurance, socioeconomic status. Sex is recorded as binary.
 
 ## 7. Known failure modes
 
-1. **Record-length shortcut.** In this dataset septic patients' records end about 3 hours after onset, so 83% of patients still recorded at hour 72 are septic. The model uses "hours in ICU" as the top reason for 40% of its alarms. Complete-record scores are therefore optimistic ([report 9](reports/09_kisayol_etkisi.md)).
-2. **New hospitals.** Without local data the model is no better than SIRS on hospital B's first 48 hours. Re-tuning the threshold does not help; fine-tuning with about **5,000 local patients** does ([report 11](reports/11_hastaneye_uyarlama.md)).
-3. **Miscalibration elsewhere.** Risk percentages are reliable in the training hospitals but underestimate risk by ~28% on hospital B. Local recalibration (~1,000–5,000 patients) fixes the numbers but not the alarms ([report 12](reports/12_kalibrasyon_alt_gruplar.md)).
+1. **Record-length shortcut.** In this dataset septic patients' records end about 3 hours after onset, so 83% of patients still recorded at hour 72 are septic. The model uses "hours in ICU" as the top reason for 40% of its alarms. Complete-record scores are therefore optimistic ([report 9](reports/09_shortcut_impact.md)).
+2. **New hospitals.** Without local data the model is no better than SIRS on hospital B's first 48 hours. Re-tuning the threshold does not help; fine-tuning with about **5,000 local patients** does ([report 11](reports/11_hospital_adaptation.md)).
+3. **Miscalibration elsewhere.** Risk percentages are reliable in the training hospitals but underestimate risk by ~28% on hospital B. Local recalibration (~1,000–5,000 patients) fixes the numbers but not the alarms ([report 12](reports/12_calibration_subgroups.md)).
 4. **Early alarms.** More than half of septic patients are alarmed more than 12 hours before onset, which the utility metric treats as false alarms.
 5. **Record-keeping signals and one threshold for every unit.** Features such as a missing ICU unit or the number of lab measurements reflect documentation habits as well as physiology. Removing the unit fields costs nothing but does not balance alarm burden across ICU types. Per-unit thresholds chosen to equalize false alarms on local data do; thresholds copied from the training hospital make it worse (69% false alarms in hospital B's surgical ICU).
 

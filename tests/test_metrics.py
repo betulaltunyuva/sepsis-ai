@@ -1,4 +1,4 @@
-"""Vektörel utility hesabının resmi PhysioNet koduyla birebir aynı sonucu verdiğini doğrular."""
+"""Checks that the vectorized utility gives exactly the same result as the official PhysioNet code."""
 
 import numpy as np
 import pandas as pd
@@ -9,7 +9,7 @@ from sepsisai.metrics import UtilityScorer, alarm_rates, alarm_summary, normaliz
 
 def reference_utility(labels, predictions, dt_early=-12, dt_optimal=-6, dt_late=3.0,
                       max_u_tp=1, min_u_fn=-2, u_fp=-0.05, u_tn=0):
-    """Resmi evaluate_sepsis_score.py içindeki compute_prediction_utility'nin döngülü hali."""
+    """The loop version of compute_prediction_utility from the official evaluate_sepsis_score.py."""
     if np.any(labels):
         is_septic = True
         t_sepsis = np.argmax(labels) - dt_optimal
@@ -48,7 +48,7 @@ def random_patient(rng):
     n = int(rng.integers(1, 120))
     labels = np.zeros(n, dtype=int)
     if rng.random() < 0.5:
-        labels[int(rng.integers(0, n)):] = 1  # SepsisLabel bir kez 1 olunca 1 kalır
+        labels[int(rng.integers(0, n)):] = 1  # once SepsisLabel becomes 1 it stays 1
     predictions = rng.random(n) < rng.random()
     return labels, predictions
 
@@ -62,7 +62,7 @@ def test_patient_utility_matches_reference(seed):
 
 
 def reference_normalized(patients):
-    """Resmi evaluate_sepsis_score.py'deki normalizasyon, hasta hasta döngüyle."""
+    """The normalization of the official evaluate_sepsis_score.py, looping patient by patient."""
     observed = best = inaction = 0.0
     for labels, predictions in patients:
         n = len(labels)
@@ -89,23 +89,23 @@ def test_vectorized_normalized_matches_reference(seed):
 
 
 def test_alarm_summary_counts():
-    # Hasta s: etiket 10. saatte 1 olur -> t_sepsis = 16, ideal pencere 4..19
-    # Hasta n: sepsis değil
+    # Patient s: the label turns 1 at hour 10 -> t_sepsis = 16, ideal window 4..19
+    # Patient n: not septic
     s_pred = np.zeros(30, dtype=bool)
-    s_pred[[1, 2, 10, 11, 12]] = True   # 1-2: çok erken; 10-12: pencerede
+    s_pred[[1, 2, 10, 11, 12]] = True   # 1-2: too early; 10-12: in the window
     n_pred = np.zeros(24, dtype=bool)
-    n_pred[[5, 7]] = True                # iki ayrı yanlış alarm
+    n_pred[[5, 7]] = True                # two separate false alarms
     df = pd.DataFrame({
         "patient_id": ["s"] * 30 + ["n"] * 24,
         "SepsisLabel": [0] * 10 + [1] * 20 + [0] * 24,
         "pred": np.r_[s_pred, n_pred],
     })
     m = alarm_summary(df, "pred")
-    assert m["zamaninda_yakalanan_%"] == 100
-    assert m["cok_erken_ilk_alarm_%"] == 100     # ilk alarm 1. saatte, t_sepsis-15
-    assert m["yanlis_alarm_hasta_%"] == 100
-    assert m["alarm_saati_gunluk"] == pytest.approx(7 / (54 / 24))
-    assert m["yeni_alarm_gunluk"] == pytest.approx(4 / (54 / 24))  # 1-2, 10-12, 5, 7
+    assert m["timely_%"] == 100
+    assert m["too_early_%"] == 100     # first alarm at hour 1, t_sepsis-15
+    assert m["false_alarm_%"] == 100
+    assert m["alarm_hours_per_day"] == pytest.approx(7 / (54 / 24))
+    assert m["new_alarms_per_day"] == pytest.approx(4 / (54 / 24))  # 1-2, 10-12, 5, 7
 
 
 def test_alarm_rates_match_alarm_summary():
@@ -117,8 +117,8 @@ def test_alarm_rates_match_alarm_summary():
     df = pd.DataFrame(rows)
     fast = alarm_rates(UtilityScorer(df), df["pred"].to_numpy())
     slow = alarm_summary(df, "pred")
-    assert fast["timely_%"] == pytest.approx(slow["zamaninda_yakalanan_%"])
-    assert fast["false_alarm_%"] == pytest.approx(slow["yanlis_alarm_hasta_%"])
+    assert fast["timely_%"] == pytest.approx(slow["timely_%"])
+    assert fast["false_alarm_%"] == pytest.approx(slow["false_alarm_%"])
 
 
 def test_normalized_utility_bounds():
@@ -129,10 +129,10 @@ def test_normalized_utility_bounds():
         rows += [{"patient_id": pid, "SepsisLabel": lab} for lab in labels]
     df = pd.DataFrame(rows)
 
-    # Hiç alarm vermemek tanım gereği 0
+    # Never alarming is 0 by definition
     assert normalized_utility(df.assign(p=False), "p") == pytest.approx(0.0)
 
-    # Kusursuz tahmin tanım gereği 1: t_sepsis'ten 12 saat önce ile 3 saat sonrası arası alarm
+    # A perfect prediction is 1 by definition: alarm from 12 hours before to 3 hours after t_sepsis
     df["hour"] = df.groupby("patient_id").cumcount()
     first = df[df["SepsisLabel"] == 1].groupby("patient_id")["hour"].min() + 6
     t_sep = df["patient_id"].map(first)

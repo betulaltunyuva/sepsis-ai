@@ -1,22 +1,22 @@
-"""Canlı demo için küçük veri paketi: panelin tam veri ve modeller olmadan çalışabilmesi için.
+"""Small data bundle for the live demo, so that the dashboard runs without the full data and models.
 
-Tam panel ~1 saatlik indirme ve model eğitimi gerektirir. Bu script, test setinden seçilen birkaç düzine hasta için
-panelin ihtiyaç duyduğu her şeyi önceden hesaplayıp demo/ klasörüne yazar; panel bu klasörü bulunca demo
-modunda açılır (Streamlit Community Cloud'da da böyle çalışır).
+The full dashboard needs a ~1 hour download and model training. This script precomputes everything the dashboard
+needs for a few dozen held-out patients and writes it to demo/; when the dashboard finds this folder it opens in
+demo mode (this is also how it runs on Streamlit Community Cloud).
 
-  demo/patients.parquet           seçilen hastaların saatlik ham verisi (vital bulgular, tahliller)
-  demo/predictions_{setup}.parquet bu hastaların saatlik risk skorları (iki model)
-  demo/reasons.parquet            her saat için SHAP'a göre en etkili 8 özellik ve değerleri (iki model, iki düzen)
-  demo/overview.json              panelin üstündeki metrikler, TÜM test setinden hesaplanmış (iki eşik kuralı)
-  demo/14_panel_unit_thresholds.json  ünite bazında alarm eşikleri (scripts/32)
-  demo/README.md                  içerik ve lisans notu
+  demo/patients.parquet               hourly raw data of the selected patients (vital signs, lab values)
+  demo/predictions_{setup}.parquet    their hourly risk scores (two models)
+  demo/reasons.parquet                top 8 SHAP reasons per hour with feature values (two models, two setups)
+  demo/overview.json                  headline metrics computed on the WHOLE test sets (both threshold rules)
+  demo/14_panel_unit_thresholds.json  per-ICU-unit alarm thresholds (scripts/32)
+  demo/README.md                      contents and license note
 
-Hasta seçimi kurala bağlıdır: her düzende, her sonuç kategorisinden (LightGBM, ham skor) 24–150 saat kalmış
-hastalardan sabit tohumla rastgele birkaçı. README'deki demo animasyonunun hastası da eklenir.
+Patients are chosen by rule: in each setup, a few patients with a 24-150 hour stay from every outcome category
+(LightGBM, raw score), drawn with a fixed seed. The patient of the README demo animation is added.
 
-Veri lisansı: PhysioNet/CinC 2019 verisi ODbL v1.0 ile lisanslıdır; bu paket de aynı lisansla, atıfla paylaşılır.
-Çalıştırma:  python scripts/25_demo_bundle.py   (önce 06, 08 ve 13. adımlar; ünite eşikleri için 32. adımdan sonra
-             tekrar çalıştırılır, 32 yoksa demo sadece tek eşikle çalışır)
+Data license: the PhysioNet/CinC 2019 data is licensed under ODbL v1.0; this bundle is shared under the same license.
+Run:  python scripts/25_demo_bundle.py   (after steps 06, 08 and 13; re-run after step 32 to include the per-unit
+      thresholds; without 32 the demo offers only one threshold)
 """
 
 import json
@@ -32,9 +32,9 @@ RESULTS_DIR = REPORTS_DIR / "results"
 UNIT_THRESHOLDS = "14_panel_unit_thresholds.json"
 SETUPS = ["internal", "external"]
 MODELS = ["lgbm", "lgbm_no_time"]
-POLICIES = ["ham", "ort3"]
+POLICIES = ["raw", "avg3"]
 PER_CATEGORY = {"internal": 6, "external": 4}
-EXTRA = {"internal": ["p101157"]}  # README demo animasyonundaki hasta
+EXTRA = {"internal": ["p101157"]}  # the patient in the README demo animation
 TOP_REASONS = 8
 
 LICENSE_NOTE = """# Demo data
@@ -66,14 +66,14 @@ def main() -> None:
     unit_path = RESULTS_DIR / UNIT_THRESHOLDS
     unit_json = unit_path.read_text(encoding="utf-8") if unit_path.exists() else None
     if unit_json is None:
-        print(f"{unit_path.name} yok: demo sadece tek eşikle çalışacak (önce scripts/32, sonra bu script)")
+        print(f"{unit_path.name} not found: the demo will offer one threshold only (run scripts/32, then this script)")
     units = patient_units(pd.read_parquet(DATASET_PARQUET, columns=["patient_id", "Unit1", "Unit2"]))
     overview, chosen, reasons = {}, {}, []
 
     for setup in SETUPS:
         pred = pd.read_parquet(RESULTS_DIR / f"06_predictions_{setup}.parquet")
 
-        # Genel metrikler: tüm test seti, her model, alarm kuralı ve eşik kuralı için
+        # Headline metrics: whole test set, every model, alarm rule and threshold rule
         for model in MODELS:
             for policy in POLICIES:
                 key = f"{setup}|{model}|{policy}"
@@ -83,21 +83,21 @@ def main() -> None:
                     table = pd.DataFrame(json.loads(unit_json)["thresholds"])
                     th = row_thresholds(pred, units, unit_thresholds_for(table, setup, model, policy))
                     df = apply_policy(pred, model, policy, th)
-                    overview[f"{key}|unite"] = overview_metrics(patient_summary(df), units)
+                    overview[f"{key}|unit"] = overview_metrics(patient_summary(df), units)
 
-        # Hasta seçimi: LightGBM + ham skora göre her kategoriden birkaç hasta
-        s = patient_summary(apply_policy(pred, "lgbm", "ham", threshold_for(policies, setup, "lgbm", "ham")))
-        pool = s[s["saat"].between(24, 150)]
+        # Patient selection: a few patients from every category (LightGBM, raw score)
+        s = patient_summary(apply_policy(pred, "lgbm", "raw", threshold_for(policies, setup, "lgbm", "raw")))
+        pool = s[s["hours"].between(24, 150)]
         ids = []
         for cat in CATEGORIES:
-            c = pool[pool["kategori"] == cat]
+            c = pool[pool["category"] == cat]
             ids += c.sample(min(PER_CATEGORY[setup], len(c)), random_state=SEED).index.tolist()
         ids += [p for p in EXTRA.get(setup, []) if p in s.index and p not in ids]
         chosen[setup] = ids
         pred[pred["patient_id"].isin(ids)].reset_index(drop=True).to_parquet(
             DEMO_DIR / f"predictions_{setup}.parquet", index=False)
 
-        # SHAP gerekçeleri: her saat için en etkili özellikler
+        # SHAP reasons: the most influential features for every hour
         for model in MODELS:
             booster = load_lgbm(f"{model}_{setup}")
             X = pd.read_parquet(FEATURES_PARQUET, columns=["patient_id", "hour"] + booster.feature_name(),
@@ -111,7 +111,7 @@ def main() -> None:
             long["value"] = X.to_numpy()[long["row"], X.columns.get_indexer(long["feature"])]
             long = long.join(keys, on="row").assign(setup=setup, model=model)
             reasons.append(long[["setup", "model", "patient_id", "hour", "feature", "shap", "value"]])
-        print(f"{setup}: {len(ids)} hasta seçildi")
+        print(f"{setup}: {len(ids)} patients selected")
 
     all_ids = chosen["internal"] + chosen["external"]
     patients = pd.read_parquet(DATASET_PARQUET, filters=[("patient_id", "in", all_ids)])
@@ -127,7 +127,7 @@ def main() -> None:
                                                             n_ext=len(chosen["external"])), encoding="utf-8")
 
     size = sum(f.stat().st_size for f in DEMO_DIR.iterdir()) / 1e6
-    print(f"Kaydedildi: {DEMO_DIR} ({len(all_ids)} hasta, {size:.1f} MB)")
+    print(f"Saved: {DEMO_DIR} ({len(all_ids)} patients, {size:.1f} MB)")
 
 
 if __name__ == "__main__":

@@ -2,350 +2,350 @@
   "horizons": [
     {
       "setup": "internal",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "sirs",
       "utility": 0.04681726830022438,
       "auroc": 0.6535465354966303
     },
     {
       "setup": "internal",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "lgbm",
       "utility": 0.253248434722115,
       "auroc": 0.814408175836163
     },
     {
       "setup": "internal",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "lgbm_no_time",
       "utility": 0.25561567596815343,
       "auroc": 0.815065738110623
     },
     {
       "setup": "internal",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "gru",
       "utility": 0.19083249594187227,
       "auroc": 0.7692927224086348
     },
     {
       "setup": "internal",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "transformer",
       "utility": 0.0998280126768186,
       "auroc": 0.7283878263001391
     },
     {
       "setup": "internal",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "sirs",
       "utility": 0.00852954790927304,
       "auroc": 0.6380839413454908
     },
     {
       "setup": "internal",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "lgbm",
       "utility": 0.23202900786915592,
       "auroc": 0.8127885396536106
     },
     {
       "setup": "internal",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "lgbm_no_time",
       "utility": 0.21026384817157842,
       "auroc": 0.8094566413009351
     },
     {
       "setup": "internal",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "gru",
       "utility": 0.16631075451319227,
       "auroc": 0.7675343135450489
     },
     {
       "setup": "internal",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "transformer",
       "utility": 0.10163555006943366,
       "auroc": 0.7365483070372648
     },
     {
       "setup": "internal",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "sirs",
       "utility": 0.00816202745289369,
       "auroc": 0.635188042036019
     },
     {
       "setup": "internal",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "lgbm",
       "utility": 0.23350255145769325,
       "auroc": 0.814825262346256
     },
     {
       "setup": "internal",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "lgbm_no_time",
       "utility": 0.21222326243753212,
       "auroc": 0.8105012585098418
     },
     {
       "setup": "internal",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "gru",
       "utility": 0.16192855918458832,
       "auroc": 0.7706155184916972
     },
     {
       "setup": "internal",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "transformer",
       "utility": 0.10187106897506552,
       "auroc": 0.7425785960110771
     },
     {
       "setup": "internal",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "sirs",
       "utility": 0.011323963623479146,
       "auroc": 0.630931273789495
     },
     {
       "setup": "internal",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "lgbm",
       "utility": 0.26895476556041087,
       "auroc": 0.8201989530057019
     },
     {
       "setup": "internal",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "lgbm_no_time",
       "utility": 0.2477394590764142,
       "auroc": 0.8143471670242306
     },
     {
       "setup": "internal",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "gru",
       "utility": 0.17867839848824835,
       "auroc": 0.7737736161501925
     },
     {
       "setup": "internal",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "transformer",
       "utility": 0.1449899610251563,
       "auroc": 0.753264850157367
     },
     {
       "setup": "internal",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "sirs",
       "utility": 0.08270338527254438,
       "auroc": 0.6423729518366175
     },
     {
       "setup": "internal",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "lgbm",
       "utility": 0.4508897740293551,
       "auroc": 0.8518192186720086
     },
     {
       "setup": "internal",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "lgbm_no_time",
       "utility": 0.4191517721430185,
       "auroc": 0.8407243601335015
     },
     {
       "setup": "internal",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "gru",
       "utility": 0.36893546702418717,
       "auroc": 0.8097170787672707
     },
     {
       "setup": "internal",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "transformer",
       "utility": 0.36488919721570484,
       "auroc": 0.8059194102673359
     },
     {
       "setup": "external",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "sirs",
       "utility": 0.010978222338671044,
       "auroc": 0.6360618825291473
     },
     {
       "setup": "external",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "lgbm",
       "utility": 0.0010673057657628485,
       "auroc": 0.6537816921674491
     },
     {
       "setup": "external",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "lgbm_no_time",
       "utility": 0.03549697147172603,
       "auroc": 0.6666525619866022
     },
     {
       "setup": "external",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "gru",
       "utility": -0.012896290245519039,
       "auroc": 0.6366903659563512
     },
     {
       "setup": "external",
-      "horizon": "ilk 24 sa",
+      "horizon": "first 24 h",
       "model": "transformer",
       "utility": -0.005113049643204138,
       "auroc": 0.6702804092842422
     },
     {
       "setup": "external",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "sirs",
       "utility": 0.0245270691108045,
       "auroc": 0.6385811516961513
     },
     {
       "setup": "external",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "lgbm",
       "utility": 0.028358145158335766,
       "auroc": 0.6771289347109338
     },
     {
       "setup": "external",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "lgbm_no_time",
       "utility": 0.046857711612911294,
       "auroc": 0.6899141945129192
     },
     {
       "setup": "external",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "gru",
       "utility": -0.021528278152974478,
       "auroc": 0.63161374527524
     },
     {
       "setup": "external",
-      "horizon": "ilk 36 sa",
+      "horizon": "first 36 h",
       "model": "transformer",
       "utility": 0.012353602090788044,
       "auroc": 0.6957566851951562
     },
     {
       "setup": "external",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "sirs",
       "utility": 0.0234150391275606,
       "auroc": 0.6408853153300537
     },
     {
       "setup": "external",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "lgbm",
       "utility": 0.01235938933331969,
       "auroc": 0.6830807586980561
     },
     {
       "setup": "external",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "lgbm_no_time",
       "utility": 0.04917875683515185,
       "auroc": 0.6987643119423093
     },
     {
       "setup": "external",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "gru",
       "utility": -0.027094618487067616,
       "auroc": 0.635313251209645
     },
     {
       "setup": "external",
-      "horizon": "ilk 48 sa",
+      "horizon": "first 48 h",
       "model": "transformer",
       "utility": 0.023515484469407835,
       "auroc": 0.7039842512633215
     },
     {
       "setup": "external",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "sirs",
       "utility": 0.025642011766591106,
       "auroc": 0.6476535124481408
     },
     {
       "setup": "external",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "lgbm",
       "utility": 0.047035688940777746,
       "auroc": 0.6940317923281266
     },
     {
       "setup": "external",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "lgbm_no_time",
       "utility": 0.07180047157933303,
       "auroc": 0.7041425048021325
     },
     {
       "setup": "external",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "gru",
       "utility": -0.005636975482453249,
       "auroc": 0.6496622587201453
     },
     {
       "setup": "external",
-      "horizon": "ilk 60 sa",
+      "horizon": "first 60 h",
       "model": "transformer",
       "utility": 0.05405581118512918,
       "auroc": 0.7155053434739028
     },
     {
       "setup": "external",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "sirs",
       "utility": -0.013558573749884471,
       "auroc": 0.6651305078722377
     },
     {
       "setup": "external",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "lgbm",
       "utility": 0.26224392188122786,
       "auroc": 0.7617102423943342
     },
     {
       "setup": "external",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "lgbm_no_time",
       "utility": 0.24042585154980572,
       "auroc": 0.7557887371499604
     },
     {
       "setup": "external",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "gru",
       "utility": 0.16426250114970758,
       "auroc": 0.717094656316631
     },
     {
       "setup": "external",
-      "horizon": "tam kay\u0131t",
+      "horizon": "full record",
       "model": "transformer",
       "utility": 0.2717438758929395,
       "auroc": 0.7757994189178529
@@ -354,79 +354,79 @@
   "windows": [
     {
       "setup": "internal",
-      "horizon": "ilk 24 sa",
-      "hasta": 6051,
-      "sepsis_hasta_%": 3.4870269376962484,
-      "pozitif_saat_%": 1.2884516555318992
+      "horizon": "first 24 h",
+      "patients": 6051,
+      "septic_patients_%": 3.4870269376962484,
+      "positive_hours_%": 1.2884516555318992
     },
     {
       "setup": "internal",
-      "horizon": "ilk 36 sa",
-      "hasta": 6051,
-      "sepsis_hasta_%": 4.048917534291853,
-      "pozitif_saat_%": 1.1820189839412572
+      "horizon": "first 36 h",
+      "patients": 6051,
+      "septic_patients_%": 4.048917534291853,
+      "positive_hours_%": 1.1820189839412572
     },
     {
       "setup": "internal",
-      "horizon": "ilk 48 sa",
-      "hasta": 6051,
-      "sepsis_hasta_%": 4.561229548834903,
-      "pozitif_saat_%": 1.1924617196702003
+      "horizon": "first 48 h",
+      "patients": 6051,
+      "septic_patients_%": 4.561229548834903,
+      "positive_hours_%": 1.1924617196702003
     },
     {
       "setup": "internal",
-      "horizon": "ilk 60 sa",
-      "hasta": 6051,
-      "sepsis_hasta_%": 5.073541563377955,
-      "pozitif_saat_%": 1.275701295222703
+      "horizon": "first 60 h",
+      "patients": 6051,
+      "septic_patients_%": 5.073541563377955,
+      "positive_hours_%": 1.275701295222703
     },
     {
       "setup": "internal",
-      "horizon": "tam kay\u0131t",
-      "hasta": 6051,
-      "sepsis_hasta_%": 7.271525367707817,
-      "pozitif_saat_%": 1.8099605968606678
+      "horizon": "full record",
+      "patients": 6051,
+      "septic_patients_%": 7.271525367707817,
+      "positive_hours_%": 1.8099605968606678
     },
     {
       "setup": "external",
-      "horizon": "ilk 24 sa",
-      "hasta": 20000,
-      "sepsis_hasta_%": 2.64,
-      "pozitif_saat_%": 1.0108963847983017
+      "horizon": "first 24 h",
+      "patients": 20000,
+      "septic_patients_%": 2.64,
+      "positive_hours_%": 1.0108963847983017
     },
     {
       "setup": "external",
-      "horizon": "ilk 36 sa",
-      "hasta": 20000,
-      "sepsis_hasta_%": 3.2199999999999998,
-      "pozitif_saat_%": 0.9293936520221288
+      "horizon": "first 36 h",
+      "patients": 20000,
+      "septic_patients_%": 3.2199999999999998,
+      "positive_hours_%": 0.9293936520221288
     },
     {
       "setup": "external",
-      "horizon": "ilk 48 sa",
-      "hasta": 20000,
-      "sepsis_hasta_%": 3.7150000000000003,
-      "pozitif_saat_%": 0.9487979973816341
+      "horizon": "first 48 h",
+      "patients": 20000,
+      "septic_patients_%": 3.7150000000000003,
+      "positive_hours_%": 0.9487979973816341
     },
     {
       "setup": "external",
-      "horizon": "ilk 60 sa",
-      "hasta": 20000,
-      "sepsis_hasta_%": 4.025,
-      "pozitif_saat_%": 1.0174342096149958
+      "horizon": "first 60 h",
+      "patients": 20000,
+      "septic_patients_%": 4.025,
+      "positive_hours_%": 1.0174342096149958
     },
     {
       "setup": "external",
-      "horizon": "tam kay\u0131t",
-      "hasta": 20000,
-      "sepsis_hasta_%": 5.71,
-      "pozitif_saat_%": 1.4147074455869133
+      "horizon": "full record",
+      "patients": 20000,
+      "septic_patients_%": 5.71,
+      "positive_hours_%": 1.4147074455869133
     }
   ],
   "stratified_auroc": [
     {
-      "saat_aral\u0131\u011f\u0131": "0\u201312",
-      "pozitif_saat_%": 1.4349825475095572,
+      "hour_range": "0–12",
+      "positive_hours_%": 1.4349825475095572,
       "hour_only": 0.5108056766414691,
       "sirs": 0.6466259080087073,
       "lgbm": 0.7934636327184809,
@@ -436,8 +436,8 @@
       "setup": "internal"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "12\u201324",
-      "pozitif_saat_%": 1.1231918017933578,
+      "hour_range": "12–24",
+      "positive_hours_%": 1.1231918017933578,
       "hour_only": 0.4753337491475607,
       "sirs": 0.6779124199432179,
       "lgbm": 0.8368879370402912,
@@ -447,8 +447,8 @@
       "setup": "internal"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "24\u201336",
-      "pozitif_saat_%": 0.880314665667728,
+      "hour_range": "24–36",
+      "positive_hours_%": 0.880314665667728,
       "hour_only": 0.48143745429759915,
       "sirs": 0.5919795376341588,
       "lgbm": 0.8003868535126744,
@@ -458,8 +458,8 @@
       "setup": "internal"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "36\u201348",
-      "pozitif_saat_%": 1.261209760977527,
+      "hour_range": "36–48",
+      "positive_hours_%": 1.261209760977527,
       "hour_only": 0.5616479941382858,
       "sirs": 0.6175104874087541,
       "lgbm": 0.8267318831576992,
@@ -469,8 +469,8 @@
       "setup": "internal"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "48\u201360",
-      "pozitif_saat_%": 3.4783692806383244,
+      "hour_range": "48–60",
+      "positive_hours_%": 3.4783692806383244,
       "hour_only": 0.6656213050076434,
       "sirs": 0.5531060389311571,
       "lgbm": 0.8249185886413909,
@@ -480,8 +480,8 @@
       "setup": "internal"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "60+",
-      "pozitif_saat_%": 11.662759544541192,
+      "hour_range": "60+",
+      "positive_hours_%": 11.662759544541192,
       "hour_only": 0.5095065209198572,
       "sirs": 0.5733923690510719,
       "lgbm": 0.6779459668871185,
@@ -491,8 +491,8 @@
       "setup": "internal"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "0\u201312",
-      "pozitif_saat_%": 1.280664234494905,
+      "hour_range": "0–12",
+      "positive_hours_%": 1.280664234494905,
       "hour_only": 0.46685518996771985,
       "sirs": 0.6447800716619099,
       "lgbm": 0.5900642124877675,
@@ -502,8 +502,8 @@
       "setup": "external"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "12\u201324",
-      "pozitif_saat_%": 0.7024391179474393,
+      "hour_range": "12–24",
+      "positive_hours_%": 0.7024391179474393,
       "hour_only": 0.48282668855161354,
       "sirs": 0.6477311402769038,
       "lgbm": 0.7172232055279112,
@@ -513,8 +513,8 @@
       "setup": "external"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "24\u201336",
-      "pozitif_saat_%": 0.6944623558845529,
+      "hour_range": "24–36",
+      "positive_hours_%": 0.6944623558845529,
       "hour_only": 0.5244499491844415,
       "sirs": 0.6698989203537933,
       "lgbm": 0.7380209520194547,
@@ -524,8 +524,8 @@
       "setup": "external"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "36\u201348",
-      "pozitif_saat_%": 1.0744592748744313,
+      "hour_range": "36–48",
+      "positive_hours_%": 1.0744592748744313,
       "hour_only": 0.5636606675605131,
       "sirs": 0.6497267397210862,
       "lgbm": 0.7356187973835672,
@@ -535,8 +535,8 @@
       "setup": "external"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "48\u201360",
-      "pozitif_saat_%": 2.796003578884581,
+      "hour_range": "48–60",
+      "positive_hours_%": 2.796003578884581,
       "hour_only": 0.6032224438137608,
       "sirs": 0.6650129119684999,
       "lgbm": 0.7037844851831967,
@@ -546,8 +546,8 @@
       "setup": "external"
     },
     {
-      "saat_aral\u0131\u011f\u0131": "60+",
-      "pozitif_saat_%": 8.570145455452709,
+      "hour_range": "60+",
+      "positive_hours_%": 8.570145455452709,
       "hour_only": 0.51252203206873,
       "sirs": 0.6001825443336423,
       "lgbm": 0.5855926575844536,
@@ -562,71 +562,71 @@
       "setup": "internal",
       "model": "sirs",
       "utility": 0.00816202745289369,
-      "alt_%95": -0.004664419433973345,
-      "\u00fcst_%95": 0.022739866175034536
+      "lower_95": -0.004664419433973345,
+      "upper_95": 0.022739866175034536
     },
     {
       "setup": "internal",
       "model": "lgbm",
       "utility": 0.23350255145769325,
-      "alt_%95": 0.17437569965098848,
-      "\u00fcst_%95": 0.2878669422614393
+      "lower_95": 0.17437569965098848,
+      "upper_95": 0.2878669422614393
     },
     {
       "setup": "internal",
       "model": "lgbm_no_time",
       "utility": 0.21222326243753212,
-      "alt_%95": 0.14123869038807452,
-      "\u00fcst_%95": 0.2693690948825677
+      "lower_95": 0.14123869038807452,
+      "upper_95": 0.2693690948825677
     },
     {
       "setup": "internal",
       "model": "gru",
       "utility": 0.16192855918458832,
-      "alt_%95": 0.10533818888012651,
-      "\u00fcst_%95": 0.2150215449054915
+      "lower_95": 0.10533818888012651,
+      "upper_95": 0.2150215449054915
     },
     {
       "setup": "internal",
       "model": "transformer",
       "utility": 0.10187106897506552,
-      "alt_%95": 0.04949799602349205,
-      "\u00fcst_%95": 0.14652428104608248
+      "lower_95": 0.04949799602349205,
+      "upper_95": 0.14652428104608248
     },
     {
       "setup": "external",
       "model": "sirs",
       "utility": 0.0234150391275606,
-      "alt_%95": 0.013768806440673034,
-      "\u00fcst_%95": 0.03486797062019234
+      "lower_95": 0.013768806440673034,
+      "upper_95": 0.03486797062019234
     },
     {
       "setup": "external",
       "model": "lgbm",
       "utility": 0.01235938933331969,
-      "alt_%95": -0.016815585828575886,
-      "\u00fcst_%95": 0.04175597488217425
+      "lower_95": -0.016815585828575886,
+      "upper_95": 0.04175597488217425
     },
     {
       "setup": "external",
       "model": "lgbm_no_time",
       "utility": 0.04917875683515185,
-      "alt_%95": 0.02045526500352468,
-      "\u00fcst_%95": 0.07578837608307964
+      "lower_95": 0.02045526500352468,
+      "upper_95": 0.07578837608307964
     },
     {
       "setup": "external",
       "model": "gru",
       "utility": -0.027094618487067616,
-      "alt_%95": -0.055718791595575856,
-      "\u00fcst_%95": 0.0020544764656602156
+      "lower_95": -0.055718791595575856,
+      "upper_95": 0.0020544764656602156
     },
     {
       "setup": "external",
       "model": "transformer",
       "utility": 0.023515484469407835,
-      "alt_%95": -0.006131675167308067,
-      "\u00fcst_%95": 0.051396018639904444
+      "lower_95": -0.006131675167308067,
+      "upper_95": 0.051396018639904444
     }
   ],
   "comparisons_h48": [
@@ -634,73 +634,73 @@
       "setup": "internal",
       "a": "lgbm",
       "b": "lgbm_no_time",
-      "fark": 0.022511759854430217,
-      "alt_%95": -0.006057960795123249,
-      "\u00fcst_%95": 0.05373663396240039,
-      "P(fark<=0)": 0.065
+      "diff": 0.022511759854430217,
+      "lower_95": -0.006057960795123249,
+      "upper_95": 0.05373663396240039,
+      "P(diff<=0)": 0.065
     },
     {
       "setup": "internal",
       "a": "lgbm",
       "b": "transformer",
-      "fark": 0.13213653183566304,
-      "alt_%95": 0.087758374803448,
-      "\u00fcst_%95": 0.17329846551288355,
-      "P(fark<=0)": 0.0
+      "diff": 0.13213653183566304,
+      "lower_95": 0.087758374803448,
+      "upper_95": 0.17329846551288355,
+      "P(diff<=0)": 0.0
     },
     {
       "setup": "internal",
       "a": "transformer",
       "b": "lgbm_no_time",
-      "fark": -0.10962477198123283,
-      "alt_%95": -0.15753294944594623,
-      "\u00fcst_%95": -0.06198638954791715,
-      "P(fark<=0)": 1.0
+      "diff": -0.10962477198123283,
+      "lower_95": -0.15753294944594623,
+      "upper_95": -0.06198638954791715,
+      "P(diff<=0)": 1.0
     },
     {
       "setup": "internal",
       "a": "lgbm",
       "b": "sirs",
-      "fark": 0.22433713456769647,
-      "alt_%95": 0.16879665177912098,
-      "\u00fcst_%95": 0.27991816581059176,
-      "P(fark<=0)": 0.0
+      "diff": 0.22433713456769647,
+      "lower_95": 0.16879665177912098,
+      "upper_95": 0.27991816581059176,
+      "P(diff<=0)": 0.0
     },
     {
       "setup": "external",
       "a": "lgbm",
       "b": "lgbm_no_time",
-      "fark": -0.03699713872030316,
-      "alt_%95": -0.052515987715340426,
-      "\u00fcst_%95": -0.02202220472010084,
-      "P(fark<=0)": 1.0
+      "diff": -0.03699713872030316,
+      "lower_95": -0.052515987715340426,
+      "upper_95": -0.02202220472010084,
+      "P(diff<=0)": 1.0
     },
     {
       "setup": "external",
       "a": "lgbm",
       "b": "transformer",
-      "fark": -0.01101374872839953,
-      "alt_%95": -0.03477984536890933,
-      "\u00fcst_%95": 0.014353180161726126,
-      "P(fark<=0)": 0.811
+      "diff": -0.01101374872839953,
+      "lower_95": -0.03477984536890933,
+      "upper_95": 0.014353180161726126,
+      "P(diff<=0)": 0.811
     },
     {
       "setup": "external",
       "a": "transformer",
       "b": "lgbm_no_time",
-      "fark": -0.025983389991903628,
-      "alt_%95": -0.05038563371292976,
-      "\u00fcst_%95": -0.0016760779303403987,
-      "P(fark<=0)": 0.985
+      "diff": -0.025983389991903628,
+      "lower_95": -0.05038563371292976,
+      "upper_95": -0.0016760779303403987,
+      "P(diff<=0)": 0.985
     },
     {
       "setup": "external",
       "a": "lgbm",
       "b": "sirs",
-      "fark": -0.01159025581366588,
-      "alt_%95": -0.040914026310652,
-      "\u00fcst_%95": 0.017591876307690647,
-      "P(fark<=0)": 0.784
+      "diff": -0.01159025581366588,
+      "lower_95": -0.040914026310652,
+      "upper_95": 0.017591876307690647,
+      "P(diff<=0)": 0.784
     }
   ]
 }

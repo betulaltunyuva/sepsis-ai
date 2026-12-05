@@ -6,8 +6,8 @@
     "utility": 0.08270338527254438,
     "auroc": 0.6423729518366175,
     "auprc": 0.02944845389643943,
-    "alarm_orani_%": 8.562323708632087,
-    "hasta_gunu_basina_alarm_saati": 2.0549576900717006
+    "alarm_rate_%": 8.562323708632087,
+    "alarm_hours_per_patient_day": 2.0549576900717006
   },
   {
     "setup": "internal",
@@ -19,8 +19,8 @@
     "utility": 0.4508897740293551,
     "auroc": 0.8518192186720086,
     "auprc": 0.12546167299205135,
-    "alarm_orani_%": 14.031393320844906,
-    "hasta_gunu_basina_alarm_saati": 3.367534397002778
+    "alarm_rate_%": 14.031393320844906,
+    "alarm_hours_per_patient_day": 3.367534397002778
   },
   {
     "setup": "internal",
@@ -32,8 +32,8 @@
     "utility": 0.4191517721430185,
     "auroc": 0.8407243601335015,
     "auprc": 0.10476801804096891,
-    "alarm_orani_%": 18.69043774088668,
-    "hasta_gunu_basina_alarm_saati": 4.485705057812803
+    "alarm_rate_%": 18.69043774088668,
+    "alarm_hours_per_patient_day": 4.485705057812803
   },
   {
     "setup": "internal",
@@ -45,8 +45,8 @@
     "utility": 0.32194074408960865,
     "auroc": 0.7839990610542977,
     "auprc": 0.08341280781521251,
-    "alarm_orani_%": 13.994358676226772,
-    "hasta_gunu_basina_alarm_saati": 3.3586460822944253
+    "alarm_rate_%": 13.994358676226772,
+    "alarm_hours_per_patient_day": 3.3586460822944253
   },
   {
     "setup": "same_hospital",
@@ -55,8 +55,8 @@
     "utility": 0.05303509526580801,
     "auroc": 0.6068649803704886,
     "auprc": 0.029674454361380925,
-    "alarm_orani_%": 34.95612817471334,
-    "hasta_gunu_basina_alarm_saati": 8.389470761931202
+    "alarm_rate_%": 34.95612817471334,
+    "alarm_hours_per_patient_day": 8.389470761931202
   },
   {
     "setup": "same_hospital",
@@ -68,8 +68,8 @@
     "utility": 0.42167961337010706,
     "auroc": 0.8216055656721954,
     "auprc": 0.1087058652978989,
-    "alarm_orani_%": 22.408702016505565,
-    "hasta_gunu_basina_alarm_saati": 5.378088483961336
+    "alarm_rate_%": 22.408702016505565,
+    "alarm_hours_per_patient_day": 5.378088483961336
   },
   {
     "setup": "same_hospital",
@@ -81,8 +81,8 @@
     "utility": 0.364187394043673,
     "auroc": 0.7994703756501454,
     "auprc": 0.08683309012936023,
-    "alarm_orani_%": 19.57028325299279,
-    "hasta_gunu_basina_alarm_saati": 4.696867980718269
+    "alarm_rate_%": 19.57028325299279,
+    "alarm_hours_per_patient_day": 4.696867980718269
   },
   {
     "setup": "same_hospital",
@@ -94,8 +94,8 @@
     "utility": 0.35719996963639583,
     "auroc": 0.771537644905233,
     "auprc": 0.08054369724658825,
-    "alarm_orani_%": 19.332206041945334,
-    "hasta_gunu_basina_alarm_saati": 4.639729450066881
+    "alarm_rate_%": 19.332206041945334,
+    "alarm_hours_per_patient_day": 4.639729450066881
   },
   {
     "setup": "external",
@@ -104,8 +104,8 @@
     "utility": -0.013558573749884471,
     "auroc": 0.6651305078722377,
     "auprc": 0.02758340585832238,
-    "alarm_orani_%": 26.173925025754762,
-    "hasta_gunu_basina_alarm_saati": 6.281742006181143
+    "alarm_rate_%": 26.173925025754762,
+    "alarm_hours_per_patient_day": 6.281742006181143
   },
   {
     "setup": "external",
@@ -117,8 +117,8 @@
     "utility": 0.26224392188122786,
     "auroc": 0.7617102423943342,
     "auprc": 0.06362232948959946,
-    "alarm_orani_%": 12.400606303190965,
-    "hasta_gunu_basina_alarm_saati": 2.976145512765832
+    "alarm_rate_%": 12.400606303190965,
+    "alarm_hours_per_patient_day": 2.976145512765832
   },
   {
     "setup": "external",
@@ -130,8 +130,8 @@
     "utility": 0.24042585154980572,
     "auroc": 0.7557887371499604,
     "auprc": 0.05478215164952811,
-    "alarm_orani_%": 9.554130932617669,
-    "hasta_gunu_basina_alarm_saati": 2.2929914238282403
+    "alarm_rate_%": 9.554130932617669,
+    "alarm_hours_per_patient_day": 2.2929914238282403
   },
   {
     "setup": "external",
@@ -143,7 +143,7 @@
     "utility": 0.2382702271821447,
     "auroc": 0.7196496879754859,
     "auprc": 0.05636239531547229,
-    "alarm_orani_%": 10.795740129528408,
-    "hasta_gunu_basina_alarm_saati": 2.590977631086818
+    "alarm_rate_%": 10.795740129528408,
+    "alarm_hours_per_patient_day": 2.590977631086818
   }
 ]

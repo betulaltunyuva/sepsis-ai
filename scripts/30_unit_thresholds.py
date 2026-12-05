@@ -1,27 +1,29 @@
-"""Ünite bazında alarm eşiği: her yoğun bakım tipine ayrı eşik, alarm yükünü dengeler mi, utility'yi artırır mı?
+"""Per-unit alarm thresholds: does a separate threshold for each ICU type balance the alarm burden, and raise utility?
 
-12. aşama, B hastanesinde dahili YBÜ hastalarının aynı AUROC'la çok daha fazla yanlış alarm aldığını; 13. aşama,
-ünite alanlarını modelden çıkarmanın bu farkı kapatmadığını gösterdi. Kalan açıklama, bütün ünitelere tek bir alarm
-eşiği uygulanması. Bu aşama, aynı modelin (ana LightGBM, 194 özellik) skorlarını farklı eşik kurallarıyla dener:
+Stage 12 showed that on hospital B medical-ICU patients get many more false alarms at the same AUROC; stage 13 that
+removing the unit fields from the model does not close this gap. The remaining explanation is that a single alarm
+threshold is applied to all units. This stage tries different threshold rules on the scores of the same model (the
+main LightGBM, 194 features):
 
-  global   tek eşik, utility'yi en yüksek yapan (bugünkü durum)
-  unit     her ünite (dahili, cerrahi, kayıtlı değil) için utility'yi en yüksek yapan ayrı eşik
-           (ham utility gruplar üzerinde toplandığı için bu, toplam utility'yi de en yüksek yapar)
-  equal    her ünitede sepsis olmayan hastaların yanlış alarm oranını, tek eşiğin genel oranına eşitleyen eşik
-           (utility'yi değil, alarm yükünün eşitliğini hedefler)
+  global   one threshold, the one that maximizes utility (today's situation)
+  unit     a separate threshold per unit (medical, surgical, not recorded) that maximizes utility
+           (raw utility adds up over groups, so this also maximizes total utility)
+  equal    per unit, the threshold that sets the false-alarm rate of non-septic patients to the overall rate of
+           the single threshold (targets equal alarm burden, not utility)
 
-Eşiğin seçildiği veri:
-  iç test   iç doğrulama seti (iki hastane) → iç test seti
-  A → B     _A: A'nın doğrulama seti (B'den hiç veri yok)
-            _B: B'nin uyarlama havuzundan N hasta (11. aşamanın bölmesi ve aynı örnekleri; N = 1.000, 2.500, 5.000
-                × 5 tekrar, 10.000 = havuzun tamamı); değerlendirme B'nin ayrılmış test yarısında (10.000 hasta)
+Data the threshold is chosen on:
+  internal   internal validation set (both hospitals) → internal test set
+  A → B      _A: A's validation set (no data from B)
+             _B: N patients from B's adaptation pool (stage 11's split and the same samples; N = 1,000, 2,500, 5,000
+                 × 5 repeats, 10,000 = the whole pool); evaluated on B's held-out test half (10,000 patients)
 
-Model değişmez; sadece eşik değişir. Her şey tam kayıtta (12. ve 13. aşamadaki ünite farkı tam kayıtta ölçüldü).
-3 tohumla (42, 7, 123) tekrarlanır. Tohum 42'de, N = 10.000 için stratejiler hasta bazlı eşleştirilmiş bootstrap
-ile karşılaştırılır; ünite farkı (en iyi − en kötü ünite) bağımsız grup bootstrap'lerinin farkıyla test edilir.
+The model does not change; only the threshold does. Everything on full records (the unit gap of stages 12 and 13
+was measured on full records). Repeated with 3 seeds (42, 7, 123). With seed 42 and N = 10,000 the strategies are
+compared with a patient-level paired bootstrap; the unit gap (best − worst unit) is tested with the difference of
+independent group bootstraps.
 
-Çıktı: reports/results/14_unit_thresholds.json   (rapor: scripts/31_report_unit_thresholds.py)
-Çalıştırma:  python scripts/30_unit_thresholds.py   (~15 dk)
+Output: reports/results/14_unit_thresholds.json   (report: scripts/31_report_unit_thresholds.py)
+Run:  python scripts/30_unit_thresholds.py   (~15 min)
 """
 
 import json
@@ -43,7 +45,7 @@ UNITS = ["micu", "sicu", "unknown"]
 SAMPLE_SIZES = [1000, 2500, 5000, 10000]
 REPEATS = 5
 N_BOOT = 1000
-GRID_Q = np.linspace(0.50, 0.999, 200)  # best_threshold'un varsayılan ızgarası
+GRID_Q = np.linspace(0.50, 0.999, 200)  # the default grid of best_threshold
 PAIRS = {"internal": [("unit", "global"), ("equal", "global")],
          "external": [("unit_A", "global_A"), ("global_B", "global_A"), ("unit_B", "global_B"),
                       ("equal_B", "global_B"), ("unit_B", "global_A")]}
@@ -54,7 +56,7 @@ def grid(score: np.ndarray) -> np.ndarray:
 
 
 def choose(frame: pd.DataFrame, score: np.ndarray, groups: np.ndarray, suffix: str) -> dict[str, dict]:
-    """Üç eşik kuralı; her biri ünite → eşik sözlüğü."""
+    """The three threshold rules; each a unit → threshold dict."""
     g = grid(score)
     th, _ = best_threshold(frame.assign(s=score), "s", thresholds=g)
     target = alarm_rates(UtilityScorer(frame), score >= th)["false_alarm_%"]
@@ -99,7 +101,7 @@ def main() -> None:
                for t, k in test_key.items()}
     pool_ids = roles.index[roles == "pool"].to_numpy()
     pool_pid = frames["b_pool"]["patient_id"].to_numpy()
-    print(f"B test: {frames['b_test']['patient_id'].nunique():,} hasta, havuz {len(pool_ids):,}", flush=True)
+    print(f"B test: {frames['b_test']['patient_id'].nunique():,} patients, pool {len(pool_ids):,}", flush=True)
 
     rows, preds42 = [], {"internal": {}, "external": {}}
 
@@ -115,7 +117,7 @@ def main() -> None:
         s = {}
         for setup, (tr, va, keys) in {"internal": ("int_tr", "int_va", ["int_va", "int_te"]),
                                       "external": ("ext_tr", "ext_va", ["ext_va", "b_pool", "b_test"])}.items():
-            if seed == SEED:  # 4. aşamanın modelleri
+            if seed == SEED:  # the stage-4 models
                 booster = load_lgbm(f"lgbm_{setup}")
             else:
                 booster = fit_lgbm(data.loc[masks[tr], cols], data.loc[masks[tr], LABEL],
@@ -130,7 +132,7 @@ def main() -> None:
             record("external", seed, None, 0, name, th, s["b_test"])
         for n in SAMPLE_SIZES:
             for rep in range(1 if n >= len(pool_ids) else REPEATS):
-                rng = np.random.default_rng(SEED + 1000 * rep + n)  # 11. aşamayla aynı örnekler
+                rng = np.random.default_rng(SEED + 1000 * rep + n)  # the same samples as stage 11
                 ids = rng.choice(pool_ids, size=min(n, len(pool_ids)), replace=False)
                 m = np.isin(pool_pid, ids)
                 f = frames["b_pool"][m].reset_index(drop=True)
@@ -138,11 +140,11 @@ def main() -> None:
                     record("external", seed, n, rep, name, th, s["b_test"])
 
         last = pd.DataFrame([r for r in rows if r["seed"] == seed and r["n"] in (None, SAMPLE_SIZES[-1])])
-        print(f"tohum {seed:3d} ({time.time() - t0:.0f} sn): "
-              + "  ".join(f"{r.strategy}={r.utility:.3f} (YA {r.false_alarm_micu:.0f}/{r.false_alarm_sicu:.0f}/"
+        print(f"seed {seed:3d} ({time.time() - t0:.0f} s): "
+              + "  ".join(f"{r.strategy}={r.utility:.3f} (FA {r.false_alarm_micu:.0f}/{r.false_alarm_sicu:.0f}/"
                           f"{r.false_alarm_unknown:.0f})" for r in last.itertuples()), flush=True)
 
-    # Tohum 42: genel utility'de eşleştirilmiş bootstrap; ünitelerde bağımsız bootstrap ve ünite farkı
+    # Seed 42: paired bootstrap for overall utility; independent bootstraps per unit and the unit gap
     intervals, comparisons, unit_ci, unit_gaps = [], [], [], []
     for setup, preds in preds42.items():
         sc = scorers[setup]

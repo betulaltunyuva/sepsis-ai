@@ -184,7 +184,7 @@ flowchart LR
         O --> P["🚦 Ünite bazında eşik"]
     end
     D --> M --> V
-    V --> P(["🩺 Yoğun bakım paneli"])
+    V --> Q(["🩺 Yoğun bakım paneli"])
 
     style D fill:#eef5fd,stroke:#2a78d6
     style M fill:#fdf1ea,stroke:#eb6834
@@ -365,7 +365,7 @@ Tek bir eğitim, Transformer'ın başka hastaneye daha iyi genelleştiğini dü�
 
 <br>
 
-Eğitilmiş modellere dokunulmadı; sadece değerlendirme değişti (`scripts/17`, rapor: [`09_kisayol_etkisi.md`](reports/09_kisayol_etkisi.md)):
+Eğitilmiş modellere dokunulmadı; sadece değerlendirme değişti (`scripts/17`, rapor: [`09_shortcut_impact.md`](reports/09_shortcut_impact.md)):
 
 1. **Zaman ufku:** Her hastanın sadece ilk *H* saati değerlendirildi (24, 36, 48, 60 saat ve tam kayıt). Eşik her ufukta doğrulama setinin aynı ufkunda yeniden seçildi. İlk 48 saatte sepsis olmayan hastalar da hâlâ kayıtta olduğu için kısayol çalışamaz.
 2. **Saat katmanlı AUROC:** Ayırt etme gücü, aynı yoğun bakım saati dilimindeki saatler arasında ölçüldü. Böylece "hasta kaç saattir yatıyor" bilgisi nötrleşiyor. Karşılaştırma için sadece saati bilen bir skor kullanıldı.
@@ -395,7 +395,7 @@ Eğitilmiş modellere dokunulmadı; sadece değerlendirme değişti (`scripts/17
 
 <br>
 
-Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu *öğrenemeyen* modeller başka hastaneye daha iyi taşınmalı. Bunu test etmek için dört LightGBM sürümü, her biri üç tohumla eğitildi (`scripts/19`, rapor: [`10_kisayolsuz_egitim.md`](reports/10_kisayolsuz_egitim.md)). İlk 48 saatle eğitilen modeller, kayıtta neredeyse sadece sepsis hastalarının kaldığı ileri saatleri hiç görmez.
+Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu *öğrenemeyen* modeller başka hastaneye daha iyi taşınmalı. Bunu test etmek için dört LightGBM sürümü, her biri üç tohumla eğitildi (`scripts/19`, rapor: [`10_shortcut_free_training.md`](reports/10_shortcut_free_training.md)). İlk 48 saatle eğitilen modeller, kayıtta neredeyse sadece sepsis hastalarının kaldığı ileri saatleri hiç görmez.
 
 | İlk 48 sa, 3 tohumun ortalaması ± std | Özellik | İç test | A → A | A → B |
 |---|:---:|:---:|:---:|:---:|
@@ -418,7 +418,7 @@ Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu 
 
 <br>
 
-(`scripts/21`, rapor: [`11_hastaneye_uyarlama.md`](reports/11_hastaneye_uyarlama.md))
+(`scripts/21`, rapor: [`11_hospital_adaptation.md`](reports/11_hospital_adaptation.md))
 
 - B hastanesinin 20.000 hastası, sepsis oranı korunarak ikiye ayrıldı: bir **uyarlama havuzu** ve hiçbir uyarlama adımında dokunulmayan 10.000 hastalık bir **B test seti**.
 - Havuzdan **250 ile 10.000** arasında hastalık örnekler çekildi; her büyüklük farklı hastalarla **5 kez** tekrarlandı.
@@ -457,7 +457,7 @@ Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu 
 
 <br>
 
-(`scripts/26`, rapor: [`12_kalibrasyon_alt_gruplar.md`](reports/12_kalibrasyon_alt_gruplar.md))
+(`scripts/26`, rapor: [`12_calibration_subgroups.md`](reports/12_calibration_subgroups.md))
 
 - **Kalibrasyon:** Ana LightGBM ve "ilk 48 sa ile eğitim" LightGBM'i; iç test, A → A ve A → B. Ölçüler: E/O (ortalama tahmin ÷ gözlenen oran), kalibrasyon eğimi, Brier skoru, ECE ve güvenilirlik eğrileri; hasta bazlı bootstrap güven aralıklarıyla. Kısayol tam kayıttaki kalibrasyonu çarpıttığı için ana sonuçlar her hastanın ilk 48 saatinde.
 - **B'de yerel yeniden kalibrasyon:** A modeli, B'den 250–5.000 hastayla (11. aşamayla aynı örnekler) Platt ya da izotonik yöntemle yeniden kalibre edildi; A'nın olasılık eşiği korundu.
@@ -490,7 +490,7 @@ Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu 
 
 <br>
 
-(`scripts/28`, rapor: [`13_unite_bilgisi.md`](reports/13_unite_bilgisi.md))
+(`scripts/28`, rapor: [`13_icu_unit_fields.md`](reports/13_icu_unit_fields.md))
 
 12. aşama, B hastanesinde dahili YBÜ hastalarının aynı AUROC'la çok daha fazla yanlış alarm aldığını ve ünite alanlarının (A hastanesindeki hastaların ~%47'sinde kayıtlı değil) modelin girdisi olduğunu göstermişti. Bu aşamada ana LightGBM **`Unit1` ve `Unit2` olmadan** (192 özellik), iki düzende üç tohumla yeniden eğitildi.
 
@@ -515,7 +515,7 @@ Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu 
 
 <br>
 
-(`scripts/30`, rapor: [`14_unite_esikleri.md`](reports/14_unite_esikleri.md))
+(`scripts/30`, rapor: [`14_unit_thresholds.md`](reports/14_unit_thresholds.md))
 
 13. aşama, dahili YBÜ farkının muhtemel sebebi olarak tüm yoğun bakım tiplerine tek bir alarm eşiği uygulanmasını göstermişti. Bu aşamada model aynı kalıyor, **sadece eşik değişiyor**. Üç kural karşılaştırıldı: tek eşik (bugünkü durum), utility'yi en yüksek yapan ünite eşikleri ve her ünitede tek eşiğin genel oranıyla **aynı yanlış alarm oranını** veren ünite eşikleri. Eşikler A hastanesinde ya da B'nin 1.000–10.000 hastasında (11. aşamanın uyarlama havuzu) seçildi, B'nin ayrılmış test yarısında, 3 tohumla test edildi.
 
@@ -571,7 +571,7 @@ Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu 
 ## 🩺 Yoğun bakım paneli
 
 <p align="center">
-  <img src="reports/figures/panel.png" alt="SepsisAI yoğun bakım paneli" width="720">
+  <img src="reports/figures/dashboard.png" alt="SepsisAI yoğun bakım paneli" width="720">
   <br><sub>Streamlit paneli, test setindeki bir hastanın yoğun bakım sürecini oynatırken.</sub>
 </p>
 
@@ -633,38 +633,38 @@ pip install -e .
 |:---:|---|---|:---:|
 | 1 | `python scripts/01_download_data.py` | ~40.000 hasta dosyasını indirir (kaldığı yerden devam eder) | ~1 sa |
 | 2 | `python scripts/02_build_parquet.py` | Tek tabloda birleştirir → `data/processed/sepsis.parquet` | 1 dk |
-| 3 | `python scripts/03_eda.py` | Keşif analizi → `reports/01_kesif_analizi.md` | 1 dk |
+| 3 | `python scripts/03_eda.py` | Keşif analizi → `reports/01_exploratory_analysis.md` | 1 dk |
 | 4 | `python scripts/04_make_splits.py` | Hasta bazlı bölmeler → `splits/` | sn |
-| 5 | `python scripts/05_baselines.py` | Klinik kural referansları → `reports/02_degerlendirme.md` | sn |
+| 5 | `python scripts/05_baselines.py` | Klinik kural referansları → `reports/02_evaluation.md` | sn |
 | 6 | `python scripts/06_build_features.py` | 194 saatlik özellik → `data/processed/features.parquet` | 1 dk |
-| 7 | `python scripts/07_feature_signal.py` | Özelliklerin tek başına sinyali → `reports/03_ozellikler.md` | 2 dk |
+| 7 | `python scripts/07_feature_signal.py` | Özelliklerin tek başına sinyali → `reports/03_features.md` | 2 dk |
 | 8 | `python scripts/08_train_models.py` | Lojistik regresyon ve LightGBM, üç düzende | 7 dk |
-| 9 | `python scripts/09_report_models.py` | → `reports/04_modeller.md` | sn |
+| 9 | `python scripts/09_report_models.py` | → `reports/04_models.md` | sn |
 | 10 | `python scripts/10_train_deep.py` | GRU ve nedensel Transformer | 35 dk |
-| 11 | `python scripts/11_report_deep.py` | → `reports/05_derin_ogrenme.md` | sn |
-| 12 | `python scripts/12_explain_shap.py` | SHAP → `reports/06_aciklanabilirlik.md` | 3 dk |
-| 13 | `python scripts/13_alarm_policy.py` | Alarm kuralları → `reports/06_alarm_dengesi.md` | 3 dk |
+| 11 | `python scripts/11_report_deep.py` | → `reports/05_deep_learning.md` | sn |
+| 12 | `python scripts/12_explain_shap.py` | SHAP → `reports/06_explainability.md` | 3 dk |
+| 13 | `python scripts/13_alarm_policy.py` | Alarm kuralları → `reports/07_alarm_burden.md` | 3 dk |
 | 14 | `python scripts/14_robustness.py` | Tohum değişkenliği ve bootstrap güven aralıkları | 30 dk |
-| 15 | `python scripts/15_final_report.py` | Final raporu → `reports/08_sonuclar.md` | sn |
+| 15 | `python scripts/15_final_report.py` | Final raporu → `reports/08_results.md` | sn |
 | 16 | `python scripts/16_readme_figures.py` | README grafikleri (İngilizce ve Türkçe) → `reports/figures/readme/` | 2 dk |
 | 17 | `python scripts/17_truncation_robust.py` | Kısayolun etkisi: zaman ufukları, saat katmanlı AUROC, bootstrap | 3 dk |
-| 18 | `python scripts/18_report_truncation.py` | → `reports/09_kisayol_etkisi.md` | sn |
+| 18 | `python scripts/18_report_truncation.py` | → `reports/09_shortcut_impact.md` ve grafikleri | sn |
 | 19 | `python scripts/19_shortcut_free_training.py` | Kısayolsuz LightGBM sürümleri, 3 tohum, 2 düzen | 18 dk |
-| 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_kisayolsuz_egitim.md` | sn |
+| 20 | `python scripts/20_report_shortcut_free.py` | → `reports/10_shortcut_free_training.md` | sn |
 | 21 | `python scripts/21_hospital_adaptation.py` | Hastaneye uyarlama: 4 strateji × 6 örnek büyüklüğü × 5 tekrar | 6 dk |
-| 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hastaneye_uyarlama.md` | sn |
+| 22 | `python scripts/22_report_adaptation.py` | → `reports/11_hospital_adaptation.md` | sn |
 | 23 | `python scripts/23_readme_demo.py` | Hareketli hasta oynatması (İngilizce ve Türkçe) → `assets/demo*.gif` | 10 sn |
 | 24 | `python scripts/24_readme_story.py` | README hikâye kartları (İngilizce ve Türkçe) → `reports/figures/readme/story_*.png` | 10 sn |
 | 25 | `python scripts/25_demo_bundle.py` | Panel için demo paketi (57 hasta) → `demo/` | 1 dk |
 | 26 | `python scripts/26_calibration_subgroups.py` | Kalibrasyon, B'de yeniden kalibrasyon, bootstrap güven aralıklarıyla alt gruplar | 6 dk |
-| 27 | `python scripts/27_report_calibration.py` | → `reports/12_kalibrasyon_alt_gruplar.md` ve grafikleri (İngilizce ve Türkçe) | 10 sn |
+| 27 | `python scripts/27_report_calibration.py` | → `reports/12_calibration_subgroups.md` ve grafikleri (İngilizce ve Türkçe) | 10 sn |
 | 28 | `python scripts/28_no_unit_features.py` | Ünite bilgisi olmadan LightGBM, 3 tohum, 2 düzen | 15 dk |
-| 29 | `python scripts/29_report_no_unit.py` | → `reports/13_unite_bilgisi.md` ve grafiği (İngilizce ve Türkçe) | sn |
+| 29 | `python scripts/29_report_no_unit.py` | → `reports/13_icu_unit_fields.md` ve grafiği (İngilizce ve Türkçe) | sn |
 | 30 | `python scripts/30_unit_thresholds.py` | Ünite bazında üç alarm eşiği kuralı, 3 tohum, B'den 1.000–10.000 yerel hasta | 47 dk |
-| 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unite_esikleri.md` ve grafiği (İngilizce ve Türkçe) | sn |
+| 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unit_thresholds.md` ve grafiği (İngilizce ve Türkçe) | sn |
 | 32 | `python scripts/32_panel_unit_thresholds.py` | Panel için ünite bazında alarm eşikleri (iki model, iki alarm kuralı); demoya eklemek için ardından 25. adım tekrar çalıştırılır | 1 dk |
 
-16. ve 24. adımlar, 13, 14, 17, 19 ve 21. adımların sonuçlarını kullanır.
+16, 23 ve 24. adımlar 13, 14, 17, 19 ve 21. adımların sonuçlarını kullanır; bu yüzden 22. adımdan sonra çalıştırılır. 25. adım demo paketini 06, 08, 13 ve 32. adımların çıktılarından hazırlar, bu yüzden en son çalıştırılır.
 
 </details>
 
@@ -700,7 +700,7 @@ SepsisAI/
 ├── tests/              48 test
 ├── reports/            14 rapor + grafikler
 ├── splits/             sabit hasta bölmeleri
-├── paper/              makale taslağı (EN)
+├── paper/              makale taslağı (EN + TR)
 ├── demo/               demo paketi (57 hasta)
 └── assets/             banner, demo GIF
 ```
@@ -726,24 +726,26 @@ SepsisAI/
 
 ## 📄 Raporlar
 
+Raporlar ve panel İngilizcedir; her rapor kendi script'iyle kayıtlı sonuçlardan üretilir. Makale taslağının Türkçe sürümü de var.
+
 | | Rapor | İçerik |
 |:---:|---|---|
-| 1 | [Keşif analizi](reports/01_kesif_analizi.md) | Veri boyutu, eksik veri, sepsisin başlama zamanı |
-| 2 | [Değerlendirme düzeni](reports/02_degerlendirme.md) | Utility skoru, bölmeler, klinik kurallar |
-| 3 | [Özellik mühendisliği](reports/03_ozellikler.md) | 194 özellik ve taşıdıkları sinyal |
-| 4 | [LightGBM ve lojistik regresyon](reports/04_modeller.md) | İlk modeller, hastane değişimi |
-| 5 | [GRU ve Transformer](reports/05_derin_ogrenme.md) | Ham dizilerden öğrenen modeller |
-| 6 | [Açıklanabilirlik](reports/06_aciklanabilirlik.md) · [Alarm dengesi](reports/06_alarm_dengesi.md) | SHAP, kısayol bulgusu, alarm kuralları |
-| 8 | [**Sonuçlar**](reports/08_sonuclar.md) | Güven aralıkları, karşılaştırmalar, sınırlılıklar |
-| 9 | [**Kısayolun etkisi**](reports/09_kisayol_etkisi.md) | Zaman ufukları, saat katmanlı AUROC, dürüst skorlar |
-| 10 | [**Kısayola dayanamayan eğitim**](reports/10_kisayolsuz_egitim.md) | Dört LightGBM sürümü, 3 tohum, B hastanesine taşınma |
-| 11 | [**Hastaneye uyarlama**](reports/11_hastaneye_uyarlama.md) | Eşik, ince ayar, sadece B modeli; ne kadar yerel veri gerekiyor |
-| 12 | [**Kalibrasyon ve alt gruplar**](reports/12_kalibrasyon_alt_gruplar.md) | Kalibrasyon eğrileri, B'de yeniden kalibrasyon, yaş, cinsiyet ve yoğun bakım tipine göre performans |
-| 13 | [**Ünite bilgisi**](reports/13_unite_bilgisi.md) | Ünite alanları olmadan yeniden eğitim: genel bedeli ve yoğun bakım tipi farkına etkisi |
-| 14 | [**Ünite bazında alarm eşiği**](reports/14_unite_esikleri.md) | Tek eşik mi, her yoğun bakım tipine ayrı eşik mi: utility, alarm dengesi ve gereken yerel veri |
-| 📝 | [**Makale taslağı (İngilizce)**](paper/SepsisAI_paper.md) | Tüm bulguların kısa bir araştırma makalesi olarak yazılmış hali |
+| 1 | [Keşif analizi](reports/01_exploratory_analysis.md) | Veri boyutu, eksik veri, sepsisin başlama zamanı |
+| 2 | [Değerlendirme düzeni](reports/02_evaluation.md) | Utility skoru, bölmeler, klinik kurallar |
+| 3 | [Özellik mühendisliği](reports/03_features.md) | 194 özellik ve taşıdıkları sinyal |
+| 4 | [LightGBM ve lojistik regresyon](reports/04_models.md) | İlk modeller, hastane değişimi |
+| 5 | [GRU ve Transformer](reports/05_deep_learning.md) | Ham dizilerden öğrenen modeller |
+| 6 | [Açıklanabilirlik](reports/06_explainability.md) · [Alarm dengesi](reports/07_alarm_burden.md) | SHAP, kısayol bulgusu, alarm kuralları |
+| 8 | [**Sonuçlar**](reports/08_results.md) | Güven aralıkları, karşılaştırmalar, sınırlılıklar |
+| 9 | [**Kısayolun etkisi**](reports/09_shortcut_impact.md) | Zaman ufukları, saat katmanlı AUROC, dürüst skorlar |
+| 10 | [**Kısayola dayanamayan eğitim**](reports/10_shortcut_free_training.md) | Dört LightGBM sürümü, 3 tohum, B hastanesine taşınma |
+| 11 | [**Hastaneye uyarlama**](reports/11_hospital_adaptation.md) | Eşik, ince ayar, sadece B modeli; ne kadar yerel veri gerekiyor |
+| 12 | [**Kalibrasyon ve alt gruplar**](reports/12_calibration_subgroups.md) | Kalibrasyon eğrileri, B'de yeniden kalibrasyon, yaş, cinsiyet ve yoğun bakım tipine göre performans |
+| 13 | [**Ünite bilgisi**](reports/13_icu_unit_fields.md) | Ünite alanları olmadan yeniden eğitim: genel bedeli ve yoğun bakım tipi farkına etkisi |
+| 14 | [**Ünite bazında alarm eşiği**](reports/14_unit_thresholds.md) | Tek eşik mi, her yoğun bakım tipine ayrı eşik mi: utility, alarm dengesi ve gereken yerel veri |
+| 📝 | [**Makale taslağı**](paper/SepsisAI_paper.tr.md) · [English](paper/SepsisAI_paper.md) | Tüm bulguların kısa bir araştırma makalesi olarak yazılmış hali |
 | 🪪 | [**Model kartı**](MODEL_CARD.tr.md) | Tek sayfada kullanım amacı, performans, kalibrasyon, alt gruplar, bilinen başarısızlık durumları |
-| 🗒️ | [**Proje durumu ve yol haritası**](PROJE_DURUMU.md) | Yapılanlar, kararlar, sonraki adımlar |
+| 🗒️ | [**Proje durumu ve yol haritası**](PROJECT_LOG.md) | Yapılanlar, kararlar, sonraki adımlar |
 
 ---
 
@@ -775,7 +777,7 @@ SepsisAI/
 - [x] **Kalibrasyon:** Kalibrasyon eğrileri, E/O ve eğim, yeni hastane için yerel yeniden kalibrasyon
 - [x] **Alt grup analizi:** Yaş, cinsiyet, yoğun bakım tipi ve hastane; bootstrap güven aralıklarıyla
 - [x] **Demo modu:** Panel 0,5 MB'lık bir örnekle çalışıyor, Streamlit Community Cloud'a hazır
-- [ ] **Panel:** Canlı veri akışı simülasyonu, sade cümlelerle gerekçeler, İngilizce arayüz
+- [ ] **Panel:** Canlı veri akışı simülasyonu, sade cümlelerle gerekçeler
 - [x] **Sürekli entegrasyon:** Testler her push'ta GitHub Actions ile otomatik çalışıyor
 
 ---

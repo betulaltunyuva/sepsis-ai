@@ -1,12 +1,12 @@
-"""26_calibration_subgroups.py çıktılarından "kalibrasyon ve alt gruplar" raporunu ve grafiklerini üretir.
+"""Builds the "calibration and subgroups" report and figures from the outputs of 26_calibration_subgroups.py.
 
-Grafikler iki dilde (README için) üretilir; Türkçe sürümler rapor tarafından da kullanılır:
-  calibration.png     güvenilirlik eğrileri: iç test, A → A, A → B (ilk 48 sa)
-  recalibration.png   B'de yeniden kalibrasyon: önce/sonra eğrisi ve B'den kullanılan hasta sayısına göre utility
-  subgroups.png       alt gruplarda utility ve AUROC, %95 güven aralığıyla
+The figures are made in two languages (English for the report and README.md, Turkish for README.tr.md):
+  calibration.png     reliability curves: internal test, A → A, A → B (first 48 h)
+  recalibration.png   recalibration on B: before/after curve, and utility by the number of patients used from B
+  subgroups.png       utility and AUROC in subgroups, with 95% confidence intervals
 
-Çıktı: reports/12_kalibrasyon_alt_gruplar.md, reports/figures/readme/{,tr/}{calibration,recalibration,subgroups}.png
-Çalıştırma:  python scripts/27_report_calibration.py
+Output: reports/12_calibration_subgroups.md, reports/figures/readme/{,tr/}{calibration,recalibration,subgroups}.png
+Run:  python scripts/27_report_calibration.py
 """
 
 import json
@@ -132,7 +132,7 @@ def pct_formatter(t):
     return plt.FuncFormatter(fmt)
 
 
-# ---------------------------------------------------------------- grafikler
+# ---------------------------------------------------------------- figures
 
 def calibration_figure(lang, cal: pd.DataFrame, curves: pd.DataFrame) -> None:
     t = TEXT[lang]
@@ -219,7 +219,7 @@ def recalibration_figure(lang, recal: dict) -> None:
 
 def subgroup_figure(lang, sub: pd.DataFrame) -> None:
     t = TEXT[lang]
-    # Satırlar: özellik başlığı + gruplar; iç test ve A → B aynı satırda, hafifçe kaydırılmış
+    # Rows: attribute header + groups; internal test and A → B on the same row, slightly offset
     layout, y = [], 0
     for attr in ATTRS:
         layout.append(("header", attr, None, y))
@@ -262,14 +262,14 @@ def subgroup_figure(lang, sub: pd.DataFrame) -> None:
     save(fig, lang, "subgroups.png")
 
 
-# ---------------------------------------------------------------- rapor
+# ---------------------------------------------------------------- report
 
 def f(v, d=2) -> str:
-    return tr_num(v, d)
+    return en_num(v, d)
 
 
-def n_tr(n: int) -> str:
-    return f"{int(n):,}".replace(",", ".")
+def n_en(n: int) -> str:
+    return f"{int(n):,}"
 
 
 def ci_txt(v, lo, hi, d=2) -> str:
@@ -280,7 +280,7 @@ def report(r: dict) -> str:
     cal, sub, gaps = pd.DataFrame(r["calibration"]), pd.DataFrame(r["subgroups"]), pd.DataFrame(r["subgroup_gaps"])
     rc = r["recalibration"]
     rows = pd.DataFrame(rc["rows"])
-    T = TEXT["tr"]
+    T = TEXT["en"]
 
     def cal_table(window: str) -> str:
         out = []
@@ -288,29 +288,29 @@ def report(r: dict) -> str:
             for model in ["lgbm", "lgbm_h48"]:
                 s = cal.query("test == @test and model == @model and window == @window").iloc[0]
                 out.append({"test": T["tests"][test], "model": T["models"][model],
-                            "gözlenen oran": f"%{f(100 * s['observed'], 2)}",
-                            "ortalama tahmin": f"%{f(100 * s['expected'], 2)}",
-                            "E/O [%95 GA]": ci_txt(s["e_o"], s["e_o_lo"], s["e_o_hi"]),
-                            "CITL [%95 GA]": ci_txt(s["citl"], s["citl_lo"], s["citl_hi"]),
-                            "eğim [%95 GA]": ci_txt(s["slope"], s["slope_lo"], s["slope_hi"]),
+                            "observed rate": f"{f(100 * s['observed'], 2)}%",
+                            "mean prediction": f"{f(100 * s['expected'], 2)}%",
+                            "E/O [95% CI]": ci_txt(s["e_o"], s["e_o_lo"], s["e_o_hi"]),
+                            "CITL [95% CI]": ci_txt(s["citl"], s["citl_lo"], s["citl_hi"]),
+                            "slope [95% CI]": ci_txt(s["slope"], s["slope_lo"], s["slope_hi"]),
                             "Brier": f(s["brier"], 4), "ECE": f(s["ece"], 4), "AUROC": f(s["auroc"], 3)})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def recal_table() -> str:
         none = rows[rows["method"] == "none"].iloc[0]
         agg = rows[rows["method"] != "none"].groupby(["method", "n"]).agg(["mean", "std"])
-        out = [{"strateji": T["methods"]["none"], "B'den hasta": "0",
-                "E/O": f(none["e_o"]), "eğim": f(none["slope"]), "ECE": f(none["ece"], 4),
-                "utility": f(none["utility"], 3), "zamanında yakalanan": f"%{f(none['timely_%'], 0)}",
-                "yanlış alarm alan hasta": f"%{f(none['false_alarm_%'], 0)}"}]
+        out = [{"strategy": T["methods"]["none"], "patients from B": "0",
+                "E/O": f(none["e_o"]), "slope": f(none["slope"]), "ECE": f(none["ece"], 4),
+                "utility": f(none["utility"], 3), "caught on time": f"{f(none['timely_%'], 0)}%",
+                "patients with a false alarm": f"{f(none['false_alarm_%'], 0)}%"}]
         for method in ["threshold", "platt", "isotonic"]:
             for n in rc["sizes"]:
                 a = agg.loc[(method, n)]
                 pm = lambda k, d=2: f"{f(a[(k, 'mean')], d)} ± {f(a[(k, 'std')], d)}"  # noqa: E731
-                out.append({"strateji": T["methods"][method], "B'den hasta": n_tr(n),
-                            "E/O": pm("e_o"), "eğim": pm("slope"), "ECE": pm("ece", 4), "utility": pm("utility", 3),
-                            "zamanında yakalanan": f"%{f(a[('timely_%', 'mean')], 0)}",
-                            "yanlış alarm alan hasta": f"%{f(a[('false_alarm_%', 'mean')], 0)}"})
+                out.append({"strategy": T["methods"][method], "patients from B": n_en(n),
+                            "E/O": pm("e_o"), "slope": pm("slope"), "ECE": pm("ece", 4), "utility": pm("utility", 3),
+                            "caught on time": f"{f(a[('timely_%', 'mean')], 0)}%",
+                            "patients with a false alarm": f"{f(a[('false_alarm_%', 'mean')], 0)}%"})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def sub_table(test: str) -> str:
@@ -322,106 +322,109 @@ def report(r: dict) -> str:
                 if x.empty:
                     continue
                 x = x.iloc[0]
-                out.append({"özellik": T["attrs"][attr], "grup": T["groups"][g], "hasta": n_tr(x["patients"]),
-                            "sepsis": f"%{f(x['sepsis_%'], 1)}", "medyan kalış (sa)": f(x["median_stay"], 0),
-                            "utility [%95 GA]": ci_txt(x["utility"], x["utility_lo"], x["utility_hi"], 3),
-                            "AUROC ilk 48 sa [%95 GA]": ci_txt(x["auroc48"], x["auroc48_lo"], x["auroc48_hi"], 3),
-                            "zamanında yakalanan": f"%{f(x['timely_%'], 0)}",
-                            "yanlış alarm alan hasta": f"%{f(x['false_alarm_%'], 0)}",
-                            "E/O (ilk 48 sa)": f(x["e_o48"])})
+                out.append({"attribute": T["attrs"][attr], "group": T["groups"][g], "patients": n_en(x["patients"]),
+                            "sepsis": f"{f(x['sepsis_%'], 1)}%", "median stay (h)": f(x["median_stay"], 0),
+                            "utility [95% CI]": ci_txt(x["utility"], x["utility_lo"], x["utility_hi"], 3),
+                            "AUROC first 48 h [95% CI]": ci_txt(x["auroc48"], x["auroc48_lo"], x["auroc48_hi"], 3),
+                            "caught on time": f"{f(x['timely_%'], 0)}%",
+                            "patients with a false alarm": f"{f(x['false_alarm_%'], 0)}%",
+                            "E/O (first 48 h)": f(x["e_o48"])})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     def gap_table() -> str:
         out = []
         for g in gaps.to_dict("records"):
-            sig = "anlamlı" if g["lo"] > 0 else "ayırt edilemiyor"
-            out.append({"test": T["sub_tests"][g["test"]], "özellik": T["attrs"][g["attribute"]],
-                        "ölçü": "utility" if g["metric"] == "utility" else "AUROC (ilk 48 sa)",
-                        "en iyi − en kötü": f"{T['groups'][g['best']]} − {T['groups'][g['worst']]}",
-                        "fark [%95 GA]": ci_txt(g["diff"], g["lo"], g["hi"], 3), "sonuç": sig})
+            sig = "significant" if g["lo"] > 0 else "not distinguishable"
+            out.append({"test": T["sub_tests"][g["test"]], "attribute": T["attrs"][g["attribute"]],
+                        "metric": "utility" if g["metric"] == "utility" else "AUROC (first 48 h)",
+                        "best − worst": f"{T['groups'][g['best']]} − {T['groups'][g['worst']]}",
+                        "difference [95% CI]": ci_txt(g["diff"], g["lo"], g["hi"], 3), "result": sig})
         return pd.DataFrame(out).to_markdown(index=False, disable_numparse=True)
 
     lines = [
-        "# 12. Kalibrasyon ve Alt Gruplar",
+        "# 12. Calibration and Subgroups",
         "",
-        "## Soru",
+        "## Question",
         "",
-        "Önceki aşamalar modelin hastaları ne kadar iyi **sıraladığını** (AUROC) ve alarmların zamanlamasını "
-        "(utility) ölçtü. Bu aşama iki soruyu soruyor:",
+        "The earlier stages measured how well the model **ranks** patients (AUROC) and the timing of its alarms "
+        "(utility). This stage asks two questions:",
         "",
-        "1. **Kalibrasyon:** Model \"%10 risk\" dediğinde gerçekten %10 mu? Bir klinisyen sayıyı okuyacaksa ve "
-        "alarm eşiği başka bir hastaneye taşınacaksa bu önemli. 2. aşamada eşiklerin hastaneden hastaneye "
-        "taşınmadığı, 11. aşamada da B'de eşiği yeniden seçmenin işe yaramadığı görülmüştü; acaba sebep kalibrasyon mu?",
-        "2. **Alt gruplar:** Model yaşlılarda, kadınlarda ya da cerrahi yoğun bakımda daha mı kötü çalışıyor?",
+        "1. **Calibration:** when the model says \"10% risk\", is it really 10%? This matters if a clinician is going "
+        "to read the number, and if the alarm threshold is to be moved to another hospital. Stage 2 showed that "
+        "thresholds do not transfer between hospitals, and stage 11 that re-choosing the threshold on B does not "
+        "help; is calibration the reason?",
+        "2. **Subgroups:** does the model work worse for older patients, for women, or in the surgical ICU?",
         "",
-        "## Yöntem",
+        "## Method",
         "",
-        "**Kalibrasyon.** Ana model (LightGBM, tam kayıtla eğitim) ve kısayola dayanamayan model (10. aşamanın "
-        "\"ilk 48 sa ile eğitim\" LightGBM'i); iç test, A → A ve A → B. Ölçüler saat bazında:",
+        "**Calibration.** The main model (LightGBM, trained on full records) and the model that cannot rely on the "
+        "shortcut (stage 10's \"trained on first 48 h\" LightGBM); internal test, A → A and A → B. Hourly measures:",
         "",
-        "| Ölçü | Anlamı | İdeal |",
+        "| Measure | Meaning | Ideal |",
         "|---|---|---|",
-        "| E/O | Ortalama tahmin ÷ gözlenen oran | 1 (>1: riski abartıyor) |",
-        "| CITL | Eğim 1'e sabitken log-odds kayması (calibration-in-the-large) | 0 (<0: abartıyor) |",
-        "| Eğim | y ~ a + b·logit(p) uydurmasında b | 1 (<1: tahminler fazla uç) |",
-        "| Brier | Ortalama (tahmin − gerçek)² | düşük |",
-        f"| ECE | Tahmine göre sıralı {r['n_bins']} eşit dilimde \\|ortalama tahmin − gözlenen oran\\| ortalaması | 0 |",
+        "| E/O | Mean prediction ÷ observed rate | 1 (>1: overestimates the risk) |",
+        "| CITL | Log-odds shift with the slope fixed at 1 (calibration-in-the-large) | 0 (<0: overestimates) |",
+        "| Slope | b in the fit y ~ a + b·logit(p) | 1 (<1: predictions too extreme) |",
+        "| Brier | Mean (prediction − truth)² | low |",
+        f"| ECE | Mean \\|mean prediction − observed rate\\| over {r['n_bins']} equal bins sorted by prediction | 0 |",
         "",
-        f"E/O, CITL ve eğim için hasta bazlı bootstrap ({r['n_boot']['calibration']} çekiliş) %95 güven aralığı "
-        "verildi. Kısayol nedeniyle ana sonuçlar her hastanın **ilk 48 saatinde**; tam kayıt ek olarak raporlandı.",
+        f"For E/O, CITL and the slope, 95% confidence intervals come from a patient-level bootstrap "
+        f"({r['n_boot']['calibration']} draws). Because of the shortcut, the main results use the **first 48 hours** "
+        "of each patient; the full record is reported as well.",
         "",
-        "**B'de yeniden kalibrasyon.** 11. aşamanın başlangıç modeli (A'da \"ilk 48 sa\" ile eğitilen LightGBM), "
-        f"B'nin uyarlama havuzundan {', '.join(n_tr(n) for n in rc['sizes'])} hastayla (11. aşamayla aynı örnekler, "
-        f"{rc['repeats']} tekrar) yeniden kalibre edildi. Alarm eşiği **A'da seçilen olasılık eşiği** "
-        f"({f(rc['threshold_A'], 4)}) olarak aynen kullanıldı; fikir şu: tahminler B'de de doğru olasılık hâline "
-        "gelirse aynı olasılık eşiği B'ye taşınabilmeli. Değerlendirme, hiçbir adımda kullanılmayan B test setinde "
-        f"({n_tr(rc['test_patients'])} hasta), ilk 48 saatte.",
+        "**Recalibration on B.** Stage 11's starting model (the LightGBM trained on A with the first 48 hours) was "
+        f"recalibrated with {', '.join(n_en(n) for n in rc['sizes'])} patients from B's adaptation pool (the same "
+        f"samples as stage 11, {rc['repeats']} repeats). The alarm threshold was kept as **the probability threshold "
+        f"chosen on A** ({f(rc['threshold_A'], 4)}); the idea: if the predictions become correct probabilities on B "
+        "too, the same probability threshold should transfer to B. The evaluation used the B test set, which no step "
+        f"touched ({n_en(rc['test_patients'])} patients), in the first 48 hours.",
         "",
-        "| Strateji | Ne yapılıyor |",
+        "| Strategy | What is done |",
         "|---|---|",
-        "| Uyarlama yok | A modeli ve A eşiği (bugünkü durum) |",
-        "| Eşiği B örneğinde yeniden seç | 11. aşamanın \"sadece eşik\" stratejisi |",
-        "| Platt | logit(p) üzerinde iki parametreli lojistik eşleme; A eşiği korunur |",
-        "| İzotonik | Monoton, basamaklı eşleme; A eşiği korunur |",
+        "| No adaptation | The A model and the A threshold (today's situation) |",
+        "| Re-pick threshold on B sample | Stage 11's \"threshold only\" strategy |",
+        "| Platt | A two-parameter logistic mapping on logit(p); the A threshold is kept |",
+        "| Isotonic | A monotone, step-wise mapping; the A threshold is kept |",
         "",
-        "İki yöntem de skorların sırasını değiştirmez; yani AUROC aynı kalır, değişen sadece sayının anlamı ve "
-        "eşiğin nereye düştüğüdür.",
+        "Neither method changes the order of the scores, so AUROC stays the same; what changes is only the meaning "
+        "of the number and where the threshold falls.",
         "",
-        "**Alt gruplar.** Ana model, doğrulama setinde seçilen eşiğiyle, iç testte ve B'de. Gruplar: yaş (<45, "
-        "45–64, 65–79, 80+), cinsiyet, yoğun bakım tipi (veri setindeki Unit1 = dahili, Unit2 = cerrahi; "
-        "hastaların bir kısmında kayıtlı değil) ve iç testte hastane. Her grupta utility (tam kayıt, "
-        f"{r['n_boot']['utility']} çekiliş) ve AUROC (ilk 48 sa, kısayoldan etkilenmez; "
-        f"{r['n_boot']['auroc']} çekiliş) hasta bazlı %95 güven aralığıyla. Her özellik için en iyi ve en kötü grup "
-        "arasındaki farkın güven aralığı, iki grubun bağımsız bootstrap çekilişlerinin farkından hesaplandı. "
-        "Medyan kalış süresi de verildi: kısayol yüzünden uzun kalan gruplarda tam kayıt utility'si şişebilir.",
+        "**Subgroups.** The main model, with the threshold chosen on the validation set, on the internal test and on "
+        "B. Groups: age (<45, 45–64, 65–79, 80+), sex, ICU type (Unit1 = medical, Unit2 = surgical in the dataset; "
+        "not recorded for some patients) and, on the internal test, hospital. In each group utility (full record, "
+        f"{r['n_boot']['utility']} draws) and AUROC (first 48 h, unaffected by the shortcut; {r['n_boot']['auroc']} "
+        "draws) with patient-level 95% confidence intervals. For each attribute, the confidence interval of the "
+        "difference between the best and the worst group comes from the difference of the two groups' independent "
+        "bootstrap draws. The median length of stay is given too: in groups that stay longer, full-record utility "
+        "can be inflated by the shortcut.",
         "",
-        "## Sonuçlar",
+        "## Results",
         "",
-        "### Kalibrasyon",
+        "### Calibration",
         "",
-        "![](figures/readme/tr/calibration.png)",
+        "![](figures/readme/calibration.png)",
         "",
-        "**İlk 48 saat**",
+        "**First 48 hours**",
         "",
         cal_table("48"),
         "",
-        "**Tam kayıt**",
+        "**Full record**",
         "",
         cal_table("full"),
         "",
-        "### B'de yeniden kalibrasyon",
+        "### Recalibration on B",
         "",
-        "![](figures/readme/tr/recalibration.png)",
+        "![](figures/readme/recalibration.png)",
         "",
-        "Değerler 5 tekrarın ortalaması ± std (B test seti, ilk 48 saat):",
+        "Values are the mean ± std of 5 repeats (B test set, first 48 hours):",
         "",
         recal_table(),
         "",
-        "### Alt gruplar",
+        "### Subgroups",
         "",
-        "![](figures/readme/tr/subgroups.png)",
+        "![](figures/readme/subgroups.png)",
         "",
-        "**İç test**",
+        "**Internal test**",
         "",
         sub_table("internal"),
         "",
@@ -429,7 +432,7 @@ def report(r: dict) -> str:
         "",
         sub_table("external"),
         "",
-        "**En iyi ve en kötü grup arasındaki fark**",
+        "**Difference between the best and the worst group**",
         "",
         gap_table(),
         "",
@@ -438,7 +441,7 @@ def report(r: dict) -> str:
 
 
 def findings(r: dict) -> str:
-    """Bulgular ve yorum: sayılar sonuç dosyasından okunur."""
+    """Findings and interpretation: the numbers are read from the result file."""
     cal = pd.DataFrame(r["calibration"]).set_index(["test", "model", "window"])
     sub = pd.DataFrame(r["subgroups"]).set_index(["test", "attribute", "group"])
     gaps = pd.DataFrame(r["subgroup_gaps"]).set_index(["test", "attribute", "metric"])
@@ -456,7 +459,6 @@ def findings(r: dict) -> str:
     s = lambda test, attr, g: sub.loc[(test, attr, g)]  # noqa: E731
     gap = lambda test, attr, metric: gaps.loc[(test, attr, metric)]  # noqa: E731
     g_txt = lambda g: ci_txt(g["diff"], g["lo"], g["hi"], 3)  # noqa: E731
-    G = TEXT["tr"]["groups"]
     n_tests = len(gaps)
 
     ia, ib, eb = c("internal"), c("same_hospital"), c("external")
@@ -465,69 +467,74 @@ def findings(r: dict) -> str:
     unit_u, hosp_a = gap("external", "unit", "utility"), gap("internal", "hospital", "auroc48")
     micu, unknown = s("external", "unit", "micu"), s("external", "unit", "unknown")
     lines = [
-        "## Bulgular",
+        "## Findings",
         "",
-        f"1. **Kendi hasta karışımında model iyi kalibre.** İç testte, ilk 48 saatte E/O {eo(ia)}, eğim {sl(ia)}. "
-        "Model \"%5 risk\" dediğinde o saatlerin gerçekten yaklaşık %5'inde sepsis etiketi var.",
-        f"2. **Başka hastanede kalibrasyon bozuluyor.** A'da eğitilen model B'nin ilk 48 saatinde riski "
-        f"küçümsüyor (E/O {eo(eb)}; ortalama tahmin, gerçek oranın ~%{100 * (1 - eb['e_o']):.0f} altında) ve "
-        f"tahminleri fazla uç (eğim {sl(eb)}). Aynı model A'nın kendi test hastalarında da hafifçe kayık "
-        f"(E/O {f(ib['e_o'])}, eğim {f(ib['slope'])}); B'de bu kayma büyüyor.",
-        f"3. **Kısayol kalibrasyonu da çarpıtıyor.** Ana modelin B'deki E/O'su tam kayıtta {f(eb_full['e_o'])} "
-        f"(riski abartıyor), ilk 48 saatte {f(eb['e_o'])} (küçümsüyor): hangi saatlere bakıldığına göre hatanın "
-        "yönü değişiyor. İleri saatlerde \"hâlâ kayıtta olmak\" sepsis oranını yükselttiği için, ilk 48 saatle "
-        "eğitilen model (o saatleri hiç görmedi) tam kayıtta riski belirgin şekilde küçümsüyor "
-        f"(E/O {f(min(h48))}–{f(max(h48))}). Tam kayıt üzerinden yapılan bir kalibrasyon değerlendirmesi bu yüzden "
-        "yanıltıcı olurdu.",
-        f"4. **Yerel veriyle kalibrasyon düzelir, alarmlar düzelmez.** Platt yöntemi B'den {n_tr(big)} hastayla "
-        f"kalibrasyonu neredeyse mükemmel hâle getiriyor (E/O {m('platt', big, 'e_o', 2)} ± "
-        f"{sd('platt', big, 'e_o', 2)}, eğim {m('platt', big, 'slope', 2)}). {n_tr(small)} hastayla ise sonuç şansa "
-        f"bağlı (E/O'nun tekrarlar arası std'si {sd('platt', small, 'e_o', 2)}). Ama A'nın olasılık eşiği "
-        f"kalibre edilmiş tahminlere uygulandığında utility değişmiyor: uyarlama olmadan {f(none['utility'], 3)}, "
-        f"Platt ile {m('platt', big)} ± {sd('platt', big)}, eşiği yeniden seçince {m('threshold', big)} ± "
-        f"{sd('threshold', big)}, izotonik ile {m('isotonic', big)} ± {sd('isotonic', big)}. "
-        "Yani **eşiğin hastaneler arasında taşınmamasının sebebi kalibrasyon değil**: model B'de hastaları "
-        f"yeterince iyi sıralayamıyor (AUROC {f(c('external', 'lgbm_h48')['auroc'], 3)}). Bu, 11. aşamanın "
-        "\"sadece eşiği değiştirmek yetmez, ince ayar gerekir\" bulgusunu başka bir yoldan doğruluyor.",
-        f"5. **İç testte alt gruplar arasında anlamlı utility farkı yok.** En düşük grup 80 yaş üstü "
-        f"({f(s('internal', 'age_group', '80+')['utility'], 3)}; en iyi grupla fark {g_txt(age_u)}, sınırda). "
-        f"Tek anlamlı fark hastanede: AUROC B'nin hastalarında daha yüksek ({g_txt(hosp_a)}). Bu demografik değil, "
-        "hastane farkı (bkz. 2. ve 9. aşamalar).",
-        f"6. **B'de dahili yoğun bakım hastaları daha kötü durumda, ama sebebi sıralama değil, alarm yükü.** "
-        f"Dahili YBÜ'de utility {f(micu['utility'], 3)}, ünitesi kayıtlı olmayan hastalarda "
-        f"{f(unknown['utility'], 3)} (fark {g_txt(unit_u)}, anlamlı). AUROC'lar ise neredeyse aynı "
-        f"({f(micu['auroc48'], 3)} ve {f(unknown['auroc48'], 3)}). Fark yanlış alarmlardan geliyor: dahili YBÜ'de "
-        f"sepsis olmayan hastaların %{f(micu['false_alarm_%'], 0)}'sı en az bir alarm alıyor, ünitesi kayıtlı "
-        f"olmayanlarda %{f(unknown['false_alarm_%'], 0)}. Ünite bilgisi (Unit1/Unit2) modelin bir girdisi ve A'da "
-        "hastaların neredeyse yarısında kayıtlı değil; model \"ünite bilinmiyor\" durumunu düşük riskle "
-        f"ilişkilendirmiş görünüyor (bu grupta E/O {f(unknown['e_o48'])}).",
-        f"7. **B'de genç hastalarda ayırt etme gücü daha düşük.** 45 yaş altında AUROC "
-        f"{f(s('external', 'age_group', '<45')['auroc48'], 3)}, 80 üstünde "
-        f"{f(s('external', 'age_group', '80+')['auroc48'], 3)} (fark {g_txt(age_a)}). Aralık sıfıra yakın ve "
-        f"toplam {n_tests} fark test edildi; %5 düzeyinde ~{f(0.05 * n_tests, 1)} tanesinin tesadüfen \"anlamlı\" "
-        "çıkması beklenir. Bu yüzden bu bulgu zayıf; hastane ve ünite farkları ise sıfırdan belirgin uzak.",
+        f"1. **On its own patient mix the model is well calibrated.** On the internal test, in the first 48 hours, "
+        f"E/O {eo(ia)}, slope {sl(ia)}. When the model says \"5% risk\", about 5% of those hours really carry the "
+        "sepsis label.",
+        f"2. **In another hospital calibration breaks down.** The model trained on A underestimates the risk in the "
+        f"first 48 hours of B (E/O {eo(eb)}; the mean prediction is ~{100 * (1 - eb['e_o']):.0f}% below the true "
+        f"rate), and its predictions are too extreme (slope {sl(eb)}). The same model is slightly off on A's own "
+        f"test patients too (E/O {f(ib['e_o'])}, slope {f(ib['slope'])}); on B the shift grows.",
+        f"3. **The shortcut distorts calibration too.** The main model's E/O on B is {f(eb_full['e_o'])} on the full "
+        f"record (overestimating the risk) and {f(eb['e_o'])} in the first 48 hours (underestimating): the direction "
+        "of the error depends on which hours are looked at. Because \"still being recorded\" raises the sepsis rate "
+        "at late hours, the model trained on the first 48 hours (which never saw those hours) clearly underestimates "
+        f"the risk on the full record (E/O {f(min(h48))}–{f(max(h48))}). A calibration assessment on the full "
+        "record would therefore be misleading.",
+        f"4. **Local data fixes calibration, not the alarms.** With {n_en(big)} patients from B, Platt scaling makes "
+        f"the calibration almost perfect (E/O {m('platt', big, 'e_o', 2)} ± {sd('platt', big, 'e_o', 2)}, slope "
+        f"{m('platt', big, 'slope', 2)}). With {n_en(small)} patients the result depends on luck (std of E/O across "
+        f"repeats {sd('platt', small, 'e_o', 2)}). But when A's probability threshold is applied to the calibrated "
+        f"predictions, utility does not change: without adaptation {f(none['utility'], 3)}, with Platt "
+        f"{m('platt', big)} ± {sd('platt', big)}, with the threshold re-chosen {m('threshold', big)} ± "
+        f"{sd('threshold', big)}, with isotonic {m('isotonic', big)} ± {sd('isotonic', big)}. So **calibration is "
+        "not the reason the threshold does not transfer between hospitals**: the model cannot rank patients well "
+        f"enough on B (AUROC {f(c('external', 'lgbm_h48')['auroc'], 3)}). This confirms, by another route, stage "
+        "11's finding that \"changing only the threshold is not enough; fine-tuning is needed\".",
+        f"5. **On the internal test there is no significant utility difference between subgroups.** The lowest "
+        f"group is age 80+ ({f(s('internal', 'age_group', '80+')['utility'], 3)}; difference from the best group "
+        f"{g_txt(age_u)}, borderline). The only significant difference is by hospital: AUROC is higher for B's "
+        f"patients ({g_txt(hosp_a)}). This is a hospital difference, not a demographic one (see stages 2 and 9).",
+        f"6. **On B, medical-ICU patients fare worse, but the reason is the alarm burden, not the ranking.** Utility "
+        f"is {f(micu['utility'], 3)} in the medical ICU and {f(unknown['utility'], 3)} for patients with no unit "
+        f"recorded (difference {g_txt(unit_u)}, significant). The AUROCs are almost the same "
+        f"({f(micu['auroc48'], 3)} vs. {f(unknown['auroc48'], 3)}). The difference comes from false alarms: in the "
+        f"medical ICU {f(micu['false_alarm_%'], 0)}% of non-septic patients get at least one alarm, among patients "
+        f"with no unit recorded {f(unknown['false_alarm_%'], 0)}%. The unit fields (Unit1/Unit2) are model inputs "
+        "and are missing for almost half of A's patients; the model seems to have linked \"unit unknown\" with low "
+        f"risk (E/O {f(unknown['e_o48'])} in this group).",
+        f"7. **On B the discrimination is lower in young patients.** AUROC is "
+        f"{f(s('external', 'age_group', '<45')['auroc48'], 3)} under 45 and "
+        f"{f(s('external', 'age_group', '80+')['auroc48'], 3)} over 80 (difference {g_txt(age_a)}). The interval is "
+        f"close to zero and {n_tests} differences were tested in total; at the 5% level about "
+        f"{f(0.05 * n_tests, 1)} of them are expected to come out \"significant\" by chance. So this finding is "
+        "weak; the hospital and unit differences are clearly away from zero.",
         "",
-        "## Ne anlama geliyor?",
+        "## What does it mean?",
         "",
-        "- **Risk yüzdesi kendi hastanesinde güvenilir, yeni hastanede değil.** Panelde gösterilen risk sayısı "
-        "yeni bir hastanede kullanılacaksa, en az ~1.000 (tercihen ~5.000) yerel hastayla yeniden kalibre "
-        "edilmeli. Bu ucuz bir adım: model yeniden eğitilmiyor, sadece iki sayı uyduruluyor.",
-        "- **Kalibrasyon alarm sorununu çözmüyor.** Yeni hastanede iyi alarm için 11. aşamadaki gibi ince ayar "
-        "gerekiyor. Kalibrasyon ve ince ayar farklı soruları cevaplıyor: biri \"sayı doğru mu?\", diğeri "
-        "\"doğru hastaları mı yakalıyoruz?\".",
-        "- **Cinsiyet ve yaş açısından belirgin bir haksızlık görülmedi**; ama alarm yükü yoğun bakım tipine "
-        "göre ciddi şekilde değişiyor. Gerçek kullanımda eşik ünite bazında izlenmeli, ve eksik ünite bilgisi "
-        "gibi \"kayıt alışkanlığı\" sinyallerinin modelden çıkarılması düşünülmeli.",
+        "- **The risk percentage is trustworthy in its own hospital, not in a new one.** If the risk number shown "
+        "in the dashboard is to be used in a new hospital, it should be recalibrated with at least ~1,000 "
+        "(preferably ~5,000) local patients. This is a cheap step: the model is not retrained, only two numbers are "
+        "fitted.",
+        "- **Calibration does not solve the alarm problem.** Good alarms in a new hospital need fine-tuning as in "
+        "stage 11. Calibration and fine-tuning answer different questions: one asks \"is the number right?\", the "
+        "other \"are we catching the right patients?\".",
+        "- **No clear unfairness by sex or age was seen**, but the alarm burden varies strongly with the ICU type. "
+        "In real use the threshold should be monitored per unit, and removing \"record-keeping habit\" signals such "
+        "as a missing unit field from the model should be considered (stages 13 and 14 follow this up).",
         "",
-        "**Sınırlılıklar:**",
+        "**Limitations:**",
         "",
-        "- Veri setinde etnik köken, sigorta ya da sosyoekonomik bilgi yok; adalet analizi yaş, cinsiyet ve "
-        "yoğun bakım tipiyle sınırlı. Cinsiyet veri setinde ikili kodlanmış.",
-        "- Kalibrasyon saatlik sepsis etiketine göre ölçüldü; etiket, yarışma tanımı gereği sepsisten 6 saat önce "
-        "başlıyor. Yani \"%5 risk\", \"önümüzdeki ~6 saat içinde sepsis başlama olasılığı\"na yakın bir anlam taşıyor.",
-        "- Alt gruplarda E/O için güven aralığı hesaplanmadı (nokta tahmini); küçük gruplarda (ör. iç testte 80 "
-        "yaş üstü, 58 sepsis hastası) oynak olabilir.",
-        "- Çoklu karşılaştırma için düzeltme yapılmadı; sınırda bulgular (madde 5 ve 7) dikkatle okunmalı.",
+        "- The dataset has no ethnicity, insurance or socioeconomic information; the fairness analysis is limited to "
+        "age, sex and ICU type. Sex is coded as binary in the dataset.",
+        "- Calibration was measured against the hourly sepsis label, which by the challenge definition starts 6 hours "
+        "before sepsis. So \"5% risk\" means something close to \"the probability that sepsis starts within the next "
+        "~6 hours\".",
+        "- No confidence interval was computed for E/O in the subgroups (point estimate); in small groups (e.g. age "
+        "80+ on the internal test, 58 septic patients) it may be unstable.",
+        "- No correction for multiple comparisons was made; borderline findings (items 5 and 7) should be read with "
+        "care.",
         "",
     ]
     return "\n".join(lines)
@@ -542,8 +549,8 @@ def main() -> None:
         recalibration_figure(lang, r["recalibration"])
         subgroup_figure(lang, sub)
     text = report(r) + findings(r)
-    (REPORTS_DIR / "12_kalibrasyon_alt_gruplar.md").write_text(text, encoding="utf-8")
-    print(f"Rapor: {REPORTS_DIR / '12_kalibrasyon_alt_gruplar.md'} (grafikler: {OUT_DIRS['en']} ve {OUT_DIRS['tr']})")
+    (REPORTS_DIR / "12_calibration_subgroups.md").write_text(text, encoding="utf-8")
+    print(f"Report: {REPORTS_DIR / '12_calibration_subgroups.md'} (figures: {OUT_DIRS['en']} and {OUT_DIRS['tr']})")
 
 
 if __name__ == "__main__":

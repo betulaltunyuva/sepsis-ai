@@ -1,207 +1,207 @@
 {
- "internal|lgbm|ham": {
-  "hasta": 6051,
-  "sepsis": 440,
-  "zamaninda": 0.8227272727272728,
-  "cok_erken": 0.575,
-  "yanlis_alarm": 0.3024416325075744,
-  "gunluk_alarm": 0.469116982107099,
-  "yanlis_alarm_unite": {
+ "internal|lgbm|raw": {
+  "patients": 6051,
+  "septic": 440,
+  "on_time": 0.8227272727272728,
+  "too_early": 0.575,
+  "false_alarm": 0.3024416325075744,
+  "alarms_per_day": 0.469116982107099,
+  "false_alarm_by_unit": {
    "micu": 0.3845258871436882,
    "sicu": 0.206858407079646,
    "unknown": 0.31765834932821496
   }
  },
- "internal|lgbm|ham|unite": {
-  "hasta": 6051,
-  "sepsis": 440,
-  "zamaninda": 0.8113636363636364,
-  "cok_erken": 0.5681818181818182,
-  "yanlis_alarm": 0.3036891819639993,
-  "gunluk_alarm": 0.46756669465796785,
-  "yanlis_alarm_unite": {
+ "internal|lgbm|raw|unit": {
+  "patients": 6051,
+  "septic": 440,
+  "on_time": 0.8113636363636364,
+  "too_early": 0.5681818181818182,
+  "false_alarm": 0.3036891819639993,
+  "alarms_per_day": 0.46756669465796785,
+  "false_alarm_by_unit": {
    "micu": 0.314717859220477,
    "sicu": 0.2997787610619469,
    "unknown": 0.29798464491362764
   }
  },
- "internal|lgbm|ort3": {
-  "hasta": 6051,
-  "sepsis": 440,
-  "zamaninda": 0.8022727272727272,
-  "cok_erken": 0.5636363636363636,
-  "yanlis_alarm": 0.28069862769559795,
-  "gunluk_alarm": 0.3314514566242491,
-  "yanlis_alarm_unite": {
+ "internal|lgbm|avg3": {
+  "patients": 6051,
+  "septic": 440,
+  "on_time": 0.8022727272727272,
+  "too_early": 0.5636363636363636,
+  "false_alarm": 0.28069862769559795,
+  "alarms_per_day": 0.3314514566242491,
+  "false_alarm_by_unit": {
    "micu": 0.35776614310645727,
    "sicu": 0.18694690265486727,
    "unknown": 0.29846449136276393
   }
  },
- "internal|lgbm|ort3|unite": {
-  "hasta": 6051,
-  "sepsis": 440,
-  "zamaninda": 0.7840909090909091,
-  "cok_erken": 0.55,
-  "yanlis_alarm": 0.2808768490465158,
-  "gunluk_alarm": 0.32990116917511786,
-  "yanlis_alarm_unite": {
+ "internal|lgbm|avg3|unit": {
+  "patients": 6051,
+  "septic": 440,
+  "on_time": 0.7840909090909091,
+  "too_early": 0.55,
+  "false_alarm": 0.2808768490465158,
+  "alarms_per_day": 0.32990116917511786,
+  "false_alarm_by_unit": {
    "micu": 0.2891215823152996,
    "sicu": 0.2815265486725664,
    "unknown": 0.27351247600767753
   }
  },
- "internal|lgbm_no_time|ham": {
-  "hasta": 6051,
-  "sepsis": 440,
-  "zamaninda": 0.8818181818181818,
-  "cok_erken": 0.5977272727272728,
-  "yanlis_alarm": 0.3783639279985742,
-  "gunluk_alarm": 0.6108132549576901,
-  "yanlis_alarm_unite": {
+ "internal|lgbm_no_time|raw": {
+  "patients": 6051,
+  "septic": 440,
+  "on_time": 0.8818181818181818,
+  "too_early": 0.5977272727272728,
+  "false_alarm": 0.3783639279985742,
+  "alarms_per_day": 0.6108132549576901,
+  "false_alarm_by_unit": {
    "micu": 0.44851657940663175,
    "sicu": 0.27654867256637167,
    "unknown": 0.4088291746641075
   }
  },
- "internal|lgbm_no_time|ham|unite": {
-  "hasta": 6051,
-  "sepsis": 440,
-  "zamaninda": 0.865909090909091,
-  "cok_erken": 0.5886363636363636,
-  "yanlis_alarm": 0.37622527178756016,
-  "gunluk_alarm": 0.605955687617079,
-  "yanlis_alarm_unite": {
+ "internal|lgbm_no_time|raw|unit": {
+  "patients": 6051,
+  "septic": 440,
+  "on_time": 0.865909090909091,
+  "too_early": 0.5886363636363636,
+  "false_alarm": 0.37622527178756016,
+  "alarms_per_day": 0.605955687617079,
+  "false_alarm_by_unit": {
    "micu": 0.38219895287958117,
    "sicu": 0.36670353982300885,
    "unknown": 0.3795585412667946
   }
  },
- "internal|lgbm_no_time|ort3": {
-  "hasta": 6051,
-  "sepsis": 440,
-  "zamaninda": 0.8477272727272728,
-  "cok_erken": 0.5727272727272728,
-  "yanlis_alarm": 0.32578862947781145,
-  "gunluk_alarm": 0.39832052193010786,
-  "yanlis_alarm_unite": {
+ "internal|lgbm_no_time|avg3": {
+  "patients": 6051,
+  "septic": 440,
+  "on_time": 0.8477272727272728,
+  "too_early": 0.5727272727272728,
+  "false_alarm": 0.32578862947781145,
+  "alarms_per_day": 0.39832052193010786,
+  "false_alarm_by_unit": {
    "micu": 0.3903432228039558,
    "sicu": 0.22676991150442477,
    "unknown": 0.3584452975047985
   }
  },
- "internal|lgbm_no_time|ort3|unite": {
-  "hasta": 6051,
-  "sepsis": 440,
-  "zamaninda": 0.8272727272727273,
-  "cok_erken": 0.5704545454545454,
-  "yanlis_alarm": 0.3268579575833185,
-  "gunluk_alarm": 0.3977004069504554,
-  "yanlis_alarm_unite": {
+ "internal|lgbm_no_time|avg3|unit": {
+  "patients": 6051,
+  "septic": 440,
+  "on_time": 0.8272727272727273,
+  "too_early": 0.5704545454545454,
+  "false_alarm": 0.3268579575833185,
+  "alarms_per_day": 0.3977004069504554,
+  "false_alarm_by_unit": {
    "micu": 0.3379872018615474,
    "sicu": 0.31581858407079644,
    "unknown": 0.3272552783109405
   }
  },
- "external|lgbm|ham": {
-  "hasta": 20000,
-  "sepsis": 1142,
-  "zamaninda": 0.6900175131348512,
-  "cok_erken": 0.4903677758318739,
-  "yanlis_alarm": 0.35740799660621486,
-  "gunluk_alarm": 0.48025511978425056,
-  "yanlis_alarm_unite": {
+ "external|lgbm|raw": {
+  "patients": 20000,
+  "septic": 1142,
+  "on_time": 0.6900175131348512,
+  "too_early": 0.4903677758318739,
+  "false_alarm": 0.35740799660621486,
+  "alarms_per_day": 0.48025511978425056,
+  "false_alarm_by_unit": {
    "micu": 0.45844175723251185,
    "sicu": 0.3927372596887397,
    "unknown": 0.20291110726044012
   }
  },
- "external|lgbm|ham|unite": {
-  "hasta": 20000,
-  "sepsis": 1142,
-  "zamaninda": 0.6567425569176882,
-  "cok_erken": 0.46760070052539404,
-  "yanlis_alarm": 0.31678863081981123,
-  "gunluk_alarm": 0.4138294870701251,
-  "yanlis_alarm_unite": {
+ "external|lgbm|raw|unit": {
+  "patients": 20000,
+  "septic": 1142,
+  "on_time": 0.6567425569176882,
+  "too_early": 0.46760070052539404,
+  "false_alarm": 0.31678863081981123,
+  "alarms_per_day": 0.4138294870701251,
+  "false_alarm_by_unit": {
    "micu": 0.3245063523649166,
    "sicu": 0.31141287763198044,
    "unknown": 0.3141569918558309
   }
  },
- "external|lgbm|ort3": {
-  "hasta": 20000,
-  "sepsis": 1142,
-  "zamaninda": 0.659369527145359,
-  "cok_erken": 0.47197898423817863,
-  "yanlis_alarm": 0.3236292289744406,
-  "gunluk_alarm": 0.3330415553907834,
-  "yanlis_alarm_unite": {
+ "external|lgbm|avg3": {
+  "patients": 20000,
+  "septic": 1142,
+  "on_time": 0.659369527145359,
+  "too_early": 0.47197898423817863,
+  "false_alarm": 0.3236292289744406,
+  "alarms_per_day": 0.3330415553907834,
+  "false_alarm_by_unit": {
    "micu": 0.41925608449410684,
    "sicu": 0.3509307293256027,
    "unknown": 0.18437012649454168
   }
  },
- "external|lgbm|ort3|unite": {
-  "hasta": 20000,
-  "sepsis": 1142,
-  "zamaninda": 0.5936952714535902,
-  "cok_erken": 0.4211908931698774,
-  "yanlis_alarm": 0.23464842507158765,
-  "gunluk_alarm": 0.23974960465619852,
-  "yanlis_alarm_unite": {
+ "external|lgbm|avg3|unit": {
+  "patients": 20000,
+  "septic": 1142,
+  "on_time": 0.5936952714535902,
+  "too_early": 0.4211908931698774,
+  "false_alarm": 0.23464842507158765,
+  "alarms_per_day": 0.23974960465619852,
+  "false_alarm_by_unit": {
    "micu": 0.24230828103474666,
    "sicu": 0.22749465974977112,
    "unknown": 0.23410154219372725
   }
  },
- "external|lgbm_no_time|ham": {
-  "hasta": 20000,
-  "sepsis": 1142,
-  "zamaninda": 0.6322241681260946,
-  "cok_erken": 0.4404553415061296,
-  "yanlis_alarm": 0.2515643228338106,
-  "gunluk_alarm": 0.38529386675765587,
-  "yanlis_alarm_unite": {
+ "external|lgbm_no_time|raw": {
+  "patients": 20000,
+  "septic": 1142,
+  "on_time": 0.6322241681260946,
+  "too_early": 0.4404553415061296,
+  "false_alarm": 0.2515643228338106,
+  "alarms_per_day": 0.38529386675765587,
+  "false_alarm_by_unit": {
    "micu": 0.32236338588703506,
    "sicu": 0.2754043332316143,
    "unknown": 0.14434240166348986
   }
  },
- "external|lgbm_no_time|ham|unite": {
-  "hasta": 20000,
-  "sepsis": 1142,
-  "zamaninda": 0.637478108581436,
-  "cok_erken": 0.4238178633975482,
-  "yanlis_alarm": 0.25596563792554883,
-  "gunluk_alarm": 0.38015997480298425,
-  "yanlis_alarm_unite": {
+ "external|lgbm_no_time|raw|unit": {
+  "patients": 20000,
+  "septic": 1142,
+  "on_time": 0.637478108581436,
+  "too_early": 0.4238178633975482,
+  "false_alarm": 0.25596563792554883,
+  "alarms_per_day": 0.38015997480298425,
+  "false_alarm_by_unit": {
    "micu": 0.25715597734578294,
    "sicu": 0.25389075373817516,
    "unknown": 0.2569745278114712
   }
  },
- "external|lgbm_no_time|ort3": {
-  "hasta": 20000,
-  "sepsis": 1142,
-  "zamaninda": 0.5683012259194395,
-  "cok_erken": 0.3809106830122592,
-  "yanlis_alarm": 0.1860218474917807,
-  "gunluk_alarm": 0.21911954802853037,
-  "yanlis_alarm_unite": {
+ "external|lgbm_no_time|avg3": {
+  "patients": 20000,
+  "septic": 1142,
+  "on_time": 0.5683012259194395,
+  "too_early": 0.3809106830122592,
+  "false_alarm": 0.1860218474917807,
+  "alarms_per_day": 0.21911954802853037,
+  "false_alarm_by_unit": {
    "micu": 0.24613500688810652,
    "sicu": 0.19545315837656393,
    "unknown": 0.10726044013169295
   }
  },
- "external|lgbm_no_time|ort3|unite": {
-  "hasta": 20000,
-  "sepsis": 1142,
-  "zamaninda": 0.6190893169877408,
-  "cok_erken": 0.415061295971979,
-  "yanlis_alarm": 0.24228444161629017,
-  "gunluk_alarm": 0.2758443296872027,
-  "yanlis_alarm_unite": {
+ "external|lgbm_no_time|avg3|unit": {
+  "patients": 20000,
+  "septic": 1142,
+  "on_time": 0.6190893169877408,
+  "too_early": 0.415061295971979,
+  "false_alarm": 0.24228444161629017,
+  "alarms_per_day": 0.2758443296872027,
+  "false_alarm_by_unit": {
    "micu": 0.24613500688810652,
    "sicu": 0.23695453158376564,
    "unknown": 0.24397851325593484
