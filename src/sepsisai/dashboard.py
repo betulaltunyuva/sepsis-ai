@@ -1,4 +1,4 @@
-"""Panelin ve demo paketinin ortak hesapları: alarm kuralını uygulamak, hasta özetleri ve genel metrikler.
+"""Panelin ve demo paketinin ortak hesapları: alarm kuralını uygulamak, ünite eşikleri, hasta özetleri ve metrikler.
 
 Panel (app/panel.py) tam veriyle de, küçük demo paketiyle de (demo/) aynı fonksiyonları kullanır; böylece
 demodaki sayılar ile raporlardaki sayılar aynı tanıma dayanır.
@@ -21,8 +21,14 @@ CATEGORIES = [  # sepsis hastaları ilk alarmın zamanına göre sınıflanır
 ]
 
 
-def apply_policy(pred: pd.DataFrame, model: str, policy: str, threshold: float) -> pd.DataFrame:
-    """Saatlik tahminlere alarm kuralını uygular: ham skor ya da hastanın son 3 saatlik ortalaması."""
+UNITS = {"micu": "Dahili YBÜ", "sicu": "Cerrahi YBÜ", "unknown": "Ünite kayıtlı değil"}
+
+
+def apply_policy(pred: pd.DataFrame, model: str, policy: str, threshold) -> pd.DataFrame:
+    """Saatlik tahminlere alarm kuralını uygular: ham skor ya da hastanın son 3 saatlik ortalaması.
+
+    threshold tek bir sayı ya da satır başına eşik dizisi olabilir (ünite bazında eşik için).
+    """
     df = pred[["patient_id", "hour", LABEL]].assign(raw=pred[f"score_{model}"].to_numpy())
     if policy == "ort3":
         roll = df.groupby("patient_id", sort=False)["raw"].rolling(3, min_periods=1).mean()
@@ -30,8 +36,27 @@ def apply_policy(pred: pd.DataFrame, model: str, policy: str, threshold: float) 
     else:
         df["score"] = df["raw"]
     df["threshold"] = threshold
-    df["alarm"] = df["score"] >= threshold
+    df["alarm"] = df["score"] >= df["threshold"]
     return df
+
+
+def patient_units(raw: pd.DataFrame) -> pd.Series:
+    """Hasta → yoğun bakım ünitesi (micu: Unit1 = 1, sicu: Unit2 = 1, yoksa unknown); hastanın ilk dolu değeri."""
+    first = raw.groupby("patient_id", sort=False)[["Unit1", "Unit2"]].first()
+    return pd.Series(np.select([first["Unit1"] == 1, first["Unit2"] == 1], ["micu", "sicu"], "unknown"),
+                     index=first.index, name="unit")
+
+
+def unit_thresholds_for(table: pd.DataFrame, setup: str, model: str, policy: str) -> dict[str, float]:
+    """Ünite bazında eşikler (scripts/32): {"micu": ..., "sicu": ..., "unknown": ...}."""
+    rows = table[(table["setup"] == setup) & (table["model"] == model) & (table["policy"] == policy)]
+    return dict(zip(rows["unit"], rows["threshold"].astype(float)))
+
+
+def row_thresholds(pred: pd.DataFrame, units: pd.Series, thresholds: dict[str, float]) -> np.ndarray:
+    """Her satıra hastasının ünitesinin eşiği."""
+    unit = pred["patient_id"].map(units).fillna("unknown")
+    return unit.map(thresholds).to_numpy(dtype=float)
 
 
 def threshold_for(policies: pd.DataFrame, setup: str, model: str, policy: str) -> float:
@@ -68,9 +93,17 @@ def patient_summary(df: pd.DataFrame) -> pd.DataFrame:
     return s
 
 
-def overview_metrics(summary: pd.DataFrame) -> dict:
-    """Panelin üstündeki beş metrik (hasta sayısı, zamanında yakalanan, çok erken, yanlış alarm, günlük alarm)."""
+def overview_metrics(summary: pd.DataFrame, units: pd.Series | None = None) -> dict:
+    """Panelin üstündeki beş metrik (hasta sayısı, zamanında yakalanan, çok erken, yanlış alarm, günlük alarm).
+
+    units verilirse ünitelere göre yanlış alarm alan hasta oranı da eklenir ("yanlis_alarm_unite").
+    """
     septic, non = summary[summary["sepsis"]], summary[~summary["sepsis"]]
+    extra = {}
+    if units is not None:
+        u = non.index.map(units).fillna("unknown")
+        alarmed = (non["alarm_saati"] > 0).groupby(u).mean()
+        extra["yanlis_alarm_unite"] = {k: float(alarmed[k]) for k in UNITS if k in alarmed.index}
     return {
         "hasta": int(len(summary)),
         "sepsis": int(len(septic)),
@@ -78,4 +111,5 @@ def overview_metrics(summary: pd.DataFrame) -> dict:
         "cok_erken": float(septic["kategori"].eq(CATEGORIES[1]).mean()),
         "yanlis_alarm": float((non["alarm_saati"] > 0).mean()),
         "gunluk_alarm": float(summary["yeni_alarm"].sum() / (summary["saat"].sum() / 24)),
+        **extra,
     }

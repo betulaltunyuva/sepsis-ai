@@ -577,7 +577,7 @@ Stage 13 pointed to one alarm threshold for every ICU type as the likely cause o
 
 | Tab | Content |
 |---|---|
-| 🩺 **Patient tracking** | Replays a held-out patient hour by hour: vital signs, risk score, alarms, true sepsis onset and the SHAP reasons behind the risk at the selected hour. Switch the model, the alarm rule and the cohort; filter patients by outcome (caught on time, missed, false alarm...). |
+| 🩺 **Patient tracking** | Replays a held-out patient hour by hour: vital signs, risk score, alarms, true sepsis onset and the SHAP reasons behind the risk at the selected hour. Switch the model, the alarm rule, the alarm threshold (one for all, or per ICU unit with equal false alarms) and the cohort, and see false alarms by ICU type; filter patients by outcome (caught on time, missed, false alarm...). |
 | 📊 **Model comparison** | Scores of all models, alarm rules and summary charts |
 | ℹ️ **About** | Data, methods, findings and limitations |
 
@@ -625,7 +625,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (31 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (32 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -662,6 +662,7 @@ pip install -e .
 | 29 | `python scripts/29_report_no_unit.py` | → `reports/13_unite_bilgisi.md` and its figure (EN/TR) | sec |
 | 30 | `python scripts/30_unit_thresholds.py` | Three alarm-threshold rules per ICU unit, 3 seeds, 1,000–10,000 local B patients | 47 min |
 | 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unite_esikleri.md` and its figure (EN/TR) | sec |
+| 32 | `python scripts/32_panel_unit_thresholds.py` | Per-unit alarm thresholds for the dashboard (both models and alarm rules); then re-run step 25 to add them to the demo | 1 min |
 
 Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 
@@ -673,7 +674,7 @@ Steps 16 and 24 use the results of steps 13, 14, 17, 19 and 21.
 pytest tests
 ```
 
-The 43 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 48 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -686,7 +687,7 @@ The 43 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–31
+├── scripts/            pipeline steps 01–32
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -696,7 +697,7 @@ SepsisAI/
 │   ├── calibration.py  E/O, slope, recalibration
 │   ├── subgroups.py    patient groups, bootstrap AUROC, per-unit thresholds
 │   └── stats.py        bootstrap CIs
-├── tests/              43 tests
+├── tests/              48 tests
 ├── reports/            14 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper draft (EN)
@@ -769,7 +770,7 @@ Detailed reports are written in Turkish; the paper draft is in English.
 - [ ] ⭐ **Adaptation with less data:** steadier threshold selection (e.g. cross-validation), more conservative fine-tuning, continual updating as local data accumulates
 - [ ] **Better alarm timing:** a timing-aware loss or a time-to-event (survival) model to reduce very early alarms
 - [ ] **Earlier detection in the medical ICU:** equal per-unit thresholds balance the alarms (stage 14), but medical-ICU sepsis is still caught later; this needs model-side work
-- [ ] **Per-unit thresholds in the dashboard**
+- [x] **Per-unit thresholds in the dashboard:** one threshold or equal false alarms per ICU unit, with false alarms by unit
 - [ ] **Decision-curve analysis**
 - [ ] **Hyperparameter search** (Optuna) and seed ensembles
 - [ ] **External validation on MIMIC-IV / eICU**

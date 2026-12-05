@@ -577,7 +577,7 @@ Modellerin B hastanesinde başarısız olmasının sebebi kısayolsa, kısayolu 
 
 | Sekme | İçerik |
 |---|---|
-| 🩺 **Hasta takibi** | Test setindeki bir hastanın sürecini saat saat oynatır: vital bulgular, risk skoru, alarmlar, gerçek sepsis anı ve seçilen saatte riskin arkasındaki SHAP gerekçeleri. Model, alarm kuralı ve veri seti değiştirilebilir; hastalar sonuca göre filtrelenebilir (zamanında yakalanan, kaçırılan, yanlış alarm alan...). |
+| 🩺 **Hasta takibi** | Test setindeki bir hastanın sürecini saat saat oynatır: vital bulgular, risk skoru, alarmlar, gerçek sepsis anı ve seçilen saatte riskin arkasındaki SHAP gerekçeleri. Model, alarm kuralı, alarm eşiği (herkese tek eşik ya da her üniteye eşit yanlış alarm veren eşik) ve veri seti değiştirilebilir, yanlış alarmlar yoğun bakım tipine göre görülebilir; hastalar sonuca göre filtrelenebilir (zamanında yakalanan, kaçırılan, yanlış alarm alan...). |
 | 📊 **Model karşılaştırması** | Tüm modellerin skorları, alarm kuralları ve özet grafikler |
 | ℹ️ **Proje hakkında** | Veri, yöntem, bulgular ve sınırlılıklar |
 
@@ -625,7 +625,7 @@ pip install -e .
 > Proje OneDrive ya da Dropbox gibi senkronize edilen bir klasördeyse sanal ortamı bu klasörün dışında oluşturmak daha iyi olur; aksi halde binlerce kütüphane dosyası senkronize edilmeye çalışılır.
 
 <details>
-<summary><b>▶️ Analiz hattını çalıştır (31 adım, sabit tohumlar, her seferinde aynı sonuç)</b></summary>
+<summary><b>▶️ Analiz hattını çalıştır (32 adım, sabit tohumlar, her seferinde aynı sonuç)</b></summary>
 
 <br>
 
@@ -662,6 +662,7 @@ pip install -e .
 | 29 | `python scripts/29_report_no_unit.py` | → `reports/13_unite_bilgisi.md` ve grafiği (İngilizce ve Türkçe) | sn |
 | 30 | `python scripts/30_unit_thresholds.py` | Ünite bazında üç alarm eşiği kuralı, 3 tohum, B'den 1.000–10.000 yerel hasta | 47 dk |
 | 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unite_esikleri.md` ve grafiği (İngilizce ve Türkçe) | sn |
+| 32 | `python scripts/32_panel_unit_thresholds.py` | Panel için ünite bazında alarm eşikleri (iki model, iki alarm kuralı); demoya eklemek için ardından 25. adım tekrar çalıştırılır | 1 dk |
 
 16. ve 24. adımlar, 13, 14, 17, 19 ve 21. adımların sonuçlarını kullanır.
 
@@ -673,7 +674,7 @@ pip install -e .
 pytest tests
 ```
 
-43 test; vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini, özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi kullanmadığını**, bootstrap güven aralıklarının ve kalibrasyon ölçülerinin tutarlılığını ve panelin hatasız açıldığını doğrular. Testler her push'ta GitHub Actions ile otomatik çalışır; orada tam veri isteyen panel testleri atlanır, panel demo modunda test edilir.
+48 test; vektörel utility skorunun **resmi PhysioNet koduyla birebir aynı** sonucu verdiğini, özelliklerin ve dizi modellerinin **gelecekten ya da başka hastalardan bilgi kullanmadığını**, bootstrap güven aralıklarının ve kalibrasyon ölçülerinin tutarlılığını ve panelin hatasız açıldığını doğrular. Testler her push'ta GitHub Actions ile otomatik çalışır; orada tam veri isteyen panel testleri atlanır, panel demo modunda test edilir.
 
 ---
 
@@ -686,7 +687,7 @@ pytest tests
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit paneli
-├── scripts/            analiz hattı, 01–31
+├── scripts/            analiz hattı, 01–32
 ├── src/sepsisai/
 │   ├── features.py     194 nedensel özellik
 │   ├── metrics.py      utility, alarm yükü
@@ -696,7 +697,7 @@ SepsisAI/
 │   ├── calibration.py  E/O, eğim, yeniden kalibrasyon
 │   ├── subgroups.py    hasta grupları, bootstrap AUROC, ünite eşikleri
 │   └── stats.py        bootstrap aralıkları
-├── tests/              43 test
+├── tests/              48 test
 ├── reports/            14 rapor + grafikler
 ├── splits/             sabit hasta bölmeleri
 ├── paper/              makale taslağı (EN)
@@ -767,7 +768,7 @@ SepsisAI/
 - [ ] ⭐ **Daha az veriyle uyarlama:** Daha kararlı eşik seçimi (ör. çapraz doğrulama), daha temkinli ince ayar ve yerel veri biriktikçe güncellenen bir model
 - [ ] **Daha iyi alarm zamanlaması:** Zamanlamayı hedefleyen bir kayıp fonksiyonu ya da "sepsise kaç saat var" tahmini (survival modeli) ile çok erken alarmları azaltmak
 - [ ] **Dahili YBÜ'de daha erken yakalama:** Eşit yanlış alarm veren ünite eşikleri alarmları dengeliyor (14. aşama), ama dahili YBÜ'de sepsis hâlâ daha geç yakalanıyor; model tarafında çalışma gerekiyor
-- [ ] **Panelde ünite bazında eşik**
+- [x] **Panelde ünite bazında eşik:** Tek eşik ya da her üniteye eşit yanlış alarm veren eşik; ünitelere göre yanlış alarm oranları
 - [ ] **Karar eğrisi analizi**
 - [ ] **Hiperparametre araması** (Optuna) ve tohum toplulukları
 - [ ] **MIMIC-IV / eICU üzerinde dış doğrulama**
