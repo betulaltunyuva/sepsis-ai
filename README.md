@@ -58,7 +58,7 @@ The project did not stop at a good score. It followed the evidence:
 
 1. 🏗️ **Built** a full pipeline: resumable data download, 194 leak-free features, LightGBM, GRU and a causal Transformer, all judged with the official challenge metric.
 2. 🔍 **Explained** every alarm with SHAP and **found a hidden shortcut**: in this dataset, simply staying in the ICU for a long time almost means being septic.
-3. 📉 **Measured** it: on each patient's first 48 hours, where the shortcut cannot act, the score halves, and on the unseen hospital every model falls to the level of the clinical rule.
+3. 📉 **Measured** it: on each patient's first 48 hours, where the shortcut cannot act, the score halves, and on the unseen hospital our models fall to the level of the clinical rule. **The method that won the challenge does the same:** re-implemented from its public code, it also ranks "hours in ICU" first and loses half its score.
 4. 🧪 **Tested a fix that failed:** training without the shortcut does not make models transfer (a documented negative result).
 5. 🏥 **Found what works:** fine-tuning with about **5,000 patients from the new hospital** restores performance; re-tuning the alarm threshold alone does not.
 6. 🎯 **Checked the numbers and the patients:** risk percentages are well calibrated in the home hospital but need local recalibration elsewhere; there is no significant gap by age or sex, but alarm burden varies by ICU type.
@@ -73,6 +73,7 @@ The project did not stop at a good score. It followed the evidence:
 | 🏥 | **A new hospital costs a lot** | Same A-trained model: 0.422 on hospital A, **0.262** on unseen hospital B |
 | 🔍 | **SHAP revealed a dataset shortcut** | 83% of patients still recorded at hour 72 are septic; "hours in ICU" is the top reason for **40%** of alarms |
 | 📉 | **Full-record scores are optimistic** | First 48 h: 0.451 → **0.234**; on hospital B 0.012, no better than SIRS (0.023) |
+| 🏆 | **The challenge winner uses the same shortcut** | Its submitted model ranks "hours in ICU" first (30% of gain); retrained on our splits: 0.443 → **0.224** in the first 48 h |
 | 💓 | **...but the physiological signal is real** | With ICU time held constant, AUROC stays at **0.79–0.84**; "hour only" scores 0.48–0.56 |
 | 🧪 | **Removing the shortcut does not fix transfer** | Four shortcut-free variants, 3 seeds: 0.009–0.036 on hospital B vs. 0.023 for SIRS |
 | 🔧 | **Fine-tuning with local data does** | B's first 48 h: 0.023 → **0.134** (5,000 B patients) → **0.173** (10,000), above the model's home score (0.149) |
@@ -83,7 +84,7 @@ The project did not stop at a good score. It followed the evidence:
 | 📏 | **Claims are tested, not eyeballed** | Patient-level bootstrap + 3 seeds showed "Transformer beats LightGBM on B" was noise |
 
 <details>
-<summary><b>📋 All 19 findings with their evidence</b></summary>
+<summary><b>📋 All 20 findings with their evidence</b></summary>
 
 <br>
 
@@ -108,6 +109,7 @@ The project did not stop at a good score. It followed the evidence:
 | 17 | **No significant age or sex gap; ICU type matters on B** | Medical ICU 0.178 vs. 0.312 for unit not recorded (difference 0.134 [0.069, 0.199]) at equal AUROC, driven by false alarms (46% vs. 20%) |
 | 18 | **The ICU unit fields are not the main cause** | Without them: overall utility unchanged (A → B 0.268 → 0.255, within seed noise), false alarms shift from medical to surgical ICU, unit gap 0.115 → 0.093; a seed-42 "significant" gain did not replicate |
 | 19 | **Equalizing false alarms per unit balances the burden** | Thresholds that give each ICU type the same false-alarm rate, chosen on B data: spread 24 → 3 points, utility +0.013 [0.003, 0.022]; utility-maximizing per-unit thresholds do not help, and thresholds from hospital A backfire |
+| 20 | **The challenge-winning method relies on the same shortcut** | Re-implemented (258/258 alarms match the team's own output) and retrained: ICULOS drives 57% of its alarms, 0.443 → 0.224 in the first 48 h; on B's first 48 h it keeps more signal than our models (0.085 vs. 0.012, +0.070 [0.050, 0.091]) |
 
 </details>
 
@@ -542,6 +544,29 @@ Stage 13 pointed to one alarm threshold for every ICU type as the likely cause o
 </details>
 
 <details>
+<summary><b>15 · 🏆 The challenge winner</b>: does the method that won PhysioNet 2019 use the same shortcut?</summary>
+
+<br>
+
+(`scripts/33`, report: [`15_challenge_winner.md`](reports/15_challenge_winner.md))
+
+A fair objection to the shortcut finding is that it might be a weakness of our model. The winning entry, "Can I get your signature?" (Morrill et al., 0.433 / 0.434 on the hidden test sets of hospitals A and B), has public code on PhysioNet. Its pipeline (276 features including ICULOS, signatures and moments; a LightGBM regressor on the per-hour utility gain) was re-implemented in [`src/sepsisai/challenge_winner.py`](src/sepsisai/challenge_winner.py). With the team's own submitted model, these features reproduce their saved alarms for an example patient in **258 of 258 hours**. The pipeline was then retrained on our splits (3 seeds) and evaluated exactly like our models.
+
+| Utility | Internal: full record | Internal: first 48 h | A → B: full record | A → B: first 48 h |
+|---|:---:|:---:|:---:|:---:|
+| Challenge winner (3 seeds) | 0.443 ± 0.002 | 0.224 ± 0.003 | **0.312** ± 0.002 | **0.085** ± 0.003 |
+| Our LightGBM (seed 42) | 0.451 | 0.234 | 0.262 | 0.012 |
+| SIRS | 0.083 | 0.008 | −0.014 | 0.023 |
+
+<p align="center"><img src="reports/figures/challenge_winner.png" alt="The challenge winner by evaluated horizon" width="720"></p>
+
+- **The winner leans on the clock too, even more than our model.** In the model the team submitted, ICULOS carries **30%** of the split gain, nine times the next feature. Retrained, ICULOS is the largest reason for **57%** of its alarms (ours: 40%).
+- **Its score halves in the first 48 hours** (0.443 → 0.224), just like ours; at home the two are not distinguishable (−0.010 [−0.042, 0.021]). The shortcut belongs to the benchmark, not to one model.
+- **On the new hospital it keeps more early signal than our models:** 0.085 on B's first 48 hours, +0.070 [0.050, 0.091] over our LightGBM and stable across seeds. That is still far below its home score (0.197) and below fine-tuning with local data (0.134). Which part of its design helps (utility regression, sampling-rate features, signatures) is an open question.
+
+</details>
+
+<details>
 <summary><b>🛠️ Engineering challenges and design decisions</b></summary>
 
 <br>
@@ -667,6 +692,8 @@ pip install -e .
 | 30 | `python scripts/30_unit_thresholds.py` | Three alarm-threshold rules per ICU unit, 3 seeds, 1,000–10,000 local B patients | 47 min |
 | 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unit_thresholds.md` and its figure | sec |
 | 32 | `python scripts/32_panel_unit_thresholds.py` | Per-unit alarm thresholds for the dashboard (both models and alarm rules); then re-run step 25 to add them to the demo | 1 min |
+| 33 | `python scripts/33_challenge_winner.py` | The challenge-winning method: fidelity check against the team's model, retraining on our splits (3 seeds, 2 setups), horizons, SHAP; downloads 13 MB once | 20 min |
+| 34 | `python scripts/34_report_challenge_winner.py` | → `reports/15_challenge_winner.md` and its figure | sec |
 
 Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them after step 22. Step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32, so run it last.
 
@@ -678,7 +705,7 @@ Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them 
 pytest tests
 ```
 
-The 48 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 52 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -691,7 +718,7 @@ The 48 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–32
+├── scripts/            pipeline steps 01–34
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -700,8 +727,9 @@ SepsisAI/
 │   ├── sequences.py    hourly sequences
 │   ├── calibration.py  E/O, slope, recalibration
 │   ├── subgroups.py    patient groups, bootstrap AUROC, per-unit thresholds
+│   ├── challenge_winner.py  the 2019 winning method, re-implemented
 │   └── stats.py        bootstrap CIs
-├── tests/              48 tests
+├── tests/              52 tests
 ├── reports/            14 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper draft (EN + TR)
@@ -747,6 +775,7 @@ Each report is generated by its script from the saved results, so the numbers al
 | 12 | [**Calibration and subgroups**](reports/12_calibration_subgroups.md) | Calibration curves, recalibration on hospital B, performance by age, sex and ICU type |
 | 13 | [**ICU unit fields**](reports/13_icu_unit_fields.md) | Retraining without the unit fields: overall cost, effect on the ICU-type gap |
 | 14 | [**Per-unit alarm thresholds**](reports/14_unit_thresholds.md) | One threshold vs. one per ICU type: utility, alarm balance and how much local data it takes |
+| 15 | [**The challenge winner**](reports/15_challenge_winner.md) | The method that won PhysioNet 2019, re-implemented and retrained: its reliance on record length and its transfer to hospital B |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) · [Türkçe](paper/SepsisAI_paper.tr.md) | All findings written up as a short research paper, with a [literature check](paper/literature_notes.md) |
 | ✍️ | [**Blog post**](docs/blog/record-length-shortcut.md) | The main finding for a general audience: the record-length shortcut, its cost, and what helps in a new hospital |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
