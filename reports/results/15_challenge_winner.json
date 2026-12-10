@@ -1,0 +1,1369 @@
+{
+  "submitted_model": {
+    "trees": 1000,
+    "features": 276,
+    "threshold": 0.009502089788037247,
+    "fidelity_hours": 258,
+    "fidelity_agreement": 1.0,
+    "fidelity_alarms_theirs": 218,
+    "fidelity_alarms_ours": 218,
+    "gain_top10": [
+      {
+        "feature": "ICULOS",
+        "gain_%": 30.402067830601776
+      },
+      {
+        "feature": "Temp",
+        "gain_%": 3.5143103527656274
+      },
+      {
+        "feature": "Temp_max5h",
+        "gain_%": 2.6699004258988586
+      },
+      {
+        "feature": "FiO2_count_7h",
+        "gain_%": 2.4508720567100477
+      },
+      {
+        "feature": "FiO2_count_moment2",
+        "gain_%": 2.2324794704390825
+      },
+      {
+        "feature": "WBC",
+        "gain_%": 1.7366171836568034
+      },
+      {
+        "feature": "HospAdmTime",
+        "gain_%": 1.533943250352054
+      },
+      {
+        "feature": "Lactate",
+        "gain_%": 1.385833671292684
+      },
+      {
+        "feature": "Alkalinephos",
+        "gain_%": 1.3729211866453812
+      },
+      {
+        "feature": "Bilirubin_total",
+        "gain_%": 1.2923740597135243
+      }
+    ],
+    "iculos_gain_rank": 1,
+    "iculos_gain_%": 30.402067830601776
+  },
+  "rows": [
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.04681726830022438,
+      "auroc": 0.6535465354966303
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.00852954790927304,
+      "auroc": 0.6380839413454908
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.00816202745289369,
+      "auroc": 0.635188042036019
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.011323963623479146,
+      "auroc": 0.630931273789495
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": 0.08270338527254438,
+      "auroc": 0.6423729518366175
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.253248434722115,
+      "auroc": 0.814408175836163
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.23202900786915592,
+      "auroc": 0.8127885396536106
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.23350255145769325,
+      "auroc": 0.814825262346256
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.26895476556041087,
+      "auroc": 0.8201989530057019
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": 0.4508897740293551,
+      "auroc": 0.8518192186720086
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.25110728917059605,
+      "auroc": 0.8212903542961927
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.22697731831507484,
+      "auroc": 0.8187808509935581
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.22418412690040734,
+      "auroc": 0.8153190502098151
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.26175032479036237,
+      "auroc": 0.8202575457511169
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": 0.44284478256463816,
+      "auroc": 0.8526371909482338
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 24 h",
+      "utility": 0.24638826621318716,
+      "auroc": 0.8203772007304788
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 36 h",
+      "utility": 0.2246890911896312,
+      "auroc": 0.8168112046319688
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 48 h",
+      "utility": 0.22003586545181228,
+      "auroc": 0.8130324492884252
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 60 h",
+      "utility": 0.2552072753041216,
+      "auroc": 0.8181626325404346
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "full record",
+      "utility": 0.4408158015761043,
+      "auroc": 0.8510908289014045
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 24 h",
+      "utility": 0.24619888691350397,
+      "auroc": 0.8206675169919379
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 36 h",
+      "utility": 0.22442215707452548,
+      "auroc": 0.8180670182162508
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 48 h",
+      "utility": 0.2268687614551878,
+      "auroc": 0.8142923852827404
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 60 h",
+      "utility": 0.26124601393645897,
+      "auroc": 0.8193427247011085
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "full record",
+      "utility": 0.445689097442533,
+      "auroc": 0.8520516641436852
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.019205067300079228,
+      "auroc": 0.6257255639994326
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.010978222338671044,
+      "auroc": 0.6360618825291473
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.0028064655281788173,
+      "auroc": 0.6078748214844081
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.0245270691108045,
+      "auroc": 0.6385811516961513
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.0006219572350785539,
+      "auroc": 0.6057946968936622
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.0234150391275606,
+      "auroc": 0.6408853153300537
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.00039586919104994526,
+      "auroc": 0.5991713926074428
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.025642011766591106,
+      "auroc": 0.6476535124481408
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": 0.05303509526580801,
+      "auroc": 0.6068649803704886
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "sirs",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": -0.013558573749884471,
+      "auroc": 0.6651305078722377
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.1687030878859857,
+      "auroc": 0.7681049060696601
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.0010673057657628485,
+      "auroc": 0.6537816921674491
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.13701438757644188,
+      "auroc": 0.7696447053647099
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.028358145158335766,
+      "auroc": 0.6771289347109338
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.16512964591331208,
+      "auroc": 0.7732155272438698
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.01235938933331969,
+      "auroc": 0.6830807586980561
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.21009179575444636,
+      "auroc": 0.7801818685009595
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.047035688940777746,
+      "auroc": 0.6940317923281266
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": 0.42167961337010706,
+      "auroc": 0.8216055656721954
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "lgbm",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": 0.26224392188122786,
+      "auroc": 0.7617102423943342
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.1967284243863816,
+      "auroc": 0.7793231819947943
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 24 h",
+      "utility": 0.07044834548340839,
+      "auroc": 0.6932589776633244
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.1746403105889518,
+      "auroc": 0.7771199977578118
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 36 h",
+      "utility": 0.07922462538011556,
+      "auroc": 0.7143490962116334
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.19363673408111182,
+      "auroc": 0.7744205747275692
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 48 h",
+      "utility": 0.08285152026074777,
+      "auroc": 0.7159392081643219
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.2273417479441576,
+      "auroc": 0.781326262035454
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "first 60 h",
+      "utility": 0.11452098070187483,
+      "auroc": 0.7258204695132954
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": 0.43482831912147973,
+      "auroc": 0.8244721254904875
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 42,
+      "horizon": "full record",
+      "utility": 0.3115525646135454,
+      "auroc": 0.7834119724808951
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 24 h",
+      "utility": 0.21001425178147273,
+      "auroc": 0.7805653608220653
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 24 h",
+      "utility": 0.07745711511489893,
+      "auroc": 0.7071237059745116
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 36 h",
+      "utility": 0.19195361465655053,
+      "auroc": 0.7762798204987386
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 36 h",
+      "utility": 0.08470439529572689,
+      "auroc": 0.7268174909986737
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 48 h",
+      "utility": 0.20145194844188993,
+      "auroc": 0.7735350147228686
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 48 h",
+      "utility": 0.08327790048736494,
+      "auroc": 0.7265446091911772
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 60 h",
+      "utility": 0.2403996940141518,
+      "auroc": 0.7803672788416667
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "first 60 h",
+      "utility": 0.11188288350159098,
+      "auroc": 0.7352158547806937
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "full record",
+      "utility": 0.44572252726398626,
+      "auroc": 0.8238210190421469
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 7,
+      "horizon": "full record",
+      "utility": 0.31066928288929113,
+      "auroc": 0.789560921819948
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 24 h",
+      "utility": 0.20300870942201107,
+      "auroc": 0.7812383042895958
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 24 h",
+      "utility": 0.07573324291416843,
+      "auroc": 0.7056887801656155
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 36 h",
+      "utility": 0.18793422822197983,
+      "auroc": 0.7770112606445037
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 36 h",
+      "utility": 0.08561300880524654,
+      "auroc": 0.724596509986121
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 48 h",
+      "utility": 0.19547901430501638,
+      "auroc": 0.7737304310971087
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 48 h",
+      "utility": 0.08777641686866773,
+      "auroc": 0.7238434545521026
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 60 h",
+      "utility": 0.2347905909351693,
+      "auroc": 0.7807577287442531
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "first 60 h",
+      "utility": 0.1177616006226678,
+      "auroc": 0.7323859735445397
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "full record",
+      "utility": 0.441248956251107,
+      "auroc": 0.8242616424546023
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "model": "winner",
+      "seed": 123,
+      "horizon": "full record",
+      "utility": 0.3135956709691268,
+      "auroc": 0.7877231546613719
+    }
+  ],
+  "stratified_auroc": [
+    {
+      "setup": "internal",
+      "test": "internal",
+      "hour_range": "0\u201312",
+      "winner": 0.8018987134870355,
+      "lgbm": 0.7934636327184809,
+      "hour_only": 0.5108056766414691
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "hour_range": "12\u201324",
+      "winner": 0.8418784328982079,
+      "lgbm": 0.8368879370402912,
+      "hour_only": 0.4753337491475607
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "hour_range": "24\u201336",
+      "winner": 0.80676037160333,
+      "lgbm": 0.8003868535126744,
+      "hour_only": 0.48143745429759915
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "hour_range": "36\u201348",
+      "winner": 0.7943367992727801,
+      "lgbm": 0.8267318831576992,
+      "hour_only": 0.5616479941382858
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "hour_range": "48\u201360",
+      "winner": 0.8158302384517166,
+      "lgbm": 0.8249185886413909,
+      "hour_only": 0.6656213050076434
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "hour_range": "60+",
+      "winner": 0.7098236759708749,
+      "lgbm": 0.6779459668871185,
+      "hour_only": 0.5095065209198572
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "hour_range": "0\u201312",
+      "winner": 0.7642760932999113,
+      "lgbm": 0.7406741048570423,
+      "hour_only": 0.5520672423103822
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "hour_range": "12\u201324",
+      "winner": 0.7955329008211292,
+      "lgbm": 0.7983784642806387,
+      "hour_only": 0.4538253317175383
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "hour_range": "24\u201336",
+      "winner": 0.7617370275001132,
+      "lgbm": 0.765969302999543,
+      "hour_only": 0.47833673922587794
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "hour_range": "36\u201348",
+      "winner": 0.7619656840587854,
+      "lgbm": 0.7978685390375898,
+      "hour_only": 0.5676475438875113
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "hour_range": "48\u201360",
+      "winner": 0.7780826922281064,
+      "lgbm": 0.7674554009101768,
+      "hour_only": 0.6601236116522033
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "hour_range": "60+",
+      "winner": 0.5656380867817372,
+      "lgbm": 0.5704673819135166,
+      "hour_only": 0.46531707564072256
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "hour_range": "0\u201312",
+      "winner": 0.6512536139956648,
+      "lgbm": 0.5900642124877675,
+      "hour_only": 0.46685518996771985
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "hour_range": "12\u201324",
+      "winner": 0.7275416340755188,
+      "lgbm": 0.7172232055279112,
+      "hour_only": 0.48282668855161354
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "hour_range": "24\u201336",
+      "winner": 0.7693549170572436,
+      "lgbm": 0.7380209520194547,
+      "hour_only": 0.5244499491844415
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "hour_range": "36\u201348",
+      "winner": 0.7341740455365453,
+      "lgbm": 0.7356187973835672,
+      "hour_only": 0.5636606675605131
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "hour_range": "48\u201360",
+      "winner": 0.7503047735931069,
+      "lgbm": 0.7037844851831967,
+      "hour_only": 0.6032224438137608
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "hour_range": "60+",
+      "winner": 0.6181406852500667,
+      "lgbm": 0.5855926575844536,
+      "hour_only": 0.51252203206873
+    }
+  ],
+  "intervals": [
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "first 48 h",
+      "model": "sirs",
+      "utility": 0.00816202745289369,
+      "lower_95": -0.004664419433973345,
+      "upper_95": 0.022739866175034536
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "first 48 h",
+      "model": "lgbm",
+      "utility": 0.23350255145769325,
+      "lower_95": 0.17437569965098848,
+      "upper_95": 0.2878669422614393
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "first 48 h",
+      "model": "winner",
+      "utility": 0.22418412690040734,
+      "lower_95": 0.16599704820344183,
+      "upper_95": 0.27477851452618884
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "full record",
+      "model": "sirs",
+      "utility": 0.08270338527254438,
+      "lower_95": 0.051678404081097404,
+      "upper_95": 0.11105355596346567
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "full record",
+      "model": "lgbm",
+      "utility": 0.4508897740293551,
+      "lower_95": 0.4138377807042503,
+      "upper_95": 0.48937859187383054
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "full record",
+      "model": "winner",
+      "utility": 0.44284478256463816,
+      "lower_95": 0.4029846459617723,
+      "upper_95": 0.478426921023289
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "first 48 h",
+      "model": "sirs",
+      "utility": 0.0006219572350785539,
+      "lower_95": -0.014635789246894274,
+      "upper_95": 0.01910656619488952
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "first 48 h",
+      "model": "lgbm",
+      "utility": 0.16512964591331208,
+      "lower_95": 0.07691623468121075,
+      "upper_95": 0.24069120963059848
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "first 48 h",
+      "model": "winner",
+      "utility": 0.19363673408111182,
+      "lower_95": 0.12111384652813638,
+      "upper_95": 0.2619633464251103
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "first 48 h",
+      "model": "sirs",
+      "utility": 0.0234150391275606,
+      "lower_95": 0.013768806440673034,
+      "upper_95": 0.03486797062019234
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "first 48 h",
+      "model": "lgbm",
+      "utility": 0.01235938933331969,
+      "lower_95": -0.016815585828575886,
+      "upper_95": 0.04175597488217425
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "first 48 h",
+      "model": "winner",
+      "utility": 0.08285152026074777,
+      "lower_95": 0.0535599388182943,
+      "upper_95": 0.11023628097521336
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "full record",
+      "model": "sirs",
+      "utility": 0.05303509526580801,
+      "lower_95": -0.02453699355154795,
+      "upper_95": 0.1154550194548728
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "full record",
+      "model": "lgbm",
+      "utility": 0.42167961337010706,
+      "lower_95": 0.3740632661347739,
+      "upper_95": 0.46842733241465206
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "full record",
+      "model": "winner",
+      "utility": 0.43482831912147973,
+      "lower_95": 0.3849080082883236,
+      "upper_95": 0.47808308444000025
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "full record",
+      "model": "sirs",
+      "utility": -0.013558573749884471,
+      "lower_95": -0.05056955016962691,
+      "upper_95": 0.024261970806609516
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "full record",
+      "model": "lgbm",
+      "utility": 0.26224392188122786,
+      "lower_95": 0.23730917813808786,
+      "upper_95": 0.2898749085004625
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "full record",
+      "model": "winner",
+      "utility": 0.3115525646135454,
+      "lower_95": 0.28750634487981785,
+      "upper_95": 0.33714342023409644
+    }
+  ],
+  "comparisons": [
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "first 48 h",
+      "a": "winner",
+      "b": "sirs",
+      "diff": 0.21397884719889534,
+      "lower_95": 0.15955452446340676,
+      "upper_95": 0.2653648184750937,
+      "P(diff<=0)": 0.0
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "first 48 h",
+      "a": "winner",
+      "b": "lgbm",
+      "diff": -0.0103582873688011,
+      "lower_95": -0.04183126962792059,
+      "upper_95": 0.020522074661474397,
+      "P(diff<=0)": 0.753
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "full record",
+      "a": "winner",
+      "b": "sirs",
+      "diff": 0.359368057287222,
+      "lower_95": 0.31938313210889885,
+      "upper_95": 0.39793299173074764,
+      "P(diff<=0)": 0.0
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "full record",
+      "a": "winner",
+      "b": "lgbm",
+      "diff": -0.0087760576571234,
+      "lower_95": -0.026139412595514916,
+      "upper_95": 0.010104154552820686,
+      "P(diff<=0)": 0.829
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "first 48 h",
+      "a": "winner",
+      "b": "sirs",
+      "diff": 0.19131616120429015,
+      "lower_95": 0.11871816535557929,
+      "upper_95": 0.26024776908173886,
+      "P(diff<=0)": 0.0
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "first 48 h",
+      "a": "winner",
+      "b": "lgbm",
+      "diff": 0.02811292218306593,
+      "lower_95": -0.020489237994933632,
+      "upper_95": 0.07661425822024623,
+      "P(diff<=0)": 0.126
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "first 48 h",
+      "a": "winner",
+      "b": "sirs",
+      "diff": 0.058782936642665234,
+      "lower_95": 0.030960338468886447,
+      "upper_95": 0.08545798617953869,
+      "P(diff<=0)": 0.0
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "first 48 h",
+      "a": "winner",
+      "b": "lgbm",
+      "diff": 0.07037319245633111,
+      "lower_95": 0.05005683300261232,
+      "upper_95": 0.09068161290532796,
+      "P(diff<=0)": 0.0
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "full record",
+      "a": "winner",
+      "b": "sirs",
+      "diff": 0.3832894006569309,
+      "lower_95": 0.31620393056973484,
+      "upper_95": 0.45765305673506845,
+      "P(diff<=0)": 0.0
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "full record",
+      "a": "winner",
+      "b": "lgbm",
+      "diff": 0.012561347278458077,
+      "lower_95": -0.020400008109418683,
+      "upper_95": 0.04419455795985981,
+      "P(diff<=0)": 0.222
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "full record",
+      "a": "winner",
+      "b": "sirs",
+      "diff": 0.32521506847261344,
+      "lower_95": 0.28895463695001283,
+      "upper_95": 0.3617191770841553,
+      "P(diff<=0)": 0.0
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "full record",
+      "a": "winner",
+      "b": "lgbm",
+      "diff": 0.049285488087818186,
+      "lower_95": 0.036351265066635934,
+      "upper_95": 0.061949838926744216,
+      "P(diff<=0)": 0.0
+    }
+  ],
+  "alarm_reasons": [
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "first 48 h",
+      "alarms": 20000,
+      "iculos_top_reason_%": 32.97,
+      "top_reasons": [
+        {
+          "feature": "ICULOS",
+          "alarms_%": 32.97
+        },
+        {
+          "feature": "Temp",
+          "alarms_%": 20.73
+        },
+        {
+          "feature": "Temp_max5h",
+          "alarms_%": 5.96
+        },
+        {
+          "feature": "Resp_min5h",
+          "alarms_%": 5.4
+        },
+        {
+          "feature": "EtCO2_count_moment3",
+          "alarms_%": 4.585
+        }
+      ],
+      "iculos_mean_abs_shap_%": 6.812255787975132
+    },
+    {
+      "setup": "internal",
+      "test": "internal",
+      "horizon": "full record",
+      "alarms": 20000,
+      "iculos_top_reason_%": 56.825,
+      "top_reasons": [
+        {
+          "feature": "ICULOS",
+          "alarms_%": 56.825
+        },
+        {
+          "feature": "Temp",
+          "alarms_%": 13.209999999999999
+        },
+        {
+          "feature": "Temp_max5h",
+          "alarms_%": 3.995
+        },
+        {
+          "feature": "Resp_min5h",
+          "alarms_%": 3.385
+        },
+        {
+          "feature": "FiO2_count_7h",
+          "alarms_%": 3.085
+        }
+      ],
+      "iculos_mean_abs_shap_%": 23.355134058525596
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "first 48 h",
+      "alarms": 12859,
+      "iculos_top_reason_%": 35.150478264250715,
+      "top_reasons": [
+        {
+          "feature": "ICULOS",
+          "alarms_%": 35.150478264250715
+        },
+        {
+          "feature": "Temp",
+          "alarms_%": 18.58620421494673
+        },
+        {
+          "feature": "Resp_min5h",
+          "alarms_%": 9.565285014386811
+        },
+        {
+          "feature": "Temp_max5h",
+          "alarms_%": 7.37226845011276
+        },
+        {
+          "feature": "HospAdmTime",
+          "alarms_%": 5.606967882416984
+        }
+      ],
+      "iculos_mean_abs_shap_%": 7.435581776380211
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "first 48 h",
+      "alarms": 20000,
+      "iculos_top_reason_%": 31.105,
+      "top_reasons": [
+        {
+          "feature": "ICULOS",
+          "alarms_%": 31.105
+        },
+        {
+          "feature": "Temp",
+          "alarms_%": 18.23
+        },
+        {
+          "feature": "Calcium",
+          "alarms_%": 8.469999999999999
+        },
+        {
+          "feature": "HospAdmTime",
+          "alarms_%": 7.505000000000001
+        },
+        {
+          "feature": "Resp_min5h",
+          "alarms_%": 6.705
+        }
+      ],
+      "iculos_mean_abs_shap_%": 7.615472299768518
+    },
+    {
+      "setup": "external",
+      "test": "same_hospital",
+      "horizon": "full record",
+      "alarms": 17231,
+      "iculos_top_reason_%": 57.58226452324299,
+      "top_reasons": [
+        {
+          "feature": "ICULOS",
+          "alarms_%": 57.58226452324299
+        },
+        {
+          "feature": "Temp",
+          "alarms_%": 12.227961232662063
+        },
+        {
+          "feature": "Resp_min5h",
+          "alarms_%": 6.250362718356451
+        },
+        {
+          "feature": "Temp_max5h",
+          "alarms_%": 4.671812431083512
+        },
+        {
+          "feature": "Bilirubin_total",
+          "alarms_%": 3.4704892345191807
+        }
+      ],
+      "iculos_mean_abs_shap_%": 27.55600713693785
+    },
+    {
+      "setup": "external",
+      "test": "external",
+      "horizon": "full record",
+      "alarms": 20000,
+      "iculos_top_reason_%": 68.42,
+      "top_reasons": [
+        {
+          "feature": "ICULOS",
+          "alarms_%": 68.42
+        },
+        {
+          "feature": "Temp",
+          "alarms_%": 9.120000000000001
+        },
+        {
+          "feature": "Resp_min5h",
+          "alarms_%": 3.2199999999999998
+        },
+        {
+          "feature": "Calcium",
+          "alarms_%": 3.1350000000000002
+        },
+        {
+          "feature": "HospAdmTime",
+          "alarms_%": 3.11
+        }
+      ],
+      "iculos_mean_abs_shap_%": 33.57342841047932
+    }
+  ],
+  "seeds": [
+    42,
+    7,
+    123
+  ],
+  "challenge_hidden_test": {
+    "A": 0.433,
+    "B": 0.434,
+    "C": -0.123,
+    "full": 0.36
+  }
+}

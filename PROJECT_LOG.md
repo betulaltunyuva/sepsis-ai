@@ -297,6 +297,22 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Added to the dashboard (5 December 2026):** an "Alarm threshold" option in the sidebar: one threshold, or equal false alarms per unit. `scripts/32_panel_unit_thresholds.py` chooses the thresholds on the internal validation set and on B's adaptation pool; the dashboard shows false-alarm rates by unit and the patient's unit and threshold. On B, lgbm, raw score: false alarms 46%/39%/20% → 32%/31%/31%. The demo bundle was updated as well (`demo/14_panel_unit_thresholds.json`). Shared code lives in `sepsisai.dashboard` (2 new tests, dashboard tests extended).
 
+### Stage 15: The challenge-winning method (11 December 2026)
+
+**Goal:** Is the record-length shortcut a weakness of our model, or of the benchmark? Test the method that won the challenge.
+
+**Done:**
+- The winning entry ("Can I get your signature?", Morrill et al.) has public code on PhysioNet (`sources/CanIgetyoursignature.zip`). It needs Python 3.6/3.7 and 2019 libraries, so it was re-implemented in `src/sepsisai/challenge_winner.py`: 276 features (raw values with ICULOS, measurement counts ÷ ICULOS, counts in the last 7 h, 2nd/3rd moments over 8 h, order-3 log-signatures of lead-lag paths, 5-hour max/min) and a LightGBM regressor on the per-hour utility gain with the submitted model's parameters. 4 new tests.
+- **Fidelity:** the submitted model was read from the archive as LightGBM text (no unpickling). With our features it reproduces the team's saved alarms for patient p000009 in 258/258 hours.
+- `scripts/33_challenge_winner.py`: retrained on our splits (3 seeds, internal and external setups), evaluated like stages 9–10 (horizons, threshold on validation, bootstrap against SIRS and our LightGBM, hour-stratified AUROC, SHAP of alarms). `scripts/34_report_challenge_winner.py` → [reports/15_challenge_winner.md](reports/15_challenge_winner.md)
+
+**Findings:**
+- **The winner uses the shortcut too:** in the submitted model ICULOS has 30.4% of the split gain, nine times the next feature; retrained, ICULOS is the largest reason for 57% of its alarms (our LightGBM: 40%).
+- **Its score halves in the first 48 hours** (0.443 → 0.224 internal; 0.312 → 0.085 on B). At home it is not distinguishable from our LightGBM. So the shortcut is a property of the benchmark, and the challenge's hidden-test scores include it.
+- **Unexpected: it transfers better in the first 48 hours.** On B's first 48 hours it scores 0.085 ± 0.003 vs. 0.012 for our LightGBM (+0.070 [0.050, 0.091]) and 0.023 for SIRS, mostly in the first 12 hours. Still far below its home score (0.197) and below fine-tuning (0.134).
+- **Open question:** which part of its design helps transfer: the utility-regression target, the sampling-rate and moment features, or the signatures? A small ablation would answer it.
+- Added to both papers (new methods bullet, rows in Tables 1–2, a results paragraph, reference 23), the blog post and the README.
+
 ### Preparing the public release (5 December 2026)
 
 - Reports, dashboard, code comments, tests and this log were translated to English. The paper exists in English and Turkish (`paper/SepsisAI_paper.md`, `paper/SepsisAI_paper.tr.md`). The Turkish README and model card were removed so that only one version has to be kept up to date; the Turkish figures in `reports/figures/readme/tr/` are kept for the Turkish paper.
@@ -370,10 +386,11 @@ src/sepsisai/
   metrics.py                 utility score, alarm-burden metrics
   calibration.py             calibration measures, recalibration
   subgroups.py               patient groups, bootstrap AUROC, per-unit thresholds
+  challenge_winner.py        the 2019 winning method, re-implemented
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
-tests/                       48 tests
-reports/                     14 reports, figures, result files
+tests/                       52 tests
+reports/                     15 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split
 data/, models/               data and models (not in Git)
@@ -483,7 +500,7 @@ Suggested method: for each week, read the matching report, open the matching cod
 - [ ] What is alarm fatigue? How does the "3-hour average" reduce it?
 - [ ] What is the cost of reducing false alarms?
 
-### Week 8 and stages 9–14: Robustness, shortcut and adaptation
+### Week 8 and stages 9–15: Robustness, shortcut and adaptation
 *Read: [08_results.md](reports/08_results.md), [09_shortcut_impact.md](reports/09_shortcut_impact.md), [11_hospital_adaptation.md](reports/11_hospital_adaptation.md), `src/sepsisai/stats.py`*
 - [ ] What is the bootstrap? Why resample patients rather than hours?
 - [ ] What does it mean when a confidence interval contains 0?

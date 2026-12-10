@@ -63,6 +63,25 @@ To measure it I left the models alone and changed only the evaluation. Each mode
 
 The physiological signal is real, though. Within 12-hour bands of ICU time, where the clock carries no information, LightGBM's AUROC is still **0.79–0.84**, while a score that only knows the hour sits at 0.48–0.56. The model can tell sick from less sick. What is hard is the *timing* the utility metric rewards, especially for patients who become septic soon after admission.
 
+## Even the challenge winner relies on it
+
+A fair objection: maybe this is just a weakness of *my* model. So I tested the method that won the 2019 challenge, "Can I get your signature?" by Morrill and colleagues, which scored 0.433 and 0.434 on the hidden test sets of hospitals A and B. Its code is public on PhysioNet. It needs 2019-era libraries, so I re-implemented its 276 features (path signatures, moments, measurement rates and the raw values) and its LightGBM regressor. As a check, my features fed into the team's own submitted model reproduce their saved alarms for an example patient in 258 of 258 hours.
+
+**In the model the team submitted, the most important feature is "hours in ICU":** 30% of all split gain, nine times the next one. I then retrained the method on my patient splits, so it never saw my test patients, and evaluated it the same way as my models:
+
+| | Complete records | First 48 hours |
+|---|:---:|:---:|
+| Challenge winner, same hospitals | 0.443 | **0.224** |
+| My LightGBM, same hospitals | 0.451 | 0.234 |
+| Challenge winner, trained on A, tested on B | 0.312 | **0.085** |
+| My LightGBM, trained on A, tested on B | 0.262 | 0.012 |
+
+![The challenge winner by evaluated horizon](../../reports/figures/challenge_winner.png)
+
+Its score halves too, and "hours in ICU" is the main reason for 57% of its alarms. So the shortcut belongs to the benchmark, not to one model, and the challenge's own leaderboard scores include it.
+
+There was also a surprise. On the new hospital's first 48 hours the winning method kept clearly more signal than my models (0.085 vs. 0.012; the difference is +0.070 with a 95% interval of 0.050 to 0.091, and stable across seeds). Its design differs from mine in a few ways: it regresses on the utility gain of each hour instead of classifying, and it adds measurement-rate features and path signatures. I have not tested yet which of these helps. Even so, 0.085 is far below its home-hospital score.
+
 ## Removing the shortcut does not fix the new hospital
 
 If the shortcut were why models fail on hospital B, models that *cannot* learn it should transfer better. I trained four LightGBM variants, with and without time features and on complete records or only the first 48 hours, each with three random seeds.
@@ -103,6 +122,6 @@ This is one dataset with two hospitals, and adaptation was tested on a single ne
 
 ---
 
-Everything here can be reproduced: the [code](https://github.com/betulaltunyuva/sepsis-ai) runs end to end with fixed seeds and 48 tests, and the [live demo](https://sepsisai-demo.streamlit.app) replays held-out patients hour by hour with the SHAP reasons behind each alarm. The full analysis, with confidence intervals for every number, is in the [paper draft](https://github.com/betulaltunyuva/sepsis-ai/blob/main/paper/SepsisAI_paper.md). Feedback and corrections are welcome as [GitHub issues](https://github.com/betulaltunyuva/sepsis-ai/issues).
+Everything here can be reproduced: the [code](https://github.com/betulaltunyuva/sepsis-ai) runs end to end with fixed seeds and 52 tests, and the [live demo](https://sepsisai-demo.streamlit.app) replays held-out patients hour by hour with the SHAP reasons behind each alarm. The full analysis, with confidence intervals for every number, is in the [paper draft](https://github.com/betulaltunyuva/sepsis-ai/blob/main/paper/SepsisAI_paper.md). Feedback and corrections are welcome as [GitHub issues](https://github.com/betulaltunyuva/sepsis-ai/issues).
 
 *Data: PhysioNet/CinC Challenge 2019 (Reyna et al., Critical Care Medicine 2020), ODbL license.*
