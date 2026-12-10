@@ -441,7 +441,8 @@ In order of priority. Items marked ⭐ add the most value.
 - [ ] **Docker:** run the project on another computer with a single command.
 
 ### E. Academic
-- [ ] **Literature review:** studies on PhysioNet 2019; has the record-truncation observation been reported before?
+- [x] **Literature check:** [paper/literature_notes.md](paper/literature_notes.md) (10 December 2026). The length-of-stay difference was noted before (a CinC 2019 entry) and ICULOS is sometimes dropped as a leakage precaution, but the truncation mechanism and its effect on scores were not found described; fine-tuning at a new site is known in principle. Both papers now have a related-work section with 8 new references.
+- [ ] **Full citation search** (Google Scholar, papers citing the challenge paper) before submission.
 - [x] **Paper draft:** [paper/SepsisAI_paper.md](paper/SepsisAI_paper.md) (English) and [paper/SepsisAI_paper.tr.md](paper/SepsisAI_paper.tr.md) (Turkish), with the findings of all stages. Before submission: check references and literature, add affiliation, convert to PDF/LaTeX.
 - [ ] **Application:** adapt the draft for TÜBİTAK 2209-A or a Turkish symposium.
 - [ ] **Blog post:** a short write-up for non-technical readers.
