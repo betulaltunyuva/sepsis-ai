@@ -4,7 +4,7 @@
 
 *Draft · December 2026* · [Türkçe sürüm](SepsisAI_paper.tr.md)
 
-> **Note to the author (remove before submission):** affiliation and contact details are left blank. The references below were chosen because they are well established, but every citation, page number and year should be checked against the original source. A short literature search is also needed to see whether the record-length artifact (Section 3.2) has been described before; the text deliberately avoids novelty claims until then.
+> **Note to the author (remove before submission):** affiliation and contact details are left blank. The references below were chosen because they are well established, but every citation, page number and year should be checked against the original source. A targeted literature check ([literature_notes.md](literature_notes.md)) found that the length-of-stay difference had been noted [15] and that ICULOS is sometimes removed as a leakage precaution [16], but no description of the truncation mechanism or of its effect on scores; a full citation search is still advisable before claiming novelty.
 
 ---
 
@@ -27,11 +27,15 @@ Sepsis is life-threatening organ dysfunction caused by a dysregulated host respo
 Two concerns recur in clinical machine learning. First, models can learn *shortcuts*: features that predict the label in a given dataset for reasons unrelated to the clinical mechanism [3, 4]. Second, models validated in one hospital often degrade in another [4, 5]. This work asks how strongly both affect early sepsis prediction on the PhysioNet 2019 data, and what can be done about them. Our contributions are:
 
 1. A careful baseline: clinical rules, logistic regression, LightGBM and causal sequence models, evaluated with patient-level splits, an unseen-hospital test, bootstrap confidence intervals and multiple seeds.
-2. An explanation-driven finding: alarm-level SHAP analysis exposes a record-length shortcut, and the data show why it exists.
+2. An explanation-driven finding: alarm-level SHAP analysis exposes a record-length shortcut, and the data show why it exists: septic records end shortly after onset, a truncation pattern that the challenge documentation does not describe.
 3. A quantification of its impact through horizon-restricted and time-stratified evaluation.
 4. A negative result: models that cannot learn the shortcut do not transfer better.
 5. A hospital-adaptation experiment that measures how much local data is needed.
 6. A calibration and subgroup analysis showing that local recalibration fixes probabilities but not alarms, and that alarm burden depends on ICU type rather than age or sex.
+
+### 1.1 Related work
+
+On this benchmark, the challenge's top entries scored 0.40–0.43 on hidden test data from hospitals A and B but below zero on a third, unseen hospital [19], so poor transfer is well established. A challenge entry noted that non-septic patients almost all leave the ICU within 60 hours while septic patients stay longer, and attributed this to complications of sepsis [15]; recent work removes ICULOS from the inputs to avoid temporal leakage [16]. Neither explains where the difference comes from or measures its effect on reported scores. More generally, choosing prediction times relative to the outcome inflates performance [17], and sepsis models score very differently under continuous, fixed-horizon and peak-score evaluation, partly because cases and controls differ in length of stay [18]. Systematic reviews also report large heterogeneity in how sepsis models are evaluated [22]. Across international ICU databases, fine-tuning on 10% of a new site raised external AUROC from 0.761 to 0.807 [20], and collaborative learning helps data-scarce hospitals [21]; how many local patients are needed under the challenge's utility has not, to our knowledge, been measured.
 
 ## 2. Data and methods
 
@@ -88,7 +92,7 @@ On the internal test set, "hours in ICU" was the single largest SHAP contributio
 
 ![Share of septic patients among those still recorded](../reports/figures/readme/shortcut.png)
 
-The cause lies in how records end. Septic patients' records end at most about three hours after *t*<sub>sepsis</sub> (exactly three hours for 64%, two hours for 27%), which is where the utility window closes. In contrast, 99.4% of non-septic stays are shorter than 60 hours. As a result, the share of septic patients among those still recorded rises from 7.3% overall to 83% at hour 72 (1,030 patients). A causal model cannot see when a record will end, so this is not leakage; but "still being in the ICU" carries information here that it would not carry in a real ICU.
+The cause lies in how records end. Septic patients' records end at most about three hours after *t*<sub>sepsis</sub> (exactly three hours for 64%, two hours for 27%), which is where the utility window closes. In contrast, 99.4% of non-septic stays are shorter than 60 hours. As a result, the share of septic patients among those still recorded rises from 7.3% overall to 83% at hour 72 (1,030 patients). A causal model cannot see when a record will end, so this is not leakage; but "still being in the ICU" carries information here that it would not carry in a real ICU. The length-of-stay difference itself was noted during the challenge and read as a clinical effect [15]. The organizers' documentation describes truncation only at ICU discharge and at two weeks [2, 19], and we found no description of septic records ending at the close of the utility window.
 
 ### 3.3 Impact of the shortcut
 
@@ -173,13 +177,13 @@ At the utility-optimal threshold on complete records, LightGBM alarmed 82% of se
 
 ## 4. Discussion
 
-**Complete-record utility is optimistic on this dataset.** The record-length artifact rewards any signal correlated with time in the ICU, and even a time-agnostic rule benefits from the late, mostly-septic population. Comparisons on these data should therefore also report horizon-restricted utility and time-stratified discrimination. Aggregate ablations are not enough to detect such reliance: removing time features changed utility by only 0.03, while per-alarm explanations showed that 40% of alarms depended on it.
+**Complete-record utility is optimistic on this dataset.** The record-length artifact rewards any signal correlated with time in the ICU, and even a time-agnostic rule benefits from the late, mostly-septic population. Comparisons on these data should therefore also report horizon-restricted utility and time-stratified discrimination. This is a benchmark-specific case of a known problem: when the time of prediction depends on the outcome, performance is overstated [17], and differences in length of stay between cases and controls distort evaluation [18]. Aggregate ablations are not enough to detect such reliance: removing time features changed utility by only 0.03, while per-alarm explanations showed that 40% of alarms depended on it.
 
-**Hospital shift is the larger problem, and it is not caused by the shortcut.** Models that could not learn the shortcut transferred no better. The two hospitals differ in patient mix and measurement practice (for example, EtCO2 is never recorded in hospital A), and the hospital-A model's ranking of hospital-B patients is weak. Re-tuning the threshold, the cheapest form of local calibration, cannot fix a ranking problem.
+**Hospital shift is the larger problem, and it is not caused by the shortcut.** Models that could not learn the shortcut transferred no better. The two hospitals differ in patient mix and measurement practice (for example, EtCO2 is never recorded in hospital A), and the hospital-A model's ranking of hospital-B patients is weak. Re-tuning the threshold, the cheapest form of local calibration, cannot fix a ranking problem. The challenge itself showed the same pattern on its hidden third hospital [19].
 
 **Calibration and transfer are different problems.** A model can be well calibrated at home and miscalibrated in a new hospital, and the record-length artifact can even flip the direction of the error. Local recalibration is cheap (two parameters) and makes displayed risk percentages meaningful with roughly 1,000–5,000 local patients, but it leaves the ranking, and therefore alarm utility, unchanged. Subgroup results point the same way: the largest gap on hospital B was explained by ICU-type-dependent false alarms, which removing the unit fields did not resolve. Per-unit thresholds that equalize the false-alarm rate, chosen on about 1,000 local patients, balanced the alarm burden at no cost in utility; the remaining gap in timely detection needs model-side work.
 
-**Local fine-tuning is effective but needs data.** Starting from the hospital-A model was better than training locally from scratch at every sample size, and a few thousand local admissions were enough to exceed the original hospital's performance. With fewer patients the result was unreliable, mainly because too few septic cases were available to choose an operating point.
+**Local fine-tuning is effective but needs data.** Starting from the hospital-A model was better than training locally from scratch at every sample size, and a few thousand local admissions were enough to exceed the original hospital's performance. With fewer patients the result was unreliable, mainly because too few septic cases were available to choose an operating point. This agrees with multi-site work in which fine-tuning on a small share of a new site recovered much of the lost discrimination [20, 21]; our contribution is the sample-size curve under the challenge's own utility metric.
 
 **Methodological lessons.** Single-seed bootstrap intervals produced two "significant" differences that did not replicate across seeds. Reporting both test-set uncertainty and training-seed variability is cheap for gradient-boosted models and should be routine.
 
@@ -209,3 +213,11 @@ All code, tests and reports are in the project repository (scripts `01`–`32`, 
 12. Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. *BMC Medicine*. 2019;17:230.
 13. Platt J. Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. In: *Advances in Large Margin Classifiers*. MIT Press; 1999.
 14. Zadrozny B, Elkan C. Transforming classifier scores into accurate multiclass probability estimates. *Proceedings of KDD*. 2002.
+15. Singh J, Oshiro K, Krishnan R, Sato M, Ohkuma T, Kato N. Utilizing Informative Missingness for Early Prediction of Sepsis. *Computing in Cardiology* 2019;46. doi:10.22489/CinC.2019.280
+16. Jin H, Lee H. Leakage-Aware Federated Learning for ICU Sepsis Early Warning: Fixed Alert-Rate Evaluation on PhysioNet/CinC 2019 and MIMIC-IV. *Applied Sciences*. 2026;16(6):2735. doi:10.3390/app16062735
+17. Sherman E, Gurm H, Balis U, Owens S, Wiens J. Leveraging Clinical Time-Series Data for Prediction: A Cautionary Tale. *AMIA Annual Symposium Proceedings*. 2017;2017:1571–1580.
+18. Do DK, Rockenschaub P, Boie SD, Kumpf O, Volk HD, Balzer F, von Dincklage F, Lichtner G. The Impact of Evaluation Strategy on Sepsis Prediction Model Performance Metrics in Intensive Care Data: Retrospective Cohort Study. *Journal of Medical Internet Research*. 2026;28:e72083. doi:10.2196/72083
+19. Reyna MA, Clifford GD. Voting of predictive models for clinical outcomes: consensus of algorithms for the early prediction of sepsis from clinical data and an analysis of the PhysioNet/Computing in Cardiology Challenge 2019. arXiv:2012.11013. 2020.
+20. Moor M, Bennett N, Plečko D, Horn M, Rieck B, Meinshausen N, Bühlmann P, Borgwardt K. Predicting sepsis using deep learning across international sites: a retrospective development and validation study. *eClinicalMedicine*. 2023;62:102124. doi:10.1016/j.eclinm.2023.102124
+21. Ding R, Rong F, Han X, Wang L. Cross-center Early Sepsis Recognition by Medical Knowledge Guided Collaborative Learning for Data-scarce Hospitals. *Proceedings of the ACM Web Conference (WWW '23)*. 2023. doi:10.1145/3543507.3583989
+22. Moor M, Rieck B, Horn M, Jutzeler CR, Borgwardt K. Early Prediction of Sepsis in the ICU Using Machine Learning: A Systematic Review. *Frontiers in Medicine*. 2021;8:607952.

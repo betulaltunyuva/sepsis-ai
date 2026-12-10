@@ -4,7 +4,7 @@
 
 *Taslak · Aralık 2026* · [English version](SepsisAI_paper.md)
 
-> **Yazara not (göndermeden önce silinecek):** kurum ve iletişim bilgileri boş bırakıldı. Aşağıdaki kaynaklar yerleşik oldukları için seçildi; yine de her atıf, sayfa numarası ve yıl özgün kaynakla karşılaştırılmalı. Kayıt uzunluğu artefaktının (Bölüm 3.2) daha önce tanımlanıp tanımlanmadığını görmek için kısa bir literatür taraması da gerekiyor; metin o zamana kadar bilerek yenilik iddiasından kaçınıyor.
+> **Yazara not (göndermeden önce silinecek):** kurum ve iletişim bilgileri boş bırakıldı. Aşağıdaki kaynaklar yerleşik oldukları için seçildi; yine de her atıf, sayfa numarası ve yıl özgün kaynakla karşılaştırılmalı. Hedefli bir literatür kontrolü ([literature_notes.md](literature_notes.md)) yatış süresi farkının daha önce fark edildiğini [15] ve ICULOS'un bazen sızıntıya karşı önlem olarak çıkarıldığını [16] gösterdi; ancak kesilme mekanizmasının ya da skorlara etkisinin bir tanımı bulunamadı. Yenilik iddiasından önce kapsamlı bir atıf taraması yine de önerilir.
 
 ---
 
@@ -27,11 +27,15 @@ Sepsis, enfeksiyona karşı düzensiz konak yanıtının yol açtığı, hayatı
 Klinik makine öğrenmesinde iki kaygı tekrar tekrar karşımıza çıkar. Birincisi, modeller *kısayollar* öğrenebilir: belirli bir veri setinde etiketi klinik mekanizmayla ilgisiz nedenlerle tahmin eden özellikler [3, 4]. İkincisi, bir hastanede doğrulanan modeller başka bir hastanede sıklıkla kötüleşir [4, 5]. Bu çalışma, ikisinin PhysioNet 2019 verisinde erken sepsis tahminini ne kadar etkilediğini ve bunlara karşı ne yapılabileceğini soruyor. Katkılarımız:
 
 1. Özenli bir temel: klinik kurallar, lojistik regresyon, LightGBM ve nedensel dizi modelleri; hasta düzeyinde bölme, görülmemiş hastane testi, bootstrap güven aralıkları ve birden çok tohumla değerlendirildi.
-2. Açıklamadan doğan bir bulgu: alarm düzeyinde SHAP analizi bir kayıt uzunluğu kısayolunu ortaya çıkarıyor ve veri bunun neden var olduğunu gösteriyor.
+2. Açıklamadan doğan bir bulgu: alarm düzeyinde SHAP analizi bir kayıt uzunluğu kısayolunu ortaya çıkarıyor ve veri bunun neden var olduğunu gösteriyor: sepsisli kayıtlar başlangıçtan kısa süre sonra bitiyor; yarışma belgeleri bu kesilme biçimini tanımlamıyor.
 3. Ufku sınırlanmış ve zamana göre katmanlanmış değerlendirmeyle bu kısayolun etkisinin ölçülmesi.
 4. Olumsuz bir sonuç: kısayolu öğrenemeyen modeller daha iyi aktarılmıyor.
 5. Ne kadar yerel veri gerektiğini ölçen bir hastane uyarlama deneyi.
 6. Yerel yeniden kalibrasyonun olasılıkları düzelttiğini ama alarmları düzeltmediğini, alarm yükünün de yaş ya da cinsiyete değil yoğun bakım türüne bağlı olduğunu gösteren bir kalibrasyon ve alt grup analizi.
+
+### 1.1 İlgili çalışmalar
+
+Bu kıyaslamada yarışmanın en iyi girişleri A ve B hastanelerinin gizli test verisinde 0,40–0,43 utility alırken üçüncü, görülmemiş hastanede sıfırın altına düştü [19]; yani zayıf aktarım iyi biliniyor. Bir yarışma girişi, sepsis olmayan hastaların neredeyse tamamının 60 saat içinde yoğun bakımdan çıktığını, sepsisli hastaların ise daha uzun kaldığını belirtti ve bunu sepsisin komplikasyonlarına bağladı [15]; yakın tarihli bir çalışma ise zamansal sızıntıyı önlemek için ICULOS'u girdilerden çıkarıyor [16]. İkisi de farkın nereden geldiğini açıklamıyor ya da raporlanan skorlara etkisini ölçmüyor. Daha genel olarak, tahmin zamanını sonuca göre seçmek performansı şişirir [17] ve sepsis modelleri sürekli, sabit ufuklu ve en yüksek skor değerlendirmelerinde çok farklı sonuç verir; bunun bir nedeni vaka ve kontrollerin yatış sürelerinin farklı olmasıdır [18]. Sistematik derlemeler de sepsis modellerinin değerlendirilme biçimlerinde büyük farklılıklar bildiriyor [22]. Uluslararası yoğun bakım veri tabanlarında yeni bir merkezin %10'uyla ince ayar dış AUROC'u 0,761'den 0,807'ye çıkardı [20] ve iş birlikli öğrenme veri kıtlığı çeken hastanelere yardımcı oluyor [21]; yarışmanın utility metriğiyle kaç yerel hastanın gerektiği ise bildiğimiz kadarıyla ölçülmedi.
 
 ## 2. Veri ve yöntem
 
@@ -88,7 +92,7 @@ LightGBM aynı hastanelerde en iyisiydi (iç AUROC 0,852). B hastanesinde tek bi
 
 ![Hâlâ kaydı süren hastalar arasında sepsis oranı](../reports/figures/readme/tr/shortcut.png)
 
-Neden, kayıtların bitiş biçiminde. Sepsisli hastaların kayıtları *t*<sub>sepsis</sub>'ten en fazla yaklaşık üç saat sonra bitiyor (%64'ünde tam üç saat, %27'sinde iki saat); bu da utility penceresinin kapandığı nokta. Buna karşın sepsis olmayan yatışların %99,4'ü 60 saatten kısa. Sonuç olarak hâlâ kaydı süren hastalar arasında sepsisli olanların payı genelde %7,3'ten 72. saatte %83'e (1.030 hasta) çıkıyor. Nedensel bir model kaydın ne zaman biteceğini göremez, dolayısıyla bu bir sızıntı değil; ama "hâlâ yoğun bakımda olmak" burada gerçek bir yoğun bakımda taşımayacağı bir bilgi taşıyor.
+Neden, kayıtların bitiş biçiminde. Sepsisli hastaların kayıtları *t*<sub>sepsis</sub>'ten en fazla yaklaşık üç saat sonra bitiyor (%64'ünde tam üç saat, %27'sinde iki saat); bu da utility penceresinin kapandığı nokta. Buna karşın sepsis olmayan yatışların %99,4'ü 60 saatten kısa. Sonuç olarak hâlâ kaydı süren hastalar arasında sepsisli olanların payı genelde %7,3'ten 72. saatte %83'e (1.030 hasta) çıkıyor. Nedensel bir model kaydın ne zaman biteceğini göremez, dolayısıyla bu bir sızıntı değil; ama "hâlâ yoğun bakımda olmak" burada gerçek bir yoğun bakımda taşımayacağı bir bilgi taşıyor. Yatış süresi farkının kendisi yarışma sırasında fark edilmiş ve klinik bir etki olarak yorumlanmıştı [15]. Düzenleyicilerin belgeleri yalnızca yoğun bakımdan çıkışta ve iki haftada kesilmeyi tanımlıyor [2, 19]; sepsisli kayıtların utility penceresinin kapandığı noktada bittiğine dair bir tanıma rastlamadık.
 
 ### 3.3 Kısayolun etkisi
 
@@ -173,13 +177,13 @@ Tam kayıtlarda utility'yi en yükseğe çıkaran eşikte LightGBM, sepsisli has
 
 ## 4. Tartışma
 
-**Bu veri setinde tam kayıt utility'si iyimser.** Kayıt uzunluğu artefaktı, yoğun bakımda geçen süreyle ilişkili her sinyali ödüllendiriyor; zamandan habersiz bir kural bile geç ve çoğunlukla sepsisli popülasyondan yararlanıyor. Dolayısıyla bu veri üzerindeki karşılaştırmalar ufku sınırlanmış utility'yi ve zamana göre katmanlanmış ayırt etme gücünü de raporlamalı. Böyle bir bağımlılığı fark etmek için toplu ablasyonlar yetmiyor: zaman özelliklerini çıkarmak utility'yi yalnızca 0,03 değiştirdi, alarm başına açıklamalar ise alarmların %40'ının ona dayandığını gösterdi.
+**Bu veri setinde tam kayıt utility'si iyimser.** Kayıt uzunluğu artefaktı, yoğun bakımda geçen süreyle ilişkili her sinyali ödüllendiriyor; zamandan habersiz bir kural bile geç ve çoğunlukla sepsisli popülasyondan yararlanıyor. Dolayısıyla bu veri üzerindeki karşılaştırmalar ufku sınırlanmış utility'yi ve zamana göre katmanlanmış ayırt etme gücünü de raporlamalı. Bu, bilinen bir sorunun bu kıyaslamaya özgü bir örneği: tahmin zamanı sonuca bağlı olduğunda performans abartılır [17] ve vaka ile kontroller arasındaki yatış süresi farkları değerlendirmeyi bozar [18]. Böyle bir bağımlılığı fark etmek için toplu ablasyonlar yetmiyor: zaman özelliklerini çıkarmak utility'yi yalnızca 0,03 değiştirdi, alarm başına açıklamalar ise alarmların %40'ının ona dayandığını gösterdi.
 
-**Hastane değişimi daha büyük sorun ve kısayoldan kaynaklanmıyor.** Kısayolu öğrenemeyen modeller daha iyi aktarılmadı. İki hastane hasta karışımı ve ölçüm pratiği bakımından farklı (örneğin EtCO2 A hastanesinde hiç kaydedilmiyor) ve A hastanesi modelinin B hastanesi hastalarını sıralaması zayıf. Yerel kalibrasyonun en ucuz biçimi olan eşiği yeniden ayarlamak bir sıralama sorununu çözemez.
+**Hastane değişimi daha büyük sorun ve kısayoldan kaynaklanmıyor.** Kısayolu öğrenemeyen modeller daha iyi aktarılmadı. İki hastane hasta karışımı ve ölçüm pratiği bakımından farklı (örneğin EtCO2 A hastanesinde hiç kaydedilmiyor) ve A hastanesi modelinin B hastanesi hastalarını sıralaması zayıf. Yerel kalibrasyonun en ucuz biçimi olan eşiği yeniden ayarlamak bir sıralama sorununu çözemez. Yarışmanın kendisi de gizli üçüncü hastanede aynı tabloyu gösterdi [19].
 
 **Kalibrasyon ve aktarım farklı sorunlar.** Bir model kendi hastanesinde iyi kalibre, yeni bir hastanede kötü kalibre olabilir; kayıt uzunluğu artefaktı hatanın yönünü bile tersine çevirebilir. Yerel yeniden kalibrasyon ucuzdur (iki parametre) ve yaklaşık 1.000–5.000 yerel hastayla gösterilen risk yüzdelerini anlamlı kılar, ama sıralamayı, dolayısıyla alarm utility'sini değiştirmez. Alt grup sonuçları da aynı yönü gösteriyor: B hastanesindeki en büyük fark, yoğun bakım türüne bağlı yanlış alarmlarla açıklandı ve birim alanlarını çıkarmak bunu çözmedi. Yaklaşık 1.000 yerel hastada seçilen, yanlış alarm oranını eşitleyen birime özgü eşikler, utility'den ödün vermeden alarm yükünü dengeledi; zamanında yakalamadaki kalan fark model tarafında çalışma gerektiriyor.
 
-**Yerel ince ayar etkili ama veri gerektiriyor.** A hastanesi modelinden başlamak, her örnek boyutunda sıfırdan yerel eğitimden daha iyiydi ve birkaç bin yerel yatış, özgün hastanenin performansını aşmaya yetti. Daha az hastayla sonuç güvenilmezdi; bunun başlıca nedeni çalışma noktası seçmek için yeterli sepsis vakası bulunmaması.
+**Yerel ince ayar etkili ama veri gerektiriyor.** A hastanesi modelinden başlamak, her örnek boyutunda sıfırdan yerel eğitimden daha iyiydi ve birkaç bin yerel yatış, özgün hastanenin performansını aşmaya yetti. Daha az hastayla sonuç güvenilmezdi; bunun başlıca nedeni çalışma noktası seçmek için yeterli sepsis vakası bulunmaması. Bu, yeni bir merkezin küçük bir payıyla ince ayarın kaybedilen ayırt etme gücünün büyük kısmını geri kazandırdığı çok merkezli çalışmalarla uyumlu [20, 21]; bizim katkımız, yarışmanın kendi utility metriğiyle örnek boyutu eğrisi.
 
 **Yöntemsel dersler.** Tek tohumlu bootstrap aralıkları, tohumlar arasında tekrarlanmayan iki "anlamlı" fark üretti. Hem test kümesi belirsizliğini hem eğitim tohumu değişkenliğini raporlamak gradyan artırmalı modeller için ucuzdur ve rutin olmalıdır.
 
@@ -209,3 +213,11 @@ Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`32`, sırayla 
 12. Van Calster B, McLernon DJ, van Smeden M, Wynants L, Steyerberg EW. Calibration: the Achilles heel of predictive analytics. *BMC Medicine*. 2019;17:230.
 13. Platt J. Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. In: *Advances in Large Margin Classifiers*. MIT Press; 1999.
 14. Zadrozny B, Elkan C. Transforming classifier scores into accurate multiclass probability estimates. *Proceedings of KDD*. 2002.
+15. Singh J, Oshiro K, Krishnan R, Sato M, Ohkuma T, Kato N. Utilizing Informative Missingness for Early Prediction of Sepsis. *Computing in Cardiology* 2019;46. doi:10.22489/CinC.2019.280
+16. Jin H, Lee H. Leakage-Aware Federated Learning for ICU Sepsis Early Warning: Fixed Alert-Rate Evaluation on PhysioNet/CinC 2019 and MIMIC-IV. *Applied Sciences*. 2026;16(6):2735. doi:10.3390/app16062735
+17. Sherman E, Gurm H, Balis U, Owens S, Wiens J. Leveraging Clinical Time-Series Data for Prediction: A Cautionary Tale. *AMIA Annual Symposium Proceedings*. 2017;2017:1571–1580.
+18. Do DK, Rockenschaub P, Boie SD, Kumpf O, Volk HD, Balzer F, von Dincklage F, Lichtner G. The Impact of Evaluation Strategy on Sepsis Prediction Model Performance Metrics in Intensive Care Data: Retrospective Cohort Study. *Journal of Medical Internet Research*. 2026;28:e72083. doi:10.2196/72083
+19. Reyna MA, Clifford GD. Voting of predictive models for clinical outcomes: consensus of algorithms for the early prediction of sepsis from clinical data and an analysis of the PhysioNet/Computing in Cardiology Challenge 2019. arXiv:2012.11013. 2020.
+20. Moor M, Bennett N, Plečko D, Horn M, Rieck B, Meinshausen N, Bühlmann P, Borgwardt K. Predicting sepsis using deep learning across international sites: a retrospective development and validation study. *eClinicalMedicine*. 2023;62:102124. doi:10.1016/j.eclinm.2023.102124
+21. Ding R, Rong F, Han X, Wang L. Cross-center Early Sepsis Recognition by Medical Knowledge Guided Collaborative Learning for Data-scarce Hospitals. *Proceedings of the ACM Web Conference (WWW '23)*. 2023. doi:10.1145/3543507.3583989
+22. Moor M, Rieck B, Horn M, Jutzeler CR, Borgwardt K. Early Prediction of Sepsis in the ICU Using Machine Learning: A Systematic Review. *Frontiers in Medicine*. 2021;8:607952.
