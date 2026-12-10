@@ -445,7 +445,7 @@ In order of priority. Items marked ⭐ add the most value.
 - [ ] **Full citation search** (Google Scholar, papers citing the challenge paper) before submission.
 - [x] **Paper draft:** [paper/SepsisAI_paper.md](paper/SepsisAI_paper.md) (English) and [paper/SepsisAI_paper.tr.md](paper/SepsisAI_paper.tr.md) (Turkish), with the findings of all stages. Before submission: check references and literature, add affiliation, convert to PDF/LaTeX.
 - [ ] **Application:** adapt the draft for TÜBİTAK 2209-A or a Turkish symposium.
-- [ ] **Blog post:** a short write-up for non-technical readers.
+- [x] **Blog post draft:** [docs/blog/record-length-shortcut.md](docs/blog/record-length-shortcut.md) (10 December 2026), ready to publish on Medium or LinkedIn; numbers and code snippet re-checked on the data.
 
 ---
 
