@@ -1,0 +1,1123 @@
+{
+ "overall_septic_%": 7.27,
+ "patients": 40336,
+ "curve": [
+  {
+   "hour": 0,
+   "patients": 40336,
+   "septic_%": 7.27
+  },
+  {
+   "hour": 1,
+   "patients": 40336,
+   "septic_%": 7.27
+  },
+  {
+   "hour": 2,
+   "patients": 40336,
+   "septic_%": 7.27
+  },
+  {
+   "hour": 3,
+   "patients": 40336,
+   "septic_%": 7.27
+  },
+  {
+   "hour": 4,
+   "patients": 40336,
+   "septic_%": 7.27
+  },
+  {
+   "hour": 5,
+   "patients": 40336,
+   "septic_%": 7.27
+  },
+  {
+   "hour": 6,
+   "patients": 40336,
+   "septic_%": 7.27
+  },
+  {
+   "hour": 7,
+   "patients": 40336,
+   "septic_%": 7.27
+  },
+  {
+   "hour": 8,
+   "patients": 40008,
+   "septic_%": 6.71
+  },
+  {
+   "hour": 9,
+   "patients": 39772,
+   "septic_%": 6.45
+  },
+  {
+   "hour": 10,
+   "patients": 39551,
+   "septic_%": 6.29
+  },
+  {
+   "hour": 11,
+   "patients": 39317,
+   "septic_%": 6.14
+  },
+  {
+   "hour": 12,
+   "patients": 39032,
+   "septic_%": 6.02
+  },
+  {
+   "hour": 13,
+   "patients": 38682,
+   "septic_%": 5.95
+  },
+  {
+   "hour": 14,
+   "patients": 38270,
+   "septic_%": 5.87
+  },
+  {
+   "hour": 15,
+   "patients": 37734,
+   "septic_%": 5.8
+  },
+  {
+   "hour": 16,
+   "patients": 37133,
+   "septic_%": 5.77
+  },
+  {
+   "hour": 17,
+   "patients": 36412,
+   "septic_%": 5.73
+  },
+  {
+   "hour": 18,
+   "patients": 35569,
+   "septic_%": 5.74
+  },
+  {
+   "hour": 19,
+   "patients": 34665,
+   "septic_%": 5.79
+  },
+  {
+   "hour": 20,
+   "patients": 33697,
+   "septic_%": 5.87
+  },
+  {
+   "hour": 21,
+   "patients": 32675,
+   "septic_%": 5.89
+  },
+  {
+   "hour": 22,
+   "patients": 31659,
+   "septic_%": 5.94
+  },
+  {
+   "hour": 23,
+   "patients": 30661,
+   "septic_%": 6.01
+  },
+  {
+   "hour": 24,
+   "patients": 29795,
+   "septic_%": 6.09
+  },
+  {
+   "hour": 25,
+   "patients": 28982,
+   "septic_%": 6.13
+  },
+  {
+   "hour": 26,
+   "patients": 28246,
+   "septic_%": 6.19
+  },
+  {
+   "hour": 27,
+   "patients": 27602,
+   "septic_%": 6.2
+  },
+  {
+   "hour": 28,
+   "patients": 27070,
+   "septic_%": 6.24
+  },
+  {
+   "hour": 29,
+   "patients": 26620,
+   "septic_%": 6.22
+  },
+  {
+   "hour": 30,
+   "patients": 26190,
+   "septic_%": 6.24
+  },
+  {
+   "hour": 31,
+   "patients": 25798,
+   "septic_%": 6.23
+  },
+  {
+   "hour": 32,
+   "patients": 25434,
+   "septic_%": 6.23
+  },
+  {
+   "hour": 33,
+   "patients": 25037,
+   "septic_%": 6.22
+  },
+  {
+   "hour": 34,
+   "patients": 24588,
+   "septic_%": 6.21
+  },
+  {
+   "hour": 35,
+   "patients": 24071,
+   "septic_%": 6.26
+  },
+  {
+   "hour": 36,
+   "patients": 22707,
+   "septic_%": 6.55
+  },
+  {
+   "hour": 37,
+   "patients": 21484,
+   "septic_%": 6.82
+  },
+  {
+   "hour": 38,
+   "patients": 20161,
+   "septic_%": 7.16
+  },
+  {
+   "hour": 39,
+   "patients": 18799,
+   "septic_%": 7.56
+  },
+  {
+   "hour": 40,
+   "patients": 17514,
+   "septic_%": 7.98
+  },
+  {
+   "hour": 41,
+   "patients": 16243,
+   "septic_%": 8.42
+  },
+  {
+   "hour": 42,
+   "patients": 15050,
+   "septic_%": 8.97
+  },
+  {
+   "hour": 43,
+   "patients": 13840,
+   "septic_%": 9.6
+  },
+  {
+   "hour": 44,
+   "patients": 12697,
+   "septic_%": 10.27
+  },
+  {
+   "hour": 45,
+   "patients": 11608,
+   "septic_%": 11.06
+  },
+  {
+   "hour": 46,
+   "patients": 10542,
+   "septic_%": 11.95
+  },
+  {
+   "hour": 47,
+   "patients": 9538,
+   "septic_%": 13.02
+  },
+  {
+   "hour": 48,
+   "patients": 8570,
+   "septic_%": 14.25
+  },
+  {
+   "hour": 49,
+   "patients": 7699,
+   "septic_%": 15.61
+  },
+  {
+   "hour": 50,
+   "patients": 6889,
+   "septic_%": 17.17
+  },
+  {
+   "hour": 51,
+   "patients": 6160,
+   "septic_%": 18.8
+  },
+  {
+   "hour": 52,
+   "patients": 5469,
+   "septic_%": 20.94
+  },
+  {
+   "hour": 53,
+   "patients": 4776,
+   "septic_%": 23.6
+  },
+  {
+   "hour": 54,
+   "patients": 4076,
+   "septic_%": 27.13
+  },
+  {
+   "hour": 55,
+   "patients": 3422,
+   "septic_%": 31.71
+  },
+  {
+   "hour": 56,
+   "patients": 2832,
+   "septic_%": 37.78
+  },
+  {
+   "hour": 57,
+   "patients": 2266,
+   "septic_%": 46.25
+  },
+  {
+   "hour": 58,
+   "patients": 1719,
+   "septic_%": 60.21
+  },
+  {
+   "hour": 59,
+   "patients": 1248,
+   "septic_%": 81.65
+  },
+  {
+   "hour": 60,
+   "patients": 1232,
+   "septic_%": 81.82
+  },
+  {
+   "hour": 61,
+   "patients": 1211,
+   "septic_%": 81.92
+  },
+  {
+   "hour": 62,
+   "patients": 1192,
+   "septic_%": 81.88
+  },
+  {
+   "hour": 63,
+   "patients": 1168,
+   "septic_%": 82.02
+  },
+  {
+   "hour": 64,
+   "patients": 1153,
+   "septic_%": 82.05
+  },
+  {
+   "hour": 65,
+   "patients": 1135,
+   "septic_%": 82.2
+  },
+  {
+   "hour": 66,
+   "patients": 1114,
+   "septic_%": 82.68
+  },
+  {
+   "hour": 67,
+   "patients": 1097,
+   "septic_%": 82.68
+  },
+  {
+   "hour": 68,
+   "patients": 1083,
+   "septic_%": 82.64
+  },
+  {
+   "hour": 69,
+   "patients": 1071,
+   "septic_%": 82.54
+  },
+  {
+   "hour": 70,
+   "patients": 1058,
+   "septic_%": 82.51
+  },
+  {
+   "hour": 71,
+   "patients": 1048,
+   "septic_%": 82.54
+  },
+  {
+   "hour": 72,
+   "patients": 1030,
+   "septic_%": 82.52
+  },
+  {
+   "hour": 73,
+   "patients": 1007,
+   "septic_%": 82.62
+  },
+  {
+   "hour": 74,
+   "patients": 991,
+   "septic_%": 82.54
+  },
+  {
+   "hour": 75,
+   "patients": 974,
+   "septic_%": 82.44
+  },
+  {
+   "hour": 76,
+   "patients": 951,
+   "septic_%": 82.65
+  },
+  {
+   "hour": 77,
+   "patients": 935,
+   "septic_%": 82.57
+  },
+  {
+   "hour": 78,
+   "patients": 924,
+   "septic_%": 82.68
+  },
+  {
+   "hour": 79,
+   "patients": 910,
+   "septic_%": 82.64
+  },
+  {
+   "hour": 80,
+   "patients": 899,
+   "septic_%": 82.42
+  },
+  {
+   "hour": 81,
+   "patients": 885,
+   "septic_%": 82.26
+  },
+  {
+   "hour": 82,
+   "patients": 870,
+   "septic_%": 82.18
+  },
+  {
+   "hour": 83,
+   "patients": 863,
+   "septic_%": 82.16
+  },
+  {
+   "hour": 84,
+   "patients": 851,
+   "septic_%": 82.14
+  },
+  {
+   "hour": 85,
+   "patients": 840,
+   "septic_%": 82.26
+  },
+  {
+   "hour": 86,
+   "patients": 821,
+   "septic_%": 82.58
+  },
+  {
+   "hour": 87,
+   "patients": 815,
+   "septic_%": 82.58
+  },
+  {
+   "hour": 88,
+   "patients": 804,
+   "septic_%": 82.59
+  },
+  {
+   "hour": 89,
+   "patients": 790,
+   "septic_%": 83.16
+  },
+  {
+   "hour": 90,
+   "patients": 770,
+   "septic_%": 83.25
+  },
+  {
+   "hour": 91,
+   "patients": 758,
+   "septic_%": 83.51
+  },
+  {
+   "hour": 92,
+   "patients": 746,
+   "septic_%": 83.51
+  },
+  {
+   "hour": 93,
+   "patients": 734,
+   "septic_%": 83.79
+  },
+  {
+   "hour": 94,
+   "patients": 720,
+   "septic_%": 83.75
+  },
+  {
+   "hour": 95,
+   "patients": 713,
+   "septic_%": 83.73
+  },
+  {
+   "hour": 96,
+   "patients": 694,
+   "septic_%": 83.86
+  },
+  {
+   "hour": 97,
+   "patients": 685,
+   "septic_%": 83.8
+  },
+  {
+   "hour": 98,
+   "patients": 669,
+   "septic_%": 83.86
+  },
+  {
+   "hour": 99,
+   "patients": 663,
+   "septic_%": 83.86
+  },
+  {
+   "hour": 100,
+   "patients": 656,
+   "septic_%": 83.69
+  },
+  {
+   "hour": 101,
+   "patients": 640,
+   "septic_%": 83.59
+  },
+  {
+   "hour": 102,
+   "patients": 632,
+   "septic_%": 83.54
+  },
+  {
+   "hour": 103,
+   "patients": 625,
+   "septic_%": 83.36
+  },
+  {
+   "hour": 104,
+   "patients": 617,
+   "septic_%": 83.14
+  },
+  {
+   "hour": 105,
+   "patients": 608,
+   "septic_%": 82.89
+  },
+  {
+   "hour": 106,
+   "patients": 601,
+   "septic_%": 83.03
+  },
+  {
+   "hour": 107,
+   "patients": 593,
+   "septic_%": 82.97
+  },
+  {
+   "hour": 108,
+   "patients": 585,
+   "septic_%": 82.74
+  },
+  {
+   "hour": 109,
+   "patients": 578,
+   "septic_%": 82.7
+  },
+  {
+   "hour": 110,
+   "patients": 568,
+   "septic_%": 82.39
+  },
+  {
+   "hour": 111,
+   "patients": 560,
+   "septic_%": 82.5
+  },
+  {
+   "hour": 112,
+   "patients": 556,
+   "septic_%": 82.37
+  },
+  {
+   "hour": 113,
+   "patients": 546,
+   "septic_%": 82.42
+  },
+  {
+   "hour": 114,
+   "patients": 534,
+   "septic_%": 82.21
+  },
+  {
+   "hour": 115,
+   "patients": 525,
+   "septic_%": 82.48
+  },
+  {
+   "hour": 116,
+   "patients": 519,
+   "septic_%": 82.66
+  },
+  {
+   "hour": 117,
+   "patients": 511,
+   "septic_%": 82.39
+  },
+  {
+   "hour": 118,
+   "patients": 498,
+   "septic_%": 82.53
+  },
+  {
+   "hour": 119,
+   "patients": 486,
+   "septic_%": 82.72
+  },
+  {
+   "hour": 120,
+   "patients": 480,
+   "septic_%": 82.71
+  },
+  {
+   "hour": 121,
+   "patients": 474,
+   "septic_%": 82.49
+  },
+  {
+   "hour": 122,
+   "patients": 467,
+   "septic_%": 82.44
+  },
+  {
+   "hour": 123,
+   "patients": 458,
+   "septic_%": 82.53
+  },
+  {
+   "hour": 124,
+   "patients": 455,
+   "septic_%": 82.42
+  },
+  {
+   "hour": 125,
+   "patients": 451,
+   "septic_%": 82.26
+  },
+  {
+   "hour": 126,
+   "patients": 448,
+   "septic_%": 82.14
+  },
+  {
+   "hour": 127,
+   "patients": 443,
+   "septic_%": 81.94
+  },
+  {
+   "hour": 128,
+   "patients": 434,
+   "septic_%": 81.8
+  },
+  {
+   "hour": 129,
+   "patients": 426,
+   "septic_%": 81.92
+  },
+  {
+   "hour": 130,
+   "patients": 421,
+   "septic_%": 81.71
+  },
+  {
+   "hour": 131,
+   "patients": 413,
+   "septic_%": 81.6
+  },
+  {
+   "hour": 132,
+   "patients": 405,
+   "septic_%": 81.23
+  },
+  {
+   "hour": 133,
+   "patients": 403,
+   "septic_%": 81.39
+  },
+  {
+   "hour": 134,
+   "patients": 391,
+   "septic_%": 81.59
+  },
+  {
+   "hour": 135,
+   "patients": 388,
+   "septic_%": 81.96
+  },
+  {
+   "hour": 136,
+   "patients": 384,
+   "septic_%": 81.77
+  },
+  {
+   "hour": 137,
+   "patients": 380,
+   "septic_%": 81.84
+  },
+  {
+   "hour": 138,
+   "patients": 374,
+   "septic_%": 81.82
+  },
+  {
+   "hour": 139,
+   "patients": 370,
+   "septic_%": 81.62
+  },
+  {
+   "hour": 140,
+   "patients": 363,
+   "septic_%": 82.09
+  },
+  {
+   "hour": 141,
+   "patients": 361,
+   "septic_%": 81.99
+  },
+  {
+   "hour": 142,
+   "patients": 356,
+   "septic_%": 82.02
+  },
+  {
+   "hour": 143,
+   "patients": 354,
+   "septic_%": 81.92
+  },
+  {
+   "hour": 144,
+   "patients": 346,
+   "septic_%": 81.5
+  },
+  {
+   "hour": 145,
+   "patients": 339,
+   "septic_%": 81.12
+  },
+  {
+   "hour": 146,
+   "patients": 330,
+   "septic_%": 80.91
+  },
+  {
+   "hour": 147,
+   "patients": 325,
+   "septic_%": 80.92
+  },
+  {
+   "hour": 148,
+   "patients": 316,
+   "septic_%": 80.38
+  },
+  {
+   "hour": 149,
+   "patients": 314,
+   "septic_%": 80.57
+  },
+  {
+   "hour": 150,
+   "patients": 313,
+   "septic_%": 80.51
+  }
+ ],
+ "horizons": [
+  {
+   "setup": "internal",
+   "model": "sirs",
+   "horizon": "first 24 h",
+   "utility": 0.0468
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm",
+   "horizon": "first 24 h",
+   "utility": 0.2532
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm_no_time",
+   "horizon": "first 24 h",
+   "utility": 0.2556
+  },
+  {
+   "setup": "internal",
+   "model": "gru",
+   "horizon": "first 24 h",
+   "utility": 0.1908
+  },
+  {
+   "setup": "internal",
+   "model": "transformer",
+   "horizon": "first 24 h",
+   "utility": 0.0998
+  },
+  {
+   "setup": "internal",
+   "model": "sirs",
+   "horizon": "first 36 h",
+   "utility": 0.0085
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm",
+   "horizon": "first 36 h",
+   "utility": 0.232
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm_no_time",
+   "horizon": "first 36 h",
+   "utility": 0.2103
+  },
+  {
+   "setup": "internal",
+   "model": "gru",
+   "horizon": "first 36 h",
+   "utility": 0.1663
+  },
+  {
+   "setup": "internal",
+   "model": "transformer",
+   "horizon": "first 36 h",
+   "utility": 0.1016
+  },
+  {
+   "setup": "internal",
+   "model": "sirs",
+   "horizon": "first 48 h",
+   "utility": 0.0082
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm",
+   "horizon": "first 48 h",
+   "utility": 0.2335
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm_no_time",
+   "horizon": "first 48 h",
+   "utility": 0.2122
+  },
+  {
+   "setup": "internal",
+   "model": "gru",
+   "horizon": "first 48 h",
+   "utility": 0.1619
+  },
+  {
+   "setup": "internal",
+   "model": "transformer",
+   "horizon": "first 48 h",
+   "utility": 0.1019
+  },
+  {
+   "setup": "internal",
+   "model": "sirs",
+   "horizon": "first 60 h",
+   "utility": 0.0113
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm",
+   "horizon": "first 60 h",
+   "utility": 0.269
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm_no_time",
+   "horizon": "first 60 h",
+   "utility": 0.2477
+  },
+  {
+   "setup": "internal",
+   "model": "gru",
+   "horizon": "first 60 h",
+   "utility": 0.1787
+  },
+  {
+   "setup": "internal",
+   "model": "transformer",
+   "horizon": "first 60 h",
+   "utility": 0.145
+  },
+  {
+   "setup": "internal",
+   "model": "sirs",
+   "horizon": "full record",
+   "utility": 0.0827
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm",
+   "horizon": "full record",
+   "utility": 0.4509
+  },
+  {
+   "setup": "internal",
+   "model": "lgbm_no_time",
+   "horizon": "full record",
+   "utility": 0.4192
+  },
+  {
+   "setup": "internal",
+   "model": "gru",
+   "horizon": "full record",
+   "utility": 0.3689
+  },
+  {
+   "setup": "internal",
+   "model": "transformer",
+   "horizon": "full record",
+   "utility": 0.3649
+  },
+  {
+   "setup": "external",
+   "model": "sirs",
+   "horizon": "first 24 h",
+   "utility": 0.011
+  },
+  {
+   "setup": "external",
+   "model": "lgbm",
+   "horizon": "first 24 h",
+   "utility": 0.0011
+  },
+  {
+   "setup": "external",
+   "model": "lgbm_no_time",
+   "horizon": "first 24 h",
+   "utility": 0.0355
+  },
+  {
+   "setup": "external",
+   "model": "gru",
+   "horizon": "first 24 h",
+   "utility": -0.0129
+  },
+  {
+   "setup": "external",
+   "model": "transformer",
+   "horizon": "first 24 h",
+   "utility": -0.0051
+  },
+  {
+   "setup": "external",
+   "model": "sirs",
+   "horizon": "first 36 h",
+   "utility": 0.0245
+  },
+  {
+   "setup": "external",
+   "model": "lgbm",
+   "horizon": "first 36 h",
+   "utility": 0.0284
+  },
+  {
+   "setup": "external",
+   "model": "lgbm_no_time",
+   "horizon": "first 36 h",
+   "utility": 0.0469
+  },
+  {
+   "setup": "external",
+   "model": "gru",
+   "horizon": "first 36 h",
+   "utility": -0.0215
+  },
+  {
+   "setup": "external",
+   "model": "transformer",
+   "horizon": "first 36 h",
+   "utility": 0.0124
+  },
+  {
+   "setup": "external",
+   "model": "sirs",
+   "horizon": "first 48 h",
+   "utility": 0.0234
+  },
+  {
+   "setup": "external",
+   "model": "lgbm",
+   "horizon": "first 48 h",
+   "utility": 0.0124
+  },
+  {
+   "setup": "external",
+   "model": "lgbm_no_time",
+   "horizon": "first 48 h",
+   "utility": 0.0492
+  },
+  {
+   "setup": "external",
+   "model": "gru",
+   "horizon": "first 48 h",
+   "utility": -0.0271
+  },
+  {
+   "setup": "external",
+   "model": "transformer",
+   "horizon": "first 48 h",
+   "utility": 0.0235
+  },
+  {
+   "setup": "external",
+   "model": "sirs",
+   "horizon": "first 60 h",
+   "utility": 0.0256
+  },
+  {
+   "setup": "external",
+   "model": "lgbm",
+   "horizon": "first 60 h",
+   "utility": 0.047
+  },
+  {
+   "setup": "external",
+   "model": "lgbm_no_time",
+   "horizon": "first 60 h",
+   "utility": 0.0718
+  },
+  {
+   "setup": "external",
+   "model": "gru",
+   "horizon": "first 60 h",
+   "utility": -0.0056
+  },
+  {
+   "setup": "external",
+   "model": "transformer",
+   "horizon": "first 60 h",
+   "utility": 0.0541
+  },
+  {
+   "setup": "external",
+   "model": "sirs",
+   "horizon": "full record",
+   "utility": -0.0136
+  },
+  {
+   "setup": "external",
+   "model": "lgbm",
+   "horizon": "full record",
+   "utility": 0.2622
+  },
+  {
+   "setup": "external",
+   "model": "lgbm_no_time",
+   "horizon": "full record",
+   "utility": 0.2404
+  },
+  {
+   "setup": "external",
+   "model": "gru",
+   "horizon": "full record",
+   "utility": 0.1643
+  },
+  {
+   "setup": "external",
+   "model": "transformer",
+   "horizon": "full record",
+   "utility": 0.2717
+  },
+  {
+   "setup": "external",
+   "model": "winner",
+   "horizon": "first 24 h",
+   "utility": 0.0745
+  },
+  {
+   "setup": "external",
+   "model": "winner",
+   "horizon": "first 36 h",
+   "utility": 0.0832
+  },
+  {
+   "setup": "external",
+   "model": "winner",
+   "horizon": "first 48 h",
+   "utility": 0.0846
+  },
+  {
+   "setup": "external",
+   "model": "winner",
+   "horizon": "first 60 h",
+   "utility": 0.1147
+  },
+  {
+   "setup": "external",
+   "model": "winner",
+   "horizon": "full record",
+   "utility": 0.3119
+  },
+  {
+   "setup": "internal",
+   "model": "winner",
+   "horizon": "first 24 h",
+   "utility": 0.2479
+  },
+  {
+   "setup": "internal",
+   "model": "winner",
+   "horizon": "first 36 h",
+   "utility": 0.2254
+  },
+  {
+   "setup": "internal",
+   "model": "winner",
+   "horizon": "first 48 h",
+   "utility": 0.2237
+  },
+  {
+   "setup": "internal",
+   "model": "winner",
+   "horizon": "first 60 h",
+   "utility": 0.2594
+  },
+  {
+   "setup": "internal",
+   "model": "winner",
+   "horizon": "full record",
+   "utility": 0.4431
+  }
+ ]
+}

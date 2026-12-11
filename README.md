@@ -606,6 +606,7 @@ A fair objection to the shortcut finding is that it might be a weakness of our m
 |---|---|
 | 🩺 **Patient tracking** | Replays a held-out patient hour by hour: vital signs, risk score, alarms, true sepsis onset and the SHAP reasons behind the risk at the selected hour. Switch the model, the alarm rule, the alarm threshold (one for all, or per ICU unit with equal false alarms) and the cohort, and see false alarms by ICU type; filter patients by outcome (caught on time, missed, false alarm...). |
 | 📊 **Model comparison** | Scores of all models, alarm rules and summary charts |
+| 📉 **Record-length shortcut** | The finding, interactive: slide through ICU hours to see the share of septic patients among those still recorded, then choose how many hours of each patient to score and watch every model's score (including the challenge winner) shrink |
 | ℹ️ **About** | Data, methods, findings and limitations |
 
 ### ⚡ Try it
@@ -694,6 +695,7 @@ pip install -e .
 | 32 | `python scripts/32_panel_unit_thresholds.py` | Per-unit alarm thresholds for the dashboard (both models and alarm rules); then re-run step 25 to add them to the demo | 1 min |
 | 33 | `python scripts/33_challenge_winner.py` | The challenge-winning method: fidelity check against the team's model, retraining on our splits (3 seeds, 2 setups), horizons, SHAP; downloads 13 MB once | 20 min |
 | 34 | `python scripts/34_report_challenge_winner.py` | → `reports/15_challenge_winner.md` and its figure | sec |
+| 35 | `python scripts/35_shortcut_tab_data.py` | Data for the dashboard's shortcut tab → `demo/shortcut.json` (17 kB) | 10 sec |
 
 Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them after step 22. Step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32, so run it last.
 
@@ -705,7 +707,7 @@ Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them 
 pytest tests
 ```
 
-The 52 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 54 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -718,7 +720,7 @@ The 52 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–34
+├── scripts/            pipeline steps 01–35
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -729,7 +731,7 @@ SepsisAI/
 │   ├── subgroups.py    patient groups, bootstrap AUROC, per-unit thresholds
 │   ├── challenge_winner.py  the 2019 winning method, re-implemented
 │   └── stats.py        bootstrap CIs
-├── tests/              52 tests
+├── tests/              54 tests
 ├── reports/            14 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper draft (EN + TR)
