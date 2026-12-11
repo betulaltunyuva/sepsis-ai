@@ -313,6 +313,8 @@ This document keeps in one place what has been done so far, which decisions were
 - **Open question:** which part of its design helps transfer: the utility-regression target, the sampling-rate and moment features, or the signatures? A small ablation would answer it.
 - Added to both papers (new methods bullet, rows in Tables 1–2, a results paragraph, reference 23), the blog post and the README.
 
+**Added to the dashboard (11 December 2026):** a "📉 Record-length shortcut" tab. A slider over ICU hours shows how many patients are still recorded and how many of them are septic (14% at hour 48, 82% at hour 60); a second slider chooses how many hours of each patient are scored and shows every model's score next to its full-record score, including the challenge winner. The data is a 17 kB file built by `scripts/35_shortcut_tab_data.py` (`demo/shortcut.json`), used in both dashboard modes. 2 new dashboard tests. A planned ablation of the winner (which ingredient helps transfer) was prepared but not run, to keep the computer free; it is kept in a git stash.
+
 ### Preparing the public release (5 December 2026)
 
 - Reports, dashboard, code comments, tests and this log were translated to English. The paper exists in English and Turkish (`paper/SepsisAI_paper.md`, `paper/SepsisAI_paper.tr.md`). The Turkish README and model card were removed so that only one version has to be kept up to date; the Turkish figures in `reports/figures/readme/tr/` are kept for the Turkish paper.
@@ -389,7 +391,7 @@ src/sepsisai/
   challenge_winner.py        the 2019 winning method, re-implemented
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
-tests/                       52 tests
+tests/                       54 tests
 reports/                     15 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split

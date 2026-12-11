@@ -4,6 +4,8 @@ Tabs:
   Patient tracking   replays a held-out patient's ICU stay hour by hour: vital signs, risk score, alarms, true
                      sepsis onset and the model's reasons at the selected hour (SHAP)
   Model comparison   scores of all models and alarm rules
+  Record-length shortcut  why full-record scores are optimistic on this dataset: the share of septic patients
+                     among those still recorded, and each model's score on the first H hours only
   About              data, methods and limitations
 
 Run:  streamlit run app/panel.py
@@ -54,6 +56,7 @@ RULES = {
     "Per ICU unit (equal false alarms)": "unit",
 }
 UNIT_THRESHOLDS = "14_panel_unit_thresholds.json"
+REPO = "https://github.com/betulaltunyuva/sepsis-ai"
 N_REASONS = 6
 VITAL_ROWS = [
     ("Heart rate", ["HR"]),
@@ -348,6 +351,104 @@ def comparison_tab(setup: str) -> None:
             col.image(str(FIGURES_DIR / img), caption=caption)
 
 
+SHORTCUT_MODELS = {
+    "sirs": "SIRS (clinical rule)", "lgbm": "LightGBM", "lgbm_no_time": "LightGBM (no time features)",
+    "gru": "GRU", "transformer": "Causal Transformer", "winner": "Challenge winner (retrained)",
+}
+HORIZONS = {"first 24 h": "first 24 h", "first 36 h": "first 36 h", "first 48 h": "first 48 h",
+            "first 60 h": "first 60 h", "full record": "full record"}
+
+
+@st.cache_data
+def load_shortcut() -> dict | None:
+    path = DEMO_DIR / "shortcut.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def shortcut_curve_figure(curve: pd.DataFrame, hour: int, overall: float) -> go.Figure:
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_trace(go.Scatter(x=curve["hour"], y=curve["patients"], name="Patients still recorded",
+                             fill="tozeroy", mode="lines", line=dict(color="#aed6f1", width=1),
+                             hovertemplate="hour %{x}: %{y:,} patients<extra></extra>"), secondary_y=True)
+    fig.add_trace(go.Scatter(x=curve["hour"], y=curve["septic_%"], name="Septic among them",
+                             mode="lines", line=dict(color="#c0392b", width=3),
+                             hovertemplate="hour %{x}: %{y:.0f}% septic<extra></extra>"), secondary_y=False)
+    fig.add_hline(y=overall, line=dict(color="#7f8c8d", dash="dash"),
+                  annotation_text=f"all patients: {overall:.1f}%", annotation_position="bottom right")
+    fig.add_vline(x=hour, line=dict(color="#34495e", width=1.5))
+    fig.update_yaxes(title_text="Septic among those still recorded (%)", range=[0, 100], secondary_y=False)
+    fig.update_yaxes(title_text="Patients still recorded", showgrid=False, secondary_y=True)
+    fig.update_xaxes(title_text="Hours in ICU")
+    fig.update_layout(height=380, margin=dict(l=10, r=10, t=10, b=10), hovermode="x unified",
+                      legend=dict(orientation="h", y=1.08, x=0))
+    return fig
+
+
+def horizon_figure(h: pd.DataFrame, horizon: str) -> go.Figure:
+    order = [m for m in SHORTCUT_MODELS if m in set(h["model"])]
+    full = h[h["horizon"] == "full record"].set_index("model").reindex(order)["utility"]
+    sel = h[h["horizon"] == horizon].set_index("model").reindex(order)["utility"]
+    names = [SHORTCUT_MODELS[m] for m in order]
+    fig = go.Figure()
+    fig.add_trace(go.Bar(y=names, x=full, orientation="h", name="Full record (standard evaluation)",
+                         marker_color="#d5d8dc", hovertemplate="%{y}: %{x:.3f}<extra>full record</extra>"))
+    if horizon != "full record":
+        fig.add_trace(go.Bar(y=names, x=sel, orientation="h", name=f"Only each patient's {horizon}",
+                             marker_color=["#c2366b" if m == "winner" else "#2a78d6" for m in order],
+                             text=[f"{v:.3f}" for v in sel], textposition="outside",
+                             hovertemplate="%{y}: %{x:.3f}<extra>" + horizon + "</extra>"))
+    fig.add_vline(x=0, line=dict(color="#555555", width=1))
+    fig.update_layout(barmode="group", height=90 + 62 * len(order), margin=dict(l=10, r=40, t=10, b=10),
+                      xaxis_title="Normalized utility (1 = perfect, 0 = never alarm)",
+                      yaxis=dict(autorange="reversed"), legend=dict(orientation="h", y=1.12, x=0))
+    return fig
+
+
+def shortcut_tab(setup: str) -> None:
+    data = load_shortcut()
+    if data is None:
+        st.info("Run `python scripts/35_shortcut_tab_data.py` to build this tab's data (demo/shortcut.json).")
+        return
+    curve = pd.DataFrame(data["curve"])
+    st.subheader("In this dataset, still being in the ICU gives sepsis away")
+    st.markdown(
+        "Septic patients' records end at most about **3 hours after sepsis onset**, while almost all non-septic "
+        "patients leave the ICU within 60 hours. So the longer a patient is still in the data, the more likely "
+        "they are septic, and a model can score well just by learning *how long the patient has been there*. "
+        "A real ICU does not work like this. Move the slider to see it.")
+    hour = st.slider("Hours in ICU", 0, int(curve["hour"].max()), 72, key="shortcut_hour")
+    row = curve.set_index("hour").loc[hour]
+    c = st.columns(3)
+    c[0].metric("Patients still recorded", f"{int(row['patients']):,}",
+                f"{100 * row['patients'] / data['patients']:.0f}% of all patients", delta_color="off")
+    c[1].metric("Septic among them", f"{row['septic_%']:.0f}%",
+                f"{row['septic_%'] / data['overall_septic_%']:.1f}× the overall rate", delta_color="off")
+    c[2].metric("Septic among all patients", f"{data['overall_septic_%']:.1f}%")
+    st.plotly_chart(shortcut_curve_figure(curve, hour, data["overall_septic_%"]), width="stretch")
+
+    st.subheader("How much of the score is the shortcut?")
+    st.markdown(
+        "Score the same models again, but only on each patient's **first hours**, when non-septic patients are "
+        "still in the data and the shortcut cannot work. The threshold is re-chosen on validation data at each "
+        "horizon. The data set on the left decides which test set is shown.")
+    horizon = st.select_slider("Evaluate", options=list(HORIZONS), value="first 48 h", key="shortcut_horizon")
+    h = pd.DataFrame(data["horizons"]).query("setup == @setup")
+    st.plotly_chart(horizon_figure(h, horizon), width="stretch")
+    u = h.pivot(index="model", columns="horizon", values="utility")
+    if horizon != "full record" and {"lgbm", "sirs"} <= set(u.index):
+        keep = 100 * u.loc["lgbm", horizon] / u.loc["lgbm", "full record"]
+        st.caption(f"On the {horizon}, LightGBM keeps **{keep:.0f}%** of its full-record score; SIRS, which "
+                   f"knows nothing about time, scores {u.loc['sirs', horizon]:.3f} (full record "
+                   f"{u.loc['sirs', 'full record']:.3f}).")
+    st.markdown(
+        "**It is not just this project's model.** The method that won the 2019 challenge, re-implemented from its "
+        "public code and retrained on the same patients, ranks hours in ICU as its most important input and loses "
+        "about half its score in the first 48 hours as well. On hospital B it keeps more early signal than the "
+        "other models, but far less than at home. Details: "
+        f"[shortcut impact]({REPO}/blob/main/reports/09_shortcut_impact.md) · "
+        f"[challenge winner]({REPO}/blob/main/reports/15_challenge_winner.md).")
+
+
 def about_tab() -> None:
     st.markdown("""
 ### What is SepsisAI?
@@ -381,6 +482,8 @@ about 40,000 ICU patients from two hospitals (A and B), 40 hourly variables. 7.3
 7. **One threshold does not treat ICU types equally:** on hospital B, non-septic medical-ICU patients get far more
    false alarms. Per-unit thresholds that give every type the same false-alarm rate, chosen on ~1,000 local
    patients, close this gap and raise the score slightly (the "Alarm threshold" option on the left).
+8. **The challenge winner uses the same shortcut:** the method that won PhysioNet 2019, re-implemented and retrained,
+   ranks "hours in ICU" first and also halves in the first 48 hours (see the "Record-length shortcut" tab).
 
 ### Limitations
 - Only two hospitals; never tested in a real hospital.
@@ -434,11 +537,14 @@ def main() -> None:
         st.divider()
         st.header("Patient")
 
-    tab_patient, tab_compare, tab_about = st.tabs(["🩺 Patient tracking", "📊 Model comparison", "ℹ️ About"])
+    tab_patient, tab_compare, tab_shortcut, tab_about = st.tabs(
+        ["🩺 Patient tracking", "📊 Model comparison", "📉 Record-length shortcut", "ℹ️ About"])
     with tab_patient:
         patient_tab(setup, model, policy, rule)
     with tab_compare:
         comparison_tab(setup)
+    with tab_shortcut:
+        shortcut_tab(setup)
     with tab_about:
         about_tab()
 
