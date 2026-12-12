@@ -11,8 +11,8 @@ Everything needed to post the paper on a preprint server. The PDFs are built fro
 
 ## Before uploading
 
-- [ ] **Affiliation and e-mail.** The PDF shows only the author's name. Add an affiliation line in `SepsisAI_paper.md` (below the name) if there is one, and rebuild; the e-mail goes into the submission form.
-- [ ] **Funding and competing interests.** Both servers ask for these in the form. If true, state: *"This work received no specific funding."* and *"The author declares no competing interests."*
+- [ ] **E-mail and affiliation in the form.** The e-mail goes into the submission form. This is an independent project with no institutional affiliation; if the form requires one, enter "Independent researcher".
+- [x] **Funding and competing interests.** Stated in the paper (no specific funding; no competing interests); give the same answers in the form.
 - [ ] **Read the PDF once more**, especially the numbers in the abstract and the reference list.
 - [ ] **Bump the date line** in `build_pdf.py` if the month changes.
 
