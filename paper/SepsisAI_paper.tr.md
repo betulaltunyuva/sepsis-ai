@@ -32,7 +32,7 @@ Klinik makine öğrenmesinde iki kaygı tekrar tekrar karşımıza çıkar. Biri
 4. Olumsuz bir sonuç: kısayolu öğrenemeyen modeller daha iyi aktarılmıyor.
 5. Ne kadar yerel veri gerektiğini ölçen bir hastane uyarlama deneyi.
 6. Yerel yeniden kalibrasyonun olasılıkları düzelttiğini ama alarmları düzeltmediğini, alarm yükünün de yaş ya da cinsiyete değil yoğun bakım türüne bağlı olduğunu gösteren bir kalibrasyon ve alt grup analizi.
-7. Bu tür bir kayıt uzunluğu sızıntısını herhangi bir saatlik veri setinde işaretleyen ve bir değerlendirme ufku öneren, model gerektirmeyen bir kontrol; kodla birlikte yayımlandı.
+7. Bu tür bir kayıt uzunluğu sızıntısını herhangi bir saatlik veri setinde işaretleyen ve bir değerlendirme ufku öneren, model gerektirmeyen bir kontrol; kodla birlikte yayımlandı ve iki açık yoğun bakım veri setinde daha denendi.
 
 ### 1.1 İlgili çalışmalar
 
@@ -120,6 +120,8 @@ LightGBM aynı hastanelerde en iyisiydi (iç AUROC 0,852). B hastanesinde tek bi
 Neden, kayıtların bitiş biçiminde. Sepsisli hastaların kayıtları *t*<sub>sepsis</sub>'ten en fazla yaklaşık üç saat sonra bitiyor (%64'ünde tam üç saat, %27'sinde iki saat); bu da utility penceresinin kapandığı nokta. Buna karşın sepsis olmayan yatışların %99,4'ü 60 saatten kısa. Sonuç olarak hâlâ kaydı süren hastalar arasında sepsisli olanların payı genelde %7,3'ten 72. saatte %83'e (1.030 hasta) çıkıyor. Nedensel bir model kaydın ne zaman biteceğini göremez, dolayısıyla bu bir sızıntı değil; ama "hâlâ yoğun bakımda olmak" burada gerçek bir yoğun bakımda taşımayacağı bir bilgi taşıyor. Yatış süresi farkının kendisi yarışma sırasında fark edilmiş ve klinik bir etki olarak yorumlanmıştı [15]. Düzenleyicilerin belgeleri yalnızca yoğun bakımdan çıkışta ve iki haftada kesilmeyi tanımlıyor [2, 19]; sepsisli kayıtların utility penceresinin kapandığı noktada bittiğine dair bir tanıma rastlamadık.
 
 Model gerektirmeyen kontrol bu örüntüyü hiçbir model olmadan, iki hastanede de ve üç ölçünün hepsinde buluyor: yoğun bakım saati tek başına saatlik etiketleri AUROC 0,70 ile ayırıyor, zenginleşme 11,5×'e ulaşıyor ve sepsisli kayıtların %90'ı ilk pozitif etiketten sonraki 9 saat içinde (yani başlangıçtan yaklaşık 3 saat sonra) bitiyor. Olağan sağlama yöntemi olan medyan yatış süresi bunu kaçırırdı (sepsisli hastalarda 38, sepsis olmayanlarda 39 saat). Kontrol ilk 49 saatin değerlendirilmesini öneriyor; bu, burada incelemeyle seçilen 48 saate çok yakın. İlk 48 saatte yalnızca zamana dayalı AUROC 0,57'ye düşüyor ve yalnızca kuyruk işareti kalıyor.
+
+Kontrol başka açık yoğun bakım verilerinde de beklendiği gibi davranıyor. PhysioNet/CinC 2012 yarışma verisinde [24] (4.000 hasta, her kayıt tasarım gereği 48 saatte kesilmiş, hastane içi ölüm) hiçbir şey bulmuyor: zenginleşme 1,0×'te kalıyor ve zaman hiçbir sinyal taşımıyor. eICU Collaborative Research Database demo verisinde [25] (ABD'de birçok hastaneden 2.507 yoğun bakım yatışı, taburculuk ya da ölümle biten tam yatışlar), 24 saatlik kötüleşme [26] ve yoğun bakım ölümü için kontrol edildiğinde de hiçbir şey bulmuyor: ölümle biten yatışlar biraz daha uzun (medyan 40'a karşı 36 saat), ama zenginleşme ancak yaklaşık 200 saatten sonra 2,4×'e ulaşıyor ve örneklem dışında zaman etiketleri ayırmıyor (çapraz uydurulmuş yalnızca zamana dayalı AUROC 0,45 ve 0,57; PhysioNet 2019'da 0,70). Ölüm yoğun bakım yatışını bitirir, sepsis başlangıcı bitirmez; yine de PhysioNet 2019'un sepsisli kayıtları başlangıçtan yaklaşık üç saat sonra duruyor. Dolayısıyla bu sızıntının gücü yoğun bakım bakımının kendisini değil, kayıtların hazırlanma biçimini yansıtıyor. Birebir bir karşılaştırma için eICU'da Sepsis-3 etiketleri gerekir.
 
 ### 3.3 Kısayolun etkisi
 
@@ -227,7 +229,7 @@ PhysioNet/CinC 2019 verisinde güçlü bir gradyan artırmalı model klinik kura
 
 ## Kod ve veri erişilebilirliği
 
-Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`36`, sırayla çalıştırılır; kayıt uzunluğu kontrolü `python -m sepsisai.shortcut_check` ile çalışır). Veri, PhysioNet'ten Open Data Commons Open Database License altında açık olarak erişilebilir [2].
+Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`37`, sırayla çalıştırılır; kayıt uzunluğu kontrolü `python -m sepsisai.shortcut_check` ile çalışır). Veri, PhysioNet'ten Open Data Commons Open Database License altında açık olarak erişilebilir [2].
 
 ## Etik beyanı
 
@@ -266,3 +268,6 @@ Bu çalışma bağımsız, kişisel bir proje olarak yürütüldü ve özel bir 
 21. Ding R, Rong F, Han X, Wang L. Cross-center Early Sepsis Recognition by Medical Knowledge Guided Collaborative Learning for Data-scarce Hospitals. *Proceedings of the ACM Web Conference (WWW '23)*. 2023. doi:10.1145/3543507.3583989
 22. Moor M, Rieck B, Horn M, Jutzeler CR, Borgwardt K. Early Prediction of Sepsis in the ICU Using Machine Learning: A Systematic Review. *Frontiers in Medicine*. 2021;8:607952.
 23. Morrill J, Kormilitzin A, Nevado-Holgado A, Swaminathan S, Howison S, Lyons T. The Signature-Based Model for Early Detection of Sepsis From Electronic Health Records in the Intensive Care Unit. *Computing in Cardiology*. 2019;46. doi:10.22489/CinC.2019.014
+24. Silva I, Moody G, Scott DJ, Celi LA, Mark RG. Predicting in-hospital mortality of ICU patients: the PhysioNet/Computing in Cardiology Challenge 2012. *Computing in Cardiology*. 2012;39:245–248.
+25. Pollard TJ, Johnson AEW, Raffa JD, Celi LA, Mark RG, Badawi O. The eICU Collaborative Research Database, a freely available multi-center database for critical care research. *Scientific Data*. 2018;5:180178.
+26. Harutyunyan H, Khachatrian H, Kale DC, Ver Steeg G, Galstyan A. Multitask learning and benchmarking with clinical time series data. *Scientific Data*. 2019;6:96.

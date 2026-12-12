@@ -1,0 +1,98 @@
+{
+ "PhysioNet 2019 (sepsis)": {
+  "name": "PhysioNet 2019: sepsis",
+  "patients": 40336,
+  "positives": 2932,
+  "positive_rate": 7.27,
+  "stay_positive": 37.5,
+  "stay_negative": 39.0,
+  "tail_median": 9.0,
+  "tail_p90": 9.0,
+  "time_auroc": 0.7014,
+  "max_enrichment": 11.54,
+  "max_enrichment_step": 96,
+  "suggested_horizon": 49,
+  "flags": [
+   "Time alone separates positive from negative rows (AUROC 0.70 \u2265 0.65).",
+   "Among patients still recorded at step 96, positives are 11.5\u00d7 as common as overall (\u2265 3\u00d7).",
+   "90% of positive records stop within 9 steps of the first positive label (\u2264 12)."
+  ],
+  "verdict": "likely",
+  "time_auroc_cross_fitted": {
+   "auroc": 0.6984,
+   "ci": [
+    0.6866,
+    0.7082
+   ]
+  }
+ },
+ "PhysioNet 2012 (in-hospital death, first 48 h)": {
+  "name": "PhysioNet 2012: in-hospital death",
+  "patients": 4000,
+  "positives": 554,
+  "positive_rate": 13.85,
+  "stay_positive": 48.0,
+  "stay_negative": 48.0,
+  "tail_median": 47.0,
+  "tail_p90": 47.0,
+  "time_auroc": 0.5012,
+  "max_enrichment": 1.04,
+  "max_enrichment_step": 47,
+  "suggested_horizon": null,
+  "flags": [],
+  "verdict": "not detected",
+  "time_auroc_cross_fitted": {
+   "auroc": 0.4678,
+   "ci": [
+    0.4384,
+    0.4821
+   ]
+  }
+ },
+ "eICU demo (decompensation, 24 h)": {
+  "name": "eICU demo: decompensation (24 h)",
+  "patients": 2507,
+  "positives": 126,
+  "positive_rate": 5.03,
+  "stay_positive": 40.5,
+  "stay_negative": 36.0,
+  "tail_median": 23.0,
+  "tail_p90": 23.0,
+  "time_auroc": 0.5656,
+  "max_enrichment": 2.36,
+  "max_enrichment_step": 207,
+  "suggested_horizon": 161,
+  "flags": [],
+  "verdict": "not detected",
+  "time_auroc_cross_fitted": {
+   "auroc": 0.4536,
+   "ci": [
+    0.3746,
+    0.5337
+   ]
+  }
+ },
+ "eICU demo (ICU mortality, every hour)": {
+  "name": "eICU demo: ICU mortality",
+  "patients": 2507,
+  "positives": 126,
+  "positive_rate": 5.03,
+  "stay_positive": 40.5,
+  "stay_negative": 36.0,
+  "tail_median": 39.5,
+  "tail_p90": 180.0,
+  "time_auroc": 0.6009,
+  "max_enrichment": 2.36,
+  "max_enrichment_step": 207,
+  "suggested_horizon": 161,
+  "flags": [],
+  "verdict": "not detected",
+  "time_auroc_cross_fitted": {
+   "auroc": 0.5727,
+   "ci": [
+    0.3997,
+    0.6378
+   ]
+  }
+ }
+}

@@ -327,6 +327,15 @@ This document keeps in one place what has been done so far, which decisions were
 
 - Added to both papers (contribution 7, a methods bullet, a results paragraph in 3.2, the conclusion and code availability) and the README (highlight, finding 21, a details section, script 36, report 16).
 
+### Stage 17: The shortcut check on other ICU data (12 December 2026)
+
+**Goal:** Is the record-length leak a property of ICU records in general or of how PhysioNet 2019 was prepared? And does the check stay quiet where no leak should exist? Chosen because it needs almost no computing: the check uses only stay lengths and outcomes.
+
+- `scripts/37_shortcut_check_external.py` downloads two open PhysioNet datasets (about 7 MB, into the cache, never into the repository): PhysioNet/CinC 2012 set A (4,000 patients, records cut at 48 h, in-hospital death) and the eICU demo patient table (2,507 usable ICU stays, 126 ICU deaths). From eICU two hourly tasks are built: 24-hour decompensation and ICU mortality on every hour. → [reports/17_shortcut_check_external.md](reports/17_shortcut_check_external.md)
+- **Statistics lesson:** the check's time-only AUROC is in-sample. On the small eICU data it was inflated (0.57 in-sample vs. 0.45 out of sample), and a plain bootstrap made it worse (the estimate sat at the lower edge of its own interval). The report therefore adds a 5-fold cross-fitted AUROC with a percentile interval. Without any signal, cross-fitted values fall slightly below 0.5 (a fold with more positives at an hour leaves fewer for the others), which the report explains.
+
+**Results:** PhysioNet 2012 *not detected* (enrichment 1.0×, cross-fitted AUROC 0.47); eICU *not detected* for both tasks (enrichment 2.4× after ~200 h; cross-fitted AUROC 0.45 [0.37–0.53] and 0.57 [0.40–0.64]); PhysioNet 2019 *likely* (0.70 [0.69–0.71], 11.5×). Death ends a stay, sepsis onset does not, yet PhysioNet 2019's septic records stop ~3 h after onset: the leak comes from the dataset's preparation. Added to both papers (references 24–26), the README and the figure style (two-line panel titles, horizon label kept inside the plot).
+
 **Preprint kit (12 December 2026):** `paper/build_pdf.py` turns both papers into print-ready A4 PDFs (embedded, numbered figures; repository links turned into GitHub links; the note to the author removed) through headless Edge/Chrome, since no TeX is installed. An ethics statement was added to both papers. `paper/SUBMISSION.md` lists what is still needed (affiliation, funding and competing-interest statements), compares medRxiv and arXiv, and gives a 1,741-character abstract for the submission forms.
 
 **TRIPOD+AI (12 December 2026):** the paper was checked item by item against the TRIPOD+AI reporting guideline (Collins et al., BMJ 2024). Gaps were filled in both papers: setting, eligibility, missing dates and treatments, how the label was derived (2.1); a new Table 1 with patient characteristics and missingness by hospital (tables renumbered 2–6); patients and septic patients in every split; sample size; missing-data handling, class imbalance, fixed LightGBM settings and model output (2.3); protocol, registration and patient-involvement statements. `paper/TRIPOD_AI_checklist.md` (and its PDF) maps every item to the manuscript; funding and competing interests are left for the author to declare.
@@ -395,7 +404,7 @@ This document keeps in one place what has been done so far, which decisions were
 
 ```
 app/panel.py                 Streamlit dashboard (3 tabs)
-scripts/01-36                steps that run in order
+scripts/01-37                steps that run in order
 src/sepsisai/
   config.py                  paths, variable lists, seed
   features.py                194 hourly features + feature display names (EN/TR)
@@ -411,7 +420,7 @@ src/sepsisai/
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
 tests/                       58 tests
-reports/                     16 reports, figures, result files
+reports/                     17 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split
 data/, models/               data and models (not in Git)
@@ -521,7 +530,7 @@ Suggested method: for each week, read the matching report, open the matching cod
 - [ ] What is alarm fatigue? How does the "3-hour average" reduce it?
 - [ ] What is the cost of reducing false alarms?
 
-### Week 8 and stages 9–16: Robustness, shortcut and adaptation
+### Week 8 and stages 9–17: Robustness, shortcut and adaptation
 *Read: [08_results.md](reports/08_results.md), [09_shortcut_impact.md](reports/09_shortcut_impact.md), [11_hospital_adaptation.md](reports/11_hospital_adaptation.md), `src/sepsisai/stats.py`*
 - [ ] What is the bootstrap? Why resample patients rather than hours?
 - [ ] What does it mean when a confidence interval contains 0?
