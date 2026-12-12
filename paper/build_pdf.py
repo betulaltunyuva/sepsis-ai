@@ -5,7 +5,8 @@ files turned into GitHub links, the "note to the author" removed) → PDF with M
 headless mode. No TeX installation is needed; medRxiv accepts PDF, and arXiv accepts PDF-only submissions that were
 not produced from TeX.
 
-Output: paper/build/SepsisAI_paper.pdf, paper/build/SepsisAI_paper.tr.pdf (and the HTML pages)
+Output: paper/build/SepsisAI_paper.pdf, paper/build/SepsisAI_paper.tr.pdf, paper/build/TRIPOD_AI_checklist.pdf
+        (and the HTML pages)
 Run:  python paper/build_pdf.py
 """
 
@@ -32,6 +33,7 @@ VERSIONS = {
                           "code": "Code, data processing and all reports"},
     "SepsisAI_paper.tr.md": {"lang": "tr", "figure": "Şekil", "date": "Ön baskı · Aralık 2026",
                              "code": "Kod, veri işleme ve tüm raporlar"},
+    "TRIPOD_AI_checklist.md": {"lang": "en", "figure": "Figure", "date": "", "code": "", "body": "checklist"},
 }
 
 CSS = """
@@ -55,6 +57,10 @@ figcaption { font-size: 9pt; color: #333; margin-top: 4pt; text-align: center; }
 table { border-collapse: collapse; margin: 4pt auto 12pt; font-size: 9pt; break-inside: avoid; }
 th, td { padding: 2.5pt 7pt; border-bottom: 0.5pt solid #ccc; }
 td:not(:first-child), th:not(:first-child) { white-space: nowrap; }
+.checklist td, .checklist th { white-space: normal; }
+.checklist table { width: 100%; break-inside: auto; }
+.checklist td { text-align: left; }
+.checklist tr { break-inside: avoid; }
 ol.refs { font-size: 8.8pt; line-height: 1.35; }
 thead th { border-top: 1pt solid #333; border-bottom: 0.8pt solid #333; }
 tbody tr:last-child td { border-bottom: 1pt solid #333; }
@@ -122,7 +128,7 @@ def build(name: str, browser: str) -> Path:
     html = re.sub(r"(<h2>(?:References|Kaynaklar)</h2>\s*)<ol>", r'\1<ol class="refs">', html)
     title = re.search(r"<h1>(.*?)</h1>", html).group(1)
     page = (f'<!DOCTYPE html><html lang="{v["lang"]}"><head><meta charset="utf-8"><title>{title}</title>'
-            f"<style>{CSS}</style></head><body>{html}</body></html>")
+            f"<style>{CSS}</style></head><body class=\"{v.get('body', '')}\">{html}</body></html>")
     OUT.mkdir(exist_ok=True)
     html_path = OUT / name.replace(".md", ".html")
     html_path.write_text(page, encoding="utf-8")
