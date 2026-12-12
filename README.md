@@ -73,6 +73,7 @@ The project did not stop at a good score. It followed the evidence:
 | 🏥 | **A new hospital costs a lot** | Same A-trained model: 0.422 on hospital A, **0.262** on unseen hospital B |
 | 🔍 | **SHAP revealed a dataset shortcut** | 83% of patients still recorded at hour 72 are septic; "hours in ICU" is the top reason for **40%** of alarms |
 | 📉 | **Full-record scores are optimistic** | First 48 h: 0.451 → **0.234**; on hospital B 0.012, no better than SIRS (0.023) |
+| 🔎 | **A reusable check finds the leak without a model** | From labels and record lengths alone: time-only AUROC 0.70, verdict *likely*; suggests the first **49 h**, close to the 48 h chosen by hand |
 | 🏆 | **The challenge winner uses the same shortcut** | Its submitted model ranks "hours in ICU" first (30% of gain); retrained on our splits: 0.443 → **0.224** in the first 48 h |
 | 💓 | **...but the physiological signal is real** | With ICU time held constant, AUROC stays at **0.79–0.84**; "hour only" scores 0.48–0.56 |
 | 🧪 | **Removing the shortcut does not fix transfer** | Four shortcut-free variants, 3 seeds: 0.009–0.036 on hospital B vs. 0.023 for SIRS |
@@ -84,7 +85,7 @@ The project did not stop at a good score. It followed the evidence:
 | 📏 | **Claims are tested, not eyeballed** | Patient-level bootstrap + 3 seeds showed "Transformer beats LightGBM on B" was noise |
 
 <details>
-<summary><b>📋 All 20 findings with their evidence</b></summary>
+<summary><b>📋 All 21 findings with their evidence</b></summary>
 
 <br>
 
@@ -110,6 +111,7 @@ The project did not stop at a good score. It followed the evidence:
 | 18 | **The ICU unit fields are not the main cause** | Without them: overall utility unchanged (A → B 0.268 → 0.255, within seed noise), false alarms shift from medical to surgical ICU, unit gap 0.115 → 0.093; a seed-42 "significant" gain did not replicate |
 | 19 | **Equalizing false alarms per unit balances the burden** | Thresholds that give each ICU type the same false-alarm rate, chosen on B data: spread 24 → 3 points, utility +0.013 [0.003, 0.022]; utility-maximizing per-unit thresholds do not help, and thresholds from hospital A backfire |
 | 20 | **The challenge-winning method relies on the same shortcut** | Re-implemented (258/258 alarms match the team's own output) and retrained: ICULOS drives 57% of its alarms, 0.443 → 0.224 in the first 48 h; on B's first 48 h it keeps more signal than our models (0.085 vs. 0.012, +0.070 [0.050, 0.091]) |
+| 21 | **The leak can be found without a model** | A model-free check (time-only AUROC 0.70, enrichment 11.5×, 90% of septic records stop ≤ 9 h after the first positive label) flags both hospitals; median stay (38 vs. 39 h) would miss it; suggested horizon 49 h. On the first 48 h: AUROC 0.57, verdict *possible* |
 
 </details>
 
@@ -567,6 +569,40 @@ A fair objection to the shortcut finding is that it might be a weakness of our m
 </details>
 
 <details>
+<summary><b>16 · 🔎 A reusable shortcut check</b>: can the leak be found automatically, in any hourly dataset?</summary>
+
+<br>
+
+(`scripts/36`, module: [`shortcut_check.py`](src/sepsisai/shortcut_check.py), report: [`16_shortcut_check.md`](reports/16_shortcut_check.md))
+
+The shortcut was found here by explaining a trained model. `sepsisai.shortcut_check` finds the same leak **before any model is trained**, from the labels and record lengths alone, so it can be run on other ICU datasets. It measures three things and flags each one:
+
+| Measure | Question | Flag when |
+|---|---|---|
+| Time-only AUROC | Does the time step alone separate positive from negative rows? | ≥ 0.65 |
+| Enrichment | Among patients still recorded at step *t*, how much more common are positives than overall? | ≥ 3× |
+| Tail | How long do positive records continue after the first positive label? | 90% stop within 12 steps |
+
+| PhysioNet 2019 | Both hospitals | Hospital A | Hospital B | Both, first 48 h only |
+|---|:---:|:---:|:---:|:---:|
+| Verdict (flags) | **likely** (3/3) | **likely** (3/3) | **likely** (3/3) | possible (1/3) |
+| Time-only AUROC | 0.70 | 0.70 | 0.71 | 0.57 |
+| Largest enrichment | 11.5× | 11.2× | 12.0× | 1.0× |
+| Suggested horizon | first 49 h | first 49 h | first 49 h | none needed |
+
+<p align="center"><img src="reports/figures/shortcut_check.png" alt="Shortcut check on PhysioNet 2019" width="760"></p>
+
+- **The usual sanity check would miss it:** median stay is almost the same for septic and non-septic patients (38 vs. 39 hours). The leak is in *when records stop* relative to the event: 90% of septic records stop within 9 hours of the first positive label.
+- **It recovers the horizon chosen by hand:** it suggests evaluating the first 49 hours; stage 9 chose 48.
+- **Tested both ways:** a synthetic leaky dataset is flagged on all three measures, a synthetic clean one on none.
+
+```bash
+python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --label SepsisLabel --out out/
+```
+
+</details>
+
+<details>
 <summary><b>🛠️ Engineering challenges and design decisions</b></summary>
 
 <br>
@@ -696,10 +732,27 @@ pip install -e .
 | 33 | `python scripts/33_challenge_winner.py` | The challenge-winning method: fidelity check against the team's model, retraining on our splits (3 seeds, 2 setups), horizons, SHAP; downloads 13 MB once | 20 min |
 | 34 | `python scripts/34_report_challenge_winner.py` | → `reports/15_challenge_winner.md` and its figure | sec |
 | 35 | `python scripts/35_shortcut_tab_data.py` | Data for the dashboard's shortcut tab → `demo/shortcut.json` (17 kB) | 10 sec |
+| 36 | `python scripts/36_shortcut_check.py` | The record-length shortcut check on both hospitals → `reports/16_shortcut_check.md` and its figure | 15 sec |
 
 Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them after step 22. Step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32, so run it last.
 
 </details>
+
+### 🔎 Check your own dataset for the shortcut
+
+The record-length leak found here can be checked in any hourly clinical dataset (one row per patient per time step, with a 0/1 label), without training a model:
+
+```bash
+python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --label SepsisLabel --out out/
+```
+
+```python
+from sepsisai.shortcut_check import check
+result = check(df, id_col="patient_id", label_col="SepsisLabel", time_col="hour")
+print(result.verdict, result.suggested_horizon)   # PhysioNet 2019: likely 49
+```
+
+It reports the time-only AUROC, how much more common positives are among patients still recorded, how long positive records continue after the first positive label, a verdict and a suggested evaluation horizon (details: [report 16](reports/16_shortcut_check.md)).
 
 ### ✅ Tests
 
@@ -707,7 +760,7 @@ Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them 
 pytest tests
 ```
 
-The 54 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 58 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that the shortcut check flags a leaky synthetic dataset and passes a clean one, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -720,7 +773,7 @@ The 54 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–35
+├── scripts/            pipeline steps 01–36
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -730,9 +783,10 @@ SepsisAI/
 │   ├── calibration.py  E/O, slope, recalibration
 │   ├── subgroups.py    patient groups, bootstrap AUROC, per-unit thresholds
 │   ├── challenge_winner.py  the 2019 winning method, re-implemented
+│   ├── shortcut_check.py    record-length leak check for any hourly dataset
 │   └── stats.py        bootstrap CIs
-├── tests/              54 tests
-├── reports/            14 reports + figures
+├── tests/              58 tests
+├── reports/            16 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper draft (EN + TR)
 ├── demo/               demo bundle (57 patients)
@@ -778,6 +832,7 @@ Each report is generated by its script from the saved results, so the numbers al
 | 13 | [**ICU unit fields**](reports/13_icu_unit_fields.md) | Retraining without the unit fields: overall cost, effect on the ICU-type gap |
 | 14 | [**Per-unit alarm thresholds**](reports/14_unit_thresholds.md) | One threshold vs. one per ICU type: utility, alarm balance and how much local data it takes |
 | 15 | [**The challenge winner**](reports/15_challenge_winner.md) | The method that won PhysioNet 2019, re-implemented and retrained: its reliance on record length and its transfer to hospital B |
+| 16 | [**Shortcut check**](reports/16_shortcut_check.md) | A model-free check for the record-length leak, run on both hospitals; usage on other datasets |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) · [Türkçe](paper/SepsisAI_paper.tr.md) | All findings written up as a short research paper, with a [literature check](paper/literature_notes.md) |
 | ✍️ | [**Blog post**](docs/blog/record-length-shortcut.md) | The main finding for a general audience: the record-length shortcut, its cost, and what helps in a new hospital |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
@@ -809,7 +864,8 @@ Each report is generated by its script from the saved results, so the numbers al
 - [x] **Per-unit thresholds in the dashboard:** one threshold or equal false alarms per ICU unit, with false alarms by unit
 - [ ] **Decision-curve analysis**
 - [ ] **Hyperparameter search** (Optuna) and seed ensembles
-- [ ] **External validation on MIMIC-IV / eICU**
+- [x] **Reusable shortcut check:** `python -m sepsisai.shortcut_check` flags record-length leaks in any hourly dataset
+- [ ] **External validation on MIMIC-IV / eICU** (and running the shortcut check on them)
 - [x] **Calibration:** calibration curves, E/O and slope, local recalibration for a new hospital
 - [x] **Subgroup analysis:** age, sex, ICU type and hospital, with bootstrap CIs
 - [x] **Live demo:** the dashboard runs from a 0.5 MB sample on [Streamlit Community Cloud](https://sepsisai-demo.streamlit.app)

@@ -32,6 +32,7 @@ Two concerns recur in clinical machine learning. First, models can learn *shortc
 4. A negative result: models that cannot learn the shortcut do not transfer better.
 5. A hospital-adaptation experiment that measures how much local data is needed.
 6. A calibration and subgroup analysis showing that local recalibration fixes probabilities but not alarms, and that alarm burden depends on ICU type rather than age or sex.
+7. A model-free check that flags this kind of record-length leak in any hourly dataset and suggests an evaluation horizon, released with the code.
 
 ### 1.1 Related work
 
@@ -63,6 +64,7 @@ Sequence models received 109 raw inputs per hour (last value, an observation mas
 - **Horizon evaluation.** Every model was re-evaluated on each patient's first *H* ∈ {24, 36, 48, 60} hours, with the threshold re-tuned on the validation set's same horizon.
 - **Time-stratified AUROC.** Discrimination was measured within 12-hour bands of ICU time, which neutralizes length of stay.
 - **Challenge winner.** The winning entry [23] was re-implemented from its public code: 276 features (raw values including ICULOS, measurement counts divided by ICULOS, moments, log-signatures, short-window extremes) and a LightGBM regressor on the per-hour utility gain of an alarm, with the parameters of the submitted model. With the team's submitted model, our features reproduced their saved alarms for an example patient in 258 of 258 hours. Because that model had seen all public data, the pipeline was retrained on our splits with three seeds and evaluated like our models.
+- **Record-length check.** A model-free check (`sepsisai.shortcut_check`) for any dataset with one labelled row per patient per time step. It measures how well the time step alone separates positive from negative rows (each row scored with its time step's label rate; AUROC), the share of positive patients among those still recorded at each step relative to the overall share (enrichment), and how many steps positive records continue after their first positive label (tail). Each measure is flagged at a fixed threshold (AUROC ≥ 0.65, enrichment ≥ 3×, 90th-percentile tail ≤ 12 steps), and the suggested evaluation horizon is the first step at which enrichment exceeds 2×. Synthetic leaky and clean datasets serve as tests.
 - **Shortcut-free training.** Four LightGBM variants (complete vs. first-48-hour training data, with vs. without time features), three seeds each.
 - **Hospital adaptation.** Hospital B was split into an adaptation pool and a 10,000-patient test set (368 patients septic within the first 48 hours) that was never used for adaptation. From the pool we drew 250–10,000 patients, five repeats per size. Strategies: no adaptation; threshold re-tuning only; fine-tuning (100 additional trees on the hospital-A model, learning rate 0.02, using 70% of the sample, threshold on the remaining 30%); a model trained on the hospital-B sample alone; and SIRS with a locally tuned threshold.
 - **Calibration.** Expected/observed ratio (E/O), calibration-in-the-large, calibration slope (logistic regression of the label on the logit of the prediction), Brier score, expected calibration error over 20 equal-count bins, and reliability curves [12], with 200 patient-level bootstrap resamples. Hospital B's adaptation samples were also used for Platt scaling [13] and isotonic regression [14], keeping hospital A's probability threshold.
@@ -95,6 +97,8 @@ On the internal test set, "hours in ICU" was the single largest SHAP contributio
 ![Share of septic patients among those still recorded](../reports/figures/readme/shortcut.png)
 
 The cause lies in how records end. Septic patients' records end at most about three hours after *t*<sub>sepsis</sub> (exactly three hours for 64%, two hours for 27%), which is where the utility window closes. In contrast, 99.4% of non-septic stays are shorter than 60 hours. As a result, the share of septic patients among those still recorded rises from 7.3% overall to 83% at hour 72 (1,030 patients). A causal model cannot see when a record will end, so this is not leakage; but "still being in the ICU" carries information here that it would not carry in a real ICU. The length-of-stay difference itself was noted during the challenge and read as a clinical effect [15]. The organizers' documentation describes truncation only at ICU discharge and at two weeks [2, 19], and we found no description of septic records ending at the close of the utility window.
+
+The model-free check finds this pattern without any model, in both hospitals and on all three measures: the ICU hour alone separates the hourly labels with AUROC 0.70, enrichment reaches 11.5×, and 90% of septic records stop within 9 hours of the first positive label (that is, about 3 hours after onset). Median stay, the usual sanity check, would have missed it (38 hours for septic and 39 for non-septic patients). The check suggests evaluating the first 49 hours, close to the 48 hours chosen here by inspection; on the first 48 hours the time-only AUROC falls to 0.57 and only the tail flag remains.
 
 ### 3.3 Impact of the shortcut
 
@@ -198,11 +202,11 @@ At the utility-optimal threshold on complete records, LightGBM alarmed 82% of se
 
 ## 5. Conclusion
 
-On the PhysioNet/CinC 2019 data, a strong gradient-boosted model clearly outperforms clinical rules, but standard complete-record evaluation overstates its performance because of how records were truncated, and it does not transfer to an unseen hospital. The method that won the challenge shows the same reliance on record length. Removing the shortcut does not solve transfer; fine-tuning with a few thousand local ICU admissions does. Horizon-restricted evaluation, time-stratified discrimination, alarm-level explanations, multi-seed reporting and an explicit plan for local adaptation should accompany models developed on this benchmark.
+On the PhysioNet/CinC 2019 data, a strong gradient-boosted model clearly outperforms clinical rules, but standard complete-record evaluation overstates its performance because of how records were truncated, and it does not transfer to an unseen hospital. The method that won the challenge shows the same reliance on record length. Removing the shortcut does not solve transfer; fine-tuning with a few thousand local ICU admissions does. Horizon-restricted evaluation, time-stratified discrimination, alarm-level explanations, multi-seed reporting and an explicit plan for local adaptation should accompany models developed on this benchmark, and the released record-length check can be run on other hourly datasets before a model is trained on them.
 
 ## Code and data availability
 
-All code, tests and reports are in the project repository (scripts `01`–`34`, run in order). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
+All code, tests and reports are in the project repository (scripts `01`–`36`, run in order; the record-length check is `python -m sepsisai.shortcut_check`). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
 
 ## References
 

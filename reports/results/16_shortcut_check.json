@@ -1,0 +1,80 @@
+[
+ {
+  "name": "Both hospitals",
+  "patients": 40336,
+  "positives": 2932,
+  "positive_rate": 7.27,
+  "stay_positive": 37.5,
+  "stay_negative": 39.0,
+  "tail_median": 9.0,
+  "tail_p90": 9.0,
+  "time_auroc": 0.7014,
+  "max_enrichment": 11.54,
+  "max_enrichment_step": 96,
+  "suggested_horizon": 49,
+  "flags": [
+   "Time alone separates positive from negative rows (AUROC 0.70 \u2265 0.65).",
+   "Among patients still recorded at step 96, positives are 11.5\u00d7 as common as overall (\u2265 3\u00d7).",
+   "90% of positive records stop within 9 steps of the first positive label (\u2264 12)."
+  ],
+  "verdict": "likely"
+ },
+ {
+  "name": "Hospital A",
+  "patients": 20336,
+  "positives": 1790,
+  "positive_rate": 8.8,
+  "stay_positive": 38.0,
+  "stay_negative": 39.0,
+  "tail_median": 9.0,
+  "tail_p90": 9.0,
+  "time_auroc": 0.7018,
+  "max_enrichment": 11.25,
+  "max_enrichment_step": 59,
+  "suggested_horizon": 49,
+  "flags": [
+   "Time alone separates positive from negative rows (AUROC 0.70 \u2265 0.65).",
+   "Among patients still recorded at step 59, positives are 11.2\u00d7 as common as overall (\u2265 3\u00d7).",
+   "90% of positive records stop within 9 steps of the first positive label (\u2264 12)."
+  ],
+  "verdict": "likely"
+ },
+ {
+  "name": "Hospital B",
+  "patients": 20000,
+  "positives": 1142,
+  "positive_rate": 5.71,
+  "stay_positive": 37.0,
+  "stay_negative": 38.0,
+  "tail_median": 9.0,
+  "tail_p90": 9.0,
+  "time_auroc": 0.7119,
+  "max_enrichment": 11.99,
+  "max_enrichment_step": 93,
+  "suggested_horizon": 49,
+  "flags": [
+   "Time alone separates positive from negative rows (AUROC 0.71 \u2265 0.65).",
+   "Among patients still recorded at step 93, positives are 12.0\u00d7 as common as overall (\u2265 3\u00d7).",
+   "90% of positive records stop within 9 steps of the first positive label (\u2264 12)."
+  ],
+  "verdict": "likely"
+ },
+ {
+  "name": "Both hospitals, first 48 h only",
+  "patients": 40336,
+  "positives": 1877,
+  "positive_rate": 4.65,
+  "stay_positive": 20.0,
+  "stay_negative": 39.0,
+  "tail_median": 9.0,
+  "tail_p90": 9.0,
+  "time_auroc": 0.5733,
+  "max_enrichment": 1.0,
+  "max_enrichment_step": 0,
+  "suggested_horizon": null,
+  "flags": [
+   "90% of positive records stop within 9 steps of the first positive label (\u2264 12)."
+  ],
+  "verdict": "possible"
+ }
+]

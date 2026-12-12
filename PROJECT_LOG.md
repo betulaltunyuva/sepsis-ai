@@ -315,6 +315,18 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Added to the dashboard (11 December 2026):** a "📉 Record-length shortcut" tab. A slider over ICU hours shows how many patients are still recorded and how many of them are septic (14% at hour 48, 82% at hour 60); a second slider chooses how many hours of each patient are scored and shows every model's score next to its full-record score, including the challenge winner. The data is a 17 kB file built by `scripts/35_shortcut_tab_data.py` (`demo/shortcut.json`), used in both dashboard modes. 2 new dashboard tests. A planned ablation of the winner (which ingredient helps transfer) was prepared but not run, to keep the computer free; it is kept in a git stash.
 
+### Stage 16: A reusable shortcut check (12 December 2026)
+
+**Goal:** The shortcut was found by explaining a trained model. Can it be found automatically, before any model is trained, so that other datasets can be checked?
+
+- `src/sepsisai/shortcut_check.py`: a model-free check for any dataset with one labelled row per patient per time step. Three measures, each flagged at a rule-of-thumb threshold: time-only AUROC (each row scored with its time step's label rate; ≥ 0.65), enrichment (share of positives among patients still recorded at step t ÷ overall share; ≥ 3×) and tail (steps recorded after the first positive label; 90th percentile ≤ 12). Verdict: 2–3 flags *likely*, 1 *possible*, 0 *not detected*. Suggested horizon: the first step where enrichment exceeds 2×. Command line: `python -m sepsisai.shortcut_check FILE --id ... --time ... --label ... --out DIR` (Markdown, JSON and a figure).
+- 4 new tests: a synthetic leaky dataset (positives' records stop 3 h after the event) is flagged on all three measures, a synthetic clean one (length independent of the outcome) on none; curve counts and row ordering; the command line writes its files.
+- `scripts/36_shortcut_check.py` → [reports/16_shortcut_check.md](reports/16_shortcut_check.md). Takes about 3 seconds per dataset and little memory.
+
+**Results:** both hospitals, A and B all *likely* (3/3): time-only AUROC 0.70–0.71, enrichment 11.2–12.0×, 90% of septic records stop within 9 h of the first positive label (6 h label offset + 3 h). Median stay is nearly equal (38 vs. 39 h), so the usual length-of-stay comparison would miss the leak. Suggested horizon 49 h, matching the 48 h chosen by hand in stage 9. On the first 48 h only: AUROC 0.57, enrichment 1.0×, verdict *possible* (the tail flag remains).
+
+- Added to both papers (contribution 7, a methods bullet, a results paragraph in 3.2, the conclusion and code availability) and the README (highlight, finding 21, a details section, script 36, report 16).
+
 ### Preparing the public release (5 December 2026)
 
 - Reports, dashboard, code comments, tests and this log were translated to English. The paper exists in English and Turkish (`paper/SepsisAI_paper.md`, `paper/SepsisAI_paper.tr.md`). The Turkish README and model card were removed so that only one version has to be kept up to date; the Turkish figures in `reports/figures/readme/tr/` are kept for the Turkish paper.
@@ -377,7 +389,7 @@ This document keeps in one place what has been done so far, which decisions were
 
 ```
 app/panel.py                 Streamlit dashboard (3 tabs)
-scripts/01-32                steps that run in order
+scripts/01-36                steps that run in order
 src/sepsisai/
   config.py                  paths, variable lists, seed
   features.py                194 hourly features + feature display names (EN/TR)
@@ -389,10 +401,11 @@ src/sepsisai/
   calibration.py             calibration measures, recalibration
   subgroups.py               patient groups, bootstrap AUROC, per-unit thresholds
   challenge_winner.py        the 2019 winning method, re-implemented
+  shortcut_check.py          record-length leak check for any hourly dataset
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
-tests/                       54 tests
-reports/                     15 reports, figures, result files
+tests/                       58 tests
+reports/                     16 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split
 data/, models/               data and models (not in Git)
@@ -502,13 +515,14 @@ Suggested method: for each week, read the matching report, open the matching cod
 - [ ] What is alarm fatigue? How does the "3-hour average" reduce it?
 - [ ] What is the cost of reducing false alarms?
 
-### Week 8 and stages 9–15: Robustness, shortcut and adaptation
+### Week 8 and stages 9–16: Robustness, shortcut and adaptation
 *Read: [08_results.md](reports/08_results.md), [09_shortcut_impact.md](reports/09_shortcut_impact.md), [11_hospital_adaptation.md](reports/11_hospital_adaptation.md), `src/sepsisai/stats.py`*
 - [ ] What is the bootstrap? Why resample patients rather than hours?
 - [ ] What does it mean when a confidence interval contains 0?
 - [ ] Why was the impression "the Transformer is better on B" wrong?
 - [ ] Why does re-tuning only the threshold not help on a new hospital, while fine-tuning does?
 - [ ] Why can a model be well calibrated and still alarm poorly?
+- [ ] Septic and non-septic patients have almost the same median stay. Why is record length still a shortcut? (Hint: `reports/16_shortcut_check.md`)
 
 ### Final goal: explaining the project
 - [ ] **A 2-minute pitch:** problem, data, best model, most interesting finding, limitation.
