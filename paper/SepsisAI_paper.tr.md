@@ -44,19 +44,40 @@ Bu kıyaslamada yarışmanın en iyi girişleri A ve B hastanelerinin gizli test
 
 Yarışmanın açık eğitim verisi, A hastanesinden (20.336; %8,8 sepsis) ve B hastanesinden (20.000; %5,7 sepsis) 40.336 yoğun bakım hastasını; 40 değişkenli 1.552.210 saatlik kaydı içerir: 8 yaşamsal bulgu, 26 laboratuvar değeri ve 6 demografik/yatış alanı [2]. `SepsisLabel`, klinik sepsis zamanı *t*<sub>sepsis</sub>'ten altı saat önceden itibaren 1'dir. Saatlerin yalnızca %1,8'i pozitiftir ve herhangi bir saatte laboratuvar değerlerinin %83–99'u eksiktir.
 
+Veri, Amerika Birleşik Devletleri'ndeki iki hastane sisteminin yoğun bakımlarından gelir ve yalnızca A ve B hastaneleri olarak yayımlanmıştır; yarışmanın üçüncü hastanesi açık değildir [2, 19]. Açık eğitim verisindeki tüm hastalar kullanıldı, hiçbiri dışlanmadı. Kayıtlarda takvim tarihi yoktur (zaman yoğun bakıma yatıştan itibaren sayılır), bu nedenle verinin toplandığı dönem bildirilemez; tedaviler de kayıtlı değildir. Etiket, düzenleyiciler tarafından Sepsis-3 ölçütlerinin (şüpheli enfeksiyonla birlikte SOFA skorunda akut artış) kayıtlara geriye dönük uygulanmasıyla elde edilmiştir [1, 2]; körleştirilebilecek bir elle değerlendirme içermez. Tablo 1 hastaları tanımlar; iki hastane hasta profili, yoğun bakım türleri ve ölçüm alışkanlıkları bakımından farklıdır (örneğin EtCO2 A hastanesinde hiç kaydedilmez).
+
+**Tablo 1.** Hastanelere göre hastalar. Medyan (çeyrekler arası aralık) ya da yüzde.
+
+| | A hastanesi | B hastanesi | Tümü |
+|---|:---:|:---:|:---:|
+| Hasta | 20.336 | 20.000 | 40.336 |
+| Sepsisli hasta | 1.790 (%8,8) | 1.142 (%5,7) | 2.932 (%7,3) |
+| Yaş, yıl | 65 (52–76) | 62 (50–72) | 63 (51–74) |
+| Erkek | %58,2 | %53,7 | %55,9 |
+| Yoğun bakım türü: dahili / cerrahi / kayıtlı değil | %26,3 / %26,9 / %46,8 | %34,6 / %34,9 / %30,5 | %30,4 / %30,9 / %38,7 |
+| Kayıtlı saat | 39 (25–47) | 38 (23–47) | 38 (24–47) |
+| İlk pozitif etiketin saati (sepsisli hastalar) | 28 (7–71) | 28 (3–73) | 28 (6–71) |
+| Saatlik kayıt | 790.215 | 761.995 | 1.552.210 |
+| Pozitif saat | %2,2 | %1,4 | %1,8 |
+| Saat başına eksik değer, yaşamsal bulgular (8 değişkende aralık) | %7,7–100 | %12,1–92,4 | %9,9–96,3 |
+| Saat başına eksik değer, laboratuvar (26 değişkende aralık) | %85,8–99,9 | %77,8–99,8 | %82,9–99,8 |
+
 ### 2.2 Değerlendirme protokolü
 
-- **Bölme.** Hastalar (saatler değil) hastaneye ve sepsis durumuna göre tabakalanarak 70/15/15 oranında eğitim, doğrulama ve test kümelerine ayrıldı.
-- **Dış doğrulama.** Modeller ayrıca yalnızca A hastanesinde eğitilip A'nın ayrılmış hastalarında (A → A) ve B hastanesinin tamamında (A → B) değerlendirildi.
+- **Bölme.** Hastalar (saatler değil) hastaneye ve sepsis durumuna göre tabakalanarak 70/15/15 oranında eğitim, doğrulama ve test kümelerine ayrıldı: 28.235 / 6.050 / 6.051 hasta; bunların 2.052 / 440 / 440'ı sepsisli.
+- **Dış doğrulama.** Modeller ayrıca yalnızca A hastanesinde eğitilip (A'nın eğitim kümesi, 14.235 hasta, 1.253 sepsisli; eşik A'nın doğrulama kümesinde, 3.050 ve 268) A'nın ayrılmış test hastalarında (A → A; 3.051 ve 269) ve B hastanesinin tamamında (A → B; 20.000 ve 1.142) değerlendirildi.
 - **Metrik.** Yarışmanın normalize utility'si [2]; vektörel olarak yeniden yazıldı ve referans kodun satır satır aktarımıyla doğrulandı. AUROC ve AUPRC ikincil metrik olarak raporlandı.
 - **Eşikler** her zaman doğrulama verisinde seçildi, asla test verisinde seçilmedi.
 - **Belirsizlik.** Modeller arasında eşleştirilmiş 1.000 hasta düzeyinde bootstrap yeniden örneklemesinden %95 güven aralıkları; temel deneyler üç rastgele tohumla (42, 7, 123) tekrarlandı.
+- **Örneklem büyüklüğü.** Mevcut tüm hastalar kullanıldı; önceden örneklem büyüklüğü hesaplanmadı. En küçük test kümesi (A → A için A hastanesininki) 269 sepsisli hasta içerir; ortaya çıkan kesinliği bootstrap aralıklarının genişliği gösterir.
 
 ### 2.3 Özellikler ve modeller
 
 LightGBM [6], yalnızca o saate kadar mevcut veriden hesaplanan 194 saatlik özellik kullandı: son gözlenen değerler, ölçüm geçmişi (son ölçümden bu yana geçen saat, ölçüm sayısı ve sıklığı), yaşamsal bulguların altı saatlik eğilimleri, son iki laboratuvar sonucu arasındaki değişim ve klinik skorlar (şok indeksi, SIRS, qSOFA, kısmi bir SOFA skoru ve 24 saatlik artışı). Birim testleri, bir kaydın *t* saatinde kesilmesinin *t* saatindeki özellikleri asla değiştirmediğini ve hastaların birbirini asla etkilemediğini doğruluyor.
 
 Dizi modelleri saat başına 109 ham girdi aldı (GRU-D [7] yaklaşımıyla 34 değişken için son değer, gözlem maskesi ve son ölçümden bu yana geçen sürenin logaritması; artı statik alanlar). GRU [8], 128 birimlik bir girdi gömmesi ve iki tek yönlü katman kullandı; Transformer [9], öğrenilen konumlarla 64 boyutlu gömme, iki kodlayıcı katman, dört başlık ve nedensel dikkat maskesi kullandı. İkisi de ağırlıklı saatlik çapraz entropiyle ve doğrulama AUPRC'sine göre erken durdurmayla eğitildi; testler gelecekteki girdilerin ve dolgunun daha önceki çıktıları asla değiştirmediğini doğruluyor.
+
+LightGBM için eksik değerler doldurulmadı: özellikler her hastanın son gözlenen değerini ileri taşır, son ölçümden bu yana geçen süreyi ve ölçüm sayısını kaydeder; hiç ölçülmemiş değerler eksik bırakılır ve LightGBM bunları kendisi işler. Dizi modelleri aynı ileri taşımayı kullandı, girdileri eğitim kümesinin ortalama ve standart sapmasıyla standartlaştırdı (±5'te kırpılarak), hiç ölçülmemiş değerleri ortalamaya eşitledi ve gözlenenleri maskelerle işaretledi. LightGBM saatlik etiket üzerinde ikili log-kayıpla ve sınıf ağırlıklandırması olmadan eğitildi (öğrenme oranı 0,05, 63 yaprak, yaprak başına en az 200 saat, ağaç başına özelliklerin %70'i ve satırların %80'i, L2 cezası 1, doğrulama ortalama kesinliğiyle erken durdurmalı en fazla 3.000 ağaç); bu ayarlar önceden sabitlendi, ayarlanmadı. Dizi modelleri sepsis saatlerine beş kat ağırlık verdi. Her model saatlik bir risk skoru üretir (LightGBM için bir olasılık); skor, doğrulama verisinde utility'yi en yüksek yapacak biçimde seçilen eşiği aştığında alarm verilir.
 
 ### 2.4 Açıklama, kısayol analizi ve uyarlama
 
@@ -76,7 +97,7 @@ Dizi modelleri saat başına 109 ham girdi aldı (GRU-D [7] yaklaşımıyla 34 d
 
 ![Tüm modellerin %95 güven aralıklı utility'si](../reports/figures/readme/tr/results.png)
 
-**Tablo 1.** Tam kayıtlarda normalize utility (%95 GA).
+**Tablo 2.** Tam kayıtlarda normalize utility (%95 GA).
 
 | Model | İç test | A → A | A → B |
 |---|:---:|:---:|:---:|
@@ -104,7 +125,7 @@ Model gerektirmeyen kontrol bu örüntüyü hiçbir model olmadan, iki hastanede
 
 ![Değerlendirilen ufka göre utility](../reports/figures/readme/tr/truncation_horizon.png)
 
-**Tablo 2.** Her hastanın ilk 48 saatinde utility (%95 GA).
+**Tablo 3.** Her hastanın ilk 48 saatinde utility (%95 GA).
 
 | Model | İç test | A → B |
 |---|:---:|:---:|
@@ -119,7 +140,7 @@ Model gerektirmeyen kontrol bu örüntüyü hiçbir model olmadan, iki hastanede
 
 Fizyolojik sinyalin kendisi gerçekti. İlk 48 saatin 12 saatlik yoğun bakım dilimleri içinde LightGBM'in iç test AUROC'u 0,79–0,84 idi; yalnızca saati bilen bir skor ise 0,48–0,56'ya ulaştı. Zorluk, utility'nin ödüllendirdiği *zamanlamada*, özellikle yatıştan kısa süre sonra sepsis gelişen hastalarda.
 
-**Yarışmayı kazanan yöntem de aynı davranıyor.** Kazanan ekibin gönderdiği modelde [23] ICULOS toplam bölünme kazancının %30,4'ünü taşıyordu; bu, ikinci özelliğin dokuz katı. Bizim bölmelerimizde yeniden eğitildiğinde (Tablo 1 ve 2; değerler tohum 42 için) aynı hastanelerde LightGBM'imizle eşit çıktı (iç testin ilk 48 saatinde fark −0,010, GA −0,042 ile +0,021) ve yalnızca ilk 48 saat değerlendirildiğinde skorunun benzer bir payını kaybetti: içeride 0,443 → 0,224, B hastanesinde 0,312 → 0,085 (üç tohumun ortalaması). Tam kayıtlarda alarmlarının %57'sinde en büyük SHAP nedeni yoğun bakımdaki saatti (LightGBM'imizde %40). Ancak B hastanesinin ilk 48 saatinde modellerimizden açıkça daha fazla sinyal korudu (üç tohumda 0,085 ± 0,003; LightGBM'imize göre +0,070, GA +0,050 ile +0,091, SIRS'e göre +0,059); bu fark en çok ilk 12 saatte (AUROC 0,65'e karşı 0,59). Yine de bu, kendi hastanesindeki skorunun (0,197) ve yerel ince ayarın (Bölüm 3.5) çok altında.
+**Yarışmayı kazanan yöntem de aynı davranıyor.** Kazanan ekibin gönderdiği modelde [23] ICULOS toplam bölünme kazancının %30,4'ünü taşıyordu; bu, ikinci özelliğin dokuz katı. Bizim bölmelerimizde yeniden eğitildiğinde (Tablo 2 ve 3; değerler tohum 42 için) aynı hastanelerde LightGBM'imizle eşit çıktı (iç testin ilk 48 saatinde fark −0,010, GA −0,042 ile +0,021) ve yalnızca ilk 48 saat değerlendirildiğinde skorunun benzer bir payını kaybetti: içeride 0,443 → 0,224, B hastanesinde 0,312 → 0,085 (üç tohumun ortalaması). Tam kayıtlarda alarmlarının %57'sinde en büyük SHAP nedeni yoğun bakımdaki saatti (LightGBM'imizde %40). Ancak B hastanesinin ilk 48 saatinde modellerimizden açıkça daha fazla sinyal korudu (üç tohumda 0,085 ± 0,003; LightGBM'imize göre +0,070, GA +0,050 ile +0,091, SIRS'e göre +0,059); bu fark en çok ilk 12 saatte (AUROC 0,65'e karşı 0,59). Yine de bu, kendi hastanesindeki skorunun (0,197) ve yerel ince ayarın (Bölüm 3.5) çok altında.
 
 ![Değerlendirilen ufka göre yarışma birincisi](../reports/figures/challenge_winner.png)
 
@@ -127,7 +148,7 @@ Fizyolojik sinyalin kendisi gerçekti. İlk 48 saatin 12 saatlik yoğun bakım d
 
 ![Kısayolsuz eğitim](../reports/figures/readme/tr/shortcut_free.png)
 
-**Tablo 3.** İlk 48 saatte utility, üç tohumda ortalama ± SS.
+**Tablo 4.** İlk 48 saatte utility, üç tohumda ortalama ± SS.
 
 | Sürüm | İç test | A → A | A → B |
 |---|:---:|:---:|:---:|
@@ -145,7 +166,7 @@ Tek tohumlu iki sonuç tekrarlamada ayakta kalmadı. 42 tohumuyla, zaman özelli
 
 ![Hastane uyarlaması](../reports/figures/readme/tr/adaptation.png)
 
-**Tablo 4.** B hastanesinin ayrılmış test kümesinde (ilk 48 saat) utility, beş tekrarda ortalama ± SS.
+**Tablo 5.** B hastanesinin ayrılmış test kümesinde (ilk 48 saat) utility, beş tekrarda ortalama ± SS.
 
 | Kullanılan B hastanesi hastası | 250 | 1.000 | 2.500 | 5.000 | 10.000 |
 |---|:---:|:---:|:---:|:---:|:---:|
@@ -162,7 +183,7 @@ Yalnızca eşiği yeniden ayarlamanın hiçbir örnek boyutunda etkisi olmadı; 
 
 ![Kalibrasyon eğrileri](../reports/figures/readme/tr/calibration.png)
 
-**Tablo 5.** Ana LightGBM modelinin her hastanın ilk 48 saatindeki kalibrasyonu (%95 GA).
+**Tablo 6.** Ana LightGBM modelinin her hastanın ilk 48 saatindeki kalibrasyonu (%95 GA).
 
 | Test kümesi | B/G | Genel kalibrasyon | Eğim | AUROC |
 |---|:---:|:---:|:---:|:---:|
@@ -211,6 +232,10 @@ Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`36`, sırayla 
 ## Etik beyanı
 
 Bu çalışmada yalnızca açık erişimli ve kimliksizleştirilmiş PhysioNet/CinC 2019 yarışma verisi [2] kullanıldı. Yeni veri toplanmadı ve hiçbir hastayla iletişime geçilmedi; bu nedenle etik kurul onayı ya da aydınlatılmış onam gerekmedi.
+
+## Protokol, kayıt ve hasta katılımı
+
+Önceden bir çalışma protokolü hazırlanmadı ve çalışma kayıt altına alınmadı; analiz kararları, alındıkları sırayla depodaki proje günlüğünde kayıtlıdır. Hastalar ve kamu, çalışmanın tasarımına, yürütülmesine ya da raporlanmasına katılmadı.
 
 ## Kaynaklar
 

@@ -329,6 +329,8 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Preprint kit (12 December 2026):** `paper/build_pdf.py` turns both papers into print-ready A4 PDFs (embedded, numbered figures; repository links turned into GitHub links; the note to the author removed) through headless Edge/Chrome, since no TeX is installed. An ethics statement was added to both papers. `paper/SUBMISSION.md` lists what is still needed (affiliation, funding and competing-interest statements), compares medRxiv and arXiv, and gives a 1,741-character abstract for the submission forms.
 
+**TRIPOD+AI (12 December 2026):** the paper was checked item by item against the TRIPOD+AI reporting guideline (Collins et al., BMJ 2024). Gaps were filled in both papers: setting, eligibility, missing dates and treatments, how the label was derived (2.1); a new Table 1 with patient characteristics and missingness by hospital (tables renumbered 2–6); patients and septic patients in every split; sample size; missing-data handling, class imbalance, fixed LightGBM settings and model output (2.3); protocol, registration and patient-involvement statements. `paper/TRIPOD_AI_checklist.md` (and its PDF) maps every item to the manuscript; funding and competing interests are left for the author to declare.
+
 ### Preparing the public release (5 December 2026)
 
 - Reports, dashboard, code comments, tests and this log were translated to English. The paper exists in English and Turkish (`paper/SepsisAI_paper.md`, `paper/SepsisAI_paper.tr.md`). The Turkish README and model card were removed so that only one version has to be kept up to date; the Turkish figures in `reports/figures/readme/tr/` are kept for the Turkish paper.

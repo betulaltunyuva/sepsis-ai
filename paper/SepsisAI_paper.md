@@ -44,19 +44,40 @@ On this benchmark, the challenge's top entries scored 0.40–0.43 on hidden test
 
 The challenge's public training data contain 40,336 ICU patients from hospital A (20,336; 8.8% septic) and hospital B (20,000; 5.7% septic), with 1,552,210 hourly records of 40 variables: 8 vital signs, 26 laboratory values and 6 demographic/admission fields [2]. `SepsisLabel` is 1 from six hours before the clinical sepsis time *t*<sub>sepsis</sub> onward. Only 1.8% of hours are positive, and 83–99% of laboratory values are missing in any given hour.
 
+The data come from the ICUs of two hospital systems in the United States, released only as hospitals A and B; the challenge's third hospital is not public [2, 19]. All patients of the public training data were used, with no exclusions. The records carry no calendar dates (time is counted from ICU admission), so the period of data collection cannot be reported, and treatments are not recorded. The label was derived retrospectively by the organizers, who applied the Sepsis-3 criteria (suspected infection with an acute rise in SOFA score) to the records [1, 2]; it involves no manual assessment that could be blinded. Table 1 describes the patients; the two hospitals differ in patient mix, ICU types and measurement practice (EtCO2, for example, is never recorded in hospital A).
+
+**Table 1.** Patients by hospital. Medians (interquartile range) or percentages.
+
+| | Hospital A | Hospital B | All |
+|---|:---:|:---:|:---:|
+| Patients | 20,336 | 20,000 | 40,336 |
+| Septic patients | 1,790 (8.8%) | 1,142 (5.7%) | 2,932 (7.3%) |
+| Age, years | 65 (52–76) | 62 (50–72) | 63 (51–74) |
+| Male | 58.2% | 53.7% | 55.9% |
+| ICU type: medical / surgical / not recorded | 26.3% / 26.9% / 46.8% | 34.6% / 34.9% / 30.5% | 30.4% / 30.9% / 38.7% |
+| Hours recorded | 39 (25–47) | 38 (23–47) | 38 (24–47) |
+| Hour of the first positive label (septic patients) | 28 (7–71) | 28 (3–73) | 28 (6–71) |
+| Hourly records | 790,215 | 761,995 | 1,552,210 |
+| Positive hours | 2.2% | 1.4% | 1.8% |
+| Missing values per hour, vital signs (range over 8) | 7.7–100% | 12.1–92.4% | 9.9–96.3% |
+| Missing values per hour, laboratory values (range over 26) | 85.8–99.9% | 77.8–99.8% | 82.9–99.8% |
+
 ### 2.2 Evaluation protocol
 
-- **Splits.** Patients (not hours) were split 70/15/15 into training, validation and test sets, stratified by hospital and sepsis status.
-- **External validation.** Models were also trained on hospital A only and evaluated on A's held-out patients (A → A) and on all of hospital B (A → B).
+- **Splits.** Patients (not hours) were split 70/15/15 into training, validation and test sets, stratified by hospital and sepsis status: 28,235 / 6,050 / 6,051 patients, of whom 2,052 / 440 / 440 were septic.
+- **External validation.** Models were also trained on hospital A only (A's training set, 14,235 patients, 1,253 septic; threshold on A's validation set, 3,050 and 268) and evaluated on A's held-out test patients (A → A; 3,051 and 269) and on all of hospital B (A → B; 20,000 and 1,142).
 - **Metric.** The challenge's normalized utility [2], re-implemented in vectorized form and verified against a line-by-line port of the reference code. AUROC and AUPRC are reported as secondary metrics.
 - **Thresholds** were always chosen on validation data, never on test data.
 - **Uncertainty.** 95% confidence intervals from 1,000 patient-level bootstrap resamples, paired across models; key experiments were repeated with three random seeds (42, 7, 123).
+- **Sample size.** All available patients were used and no sample size was calculated in advance. The smallest test set (hospital A's, for A → A) contains 269 septic patients; the width of the bootstrap intervals shows the resulting precision.
 
 ### 2.3 Features and models
 
 LightGBM [6] used 194 hourly features computed only from data available up to that hour: last observed values, measurement history (hours since last measurement, number and rate of measurements), six-hour trends of vital signs, changes between the last two laboratory results, and clinical scores (shock index, SIRS, qSOFA, a partial SOFA score and its 24-hour rise). Unit tests verify that truncating a record at hour *t* never changes the features at hour *t*, and that patients never influence each other.
 
 Sequence models received 109 raw inputs per hour (last value, an observation mask and log time since last measurement for 34 variables, in the spirit of GRU-D [7], plus static fields). The GRU [8] used a 128-unit input embedding and two unidirectional layers; the Transformer [9] used a 64-dimensional embedding with learned positions, two encoder layers, four heads and a causal attention mask. Both were trained with weighted per-hour cross-entropy and early stopping on validation AUPRC; tests verify that future inputs and padding never change earlier outputs.
+
+Missing values were not imputed for LightGBM: features carry each patient's last observed value forward and record the time since the last measurement and the number of measurements, and values that were never measured are left missing, which LightGBM handles natively. The sequence models used the same carry-forward, standardized inputs with training-set means and standard deviations (clipped at ±5) and set never-measured values to the mean, with masks marking what was observed. LightGBM was trained on the hourly label with binary log-loss and no class weighting (learning rate 0.05, 63 leaves, at least 200 hours per leaf, 70% of features and 80% of rows per tree, L2 penalty 1, up to 3,000 trees with early stopping on validation average precision); these settings were fixed in advance, not tuned. The sequence models weighted septic hours five times. Every model outputs an hourly risk score (a probability for LightGBM); an alarm is raised when it exceeds a threshold chosen on validation data to maximize utility.
 
 ### 2.4 Explanation, shortcut analysis and adaptation
 
@@ -76,7 +97,7 @@ Sequence models received 109 raw inputs per hour (last value, an observation mas
 
 ![Utility of all models with 95% confidence intervals](../reports/figures/readme/results.png)
 
-**Table 1.** Normalized utility on complete records (95% CI).
+**Table 2.** Normalized utility on complete records (95% CI).
 
 | Model | Internal test | A → A | A → B |
 |---|:---:|:---:|:---:|
@@ -104,7 +125,7 @@ The model-free check finds this pattern without any model, in both hospitals and
 
 ![Utility by evaluated horizon](../reports/figures/readme/truncation_horizon.png)
 
-**Table 2.** Utility on each patient's first 48 hours (95% CI).
+**Table 3.** Utility on each patient's first 48 hours (95% CI).
 
 | Model | Internal test | A → B |
 |---|:---:|:---:|
@@ -119,7 +140,7 @@ Restricted to the first 48 hours, LightGBM's internal utility fell from 0.451 to
 
 The physiological signal itself was real. Within 12-hour ICU-time bands of the first 48 hours, LightGBM's AUROC was 0.79–0.84 on the internal test set, whereas a score that only knows the hour reached 0.48–0.56. The difficulty lies in the *timing* that utility rewards, especially for patients who become septic soon after admission.
 
-**The challenge-winning method behaves the same way.** In the model the winning team submitted [23], ICULOS carried 30.4% of the total split gain, nine times the next feature. Retrained on our splits (Tables 1 and 2; values for seed 42), it matched our LightGBM on the same hospitals (difference on the internal first 48 hours −0.010, CI −0.042 to +0.021) and lost a similar share of its score when only the first 48 hours were evaluated: 0.443 → 0.224 internally and 0.312 → 0.085 on hospital B (means of three seeds). Hours in ICU was the largest SHAP reason for 57% of its alarms on complete records (our LightGBM: 40%). On hospital B's first 48 hours, however, it kept clearly more signal than our models (0.085 ± 0.003 over three seeds; +0.070 over our LightGBM, CI +0.050 to +0.091, and +0.059 over SIRS), mostly in the first 12 hours (AUROC 0.65 vs. 0.59). This is still far below its score on its own hospital (0.197) and below local fine-tuning (Section 3.5).
+**The challenge-winning method behaves the same way.** In the model the winning team submitted [23], ICULOS carried 30.4% of the total split gain, nine times the next feature. Retrained on our splits (Tables 2 and 3; values for seed 42), it matched our LightGBM on the same hospitals (difference on the internal first 48 hours −0.010, CI −0.042 to +0.021) and lost a similar share of its score when only the first 48 hours were evaluated: 0.443 → 0.224 internally and 0.312 → 0.085 on hospital B (means of three seeds). Hours in ICU was the largest SHAP reason for 57% of its alarms on complete records (our LightGBM: 40%). On hospital B's first 48 hours, however, it kept clearly more signal than our models (0.085 ± 0.003 over three seeds; +0.070 over our LightGBM, CI +0.050 to +0.091, and +0.059 over SIRS), mostly in the first 12 hours (AUROC 0.65 vs. 0.59). This is still far below its score on its own hospital (0.197) and below local fine-tuning (Section 3.5).
 
 ![The challenge winner by evaluated horizon](../reports/figures/challenge_winner.png)
 
@@ -127,7 +148,7 @@ The physiological signal itself was real. Within 12-hour ICU-time bands of the f
 
 ![Shortcut-free training](../reports/figures/readme/shortcut_free.png)
 
-**Table 3.** Utility on the first 48 hours, mean ± SD over three seeds.
+**Table 4.** Utility on the first 48 hours, mean ± SD over three seeds.
 
 | Variant | Internal test | A → A | A → B |
 |---|:---:|:---:|:---:|
@@ -145,7 +166,7 @@ Two single-seed results did not survive replication. With seed 42, the model wit
 
 ![Hospital adaptation](../reports/figures/readme/adaptation.png)
 
-**Table 4.** Utility on hospital B's held-out test set (first 48 hours), mean ± SD over five repeats.
+**Table 5.** Utility on hospital B's held-out test set (first 48 hours), mean ± SD over five repeats.
 
 | Hospital-B patients used | 250 | 1,000 | 2,500 | 5,000 | 10,000 |
 |---|:---:|:---:|:---:|:---:|:---:|
@@ -162,7 +183,7 @@ Re-tuning only the threshold had no effect at any sample size; the hospital-A mo
 
 ![Calibration curves](../reports/figures/readme/calibration.png)
 
-**Table 5.** Calibration of the main LightGBM model on each patient's first 48 hours (95% CI).
+**Table 6.** Calibration of the main LightGBM model on each patient's first 48 hours (95% CI).
 
 | Test set | E/O | Calibration-in-the-large | Slope | AUROC |
 |---|:---:|:---:|:---:|:---:|
@@ -211,6 +232,10 @@ All code, tests and reports are in the project repository (scripts `01`–`36`, 
 ## Ethics statement
 
 This study used only the publicly available, de-identified PhysioNet/CinC 2019 Challenge data [2]. No new data were collected and no patients were contacted, so no ethics approval or informed consent was required.
+
+## Protocol, registration and patient involvement
+
+No study protocol was prepared in advance and the study was not registered; analysis decisions are recorded in the order they were made in the project log in the repository. Patients and the public were not involved in the design, conduct or reporting of this study.
 
 ## References
 

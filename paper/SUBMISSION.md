@@ -5,7 +5,8 @@ Everything needed to post the paper on a preprint server. The PDFs are built fro
 
 | File | Use |
 |---|---|
-| [`build/SepsisAI_paper.pdf`](build/SepsisAI_paper.pdf) | The manuscript to upload (English, A4, 13 pages, figures embedded) |
+| [`build/SepsisAI_paper.pdf`](build/SepsisAI_paper.pdf) | The manuscript to upload (English, A4, 14 pages, figures embedded) |
+| [`build/TRIPOD_AI_checklist.pdf`](build/TRIPOD_AI_checklist.pdf) | Reporting checklist ([source](TRIPOD_AI_checklist.md)): where each TRIPOD+AI item is reported; upload as a supplementary file |
 | [`build/SepsisAI_paper.tr.pdf`](build/SepsisAI_paper.tr.pdf) | Turkish version, for sharing (preprint servers take one language) |
 
 ## Before uploading
@@ -17,12 +18,14 @@ Everything needed to post the paper on a preprint server. The PDFs are built fro
 
 ## Where to post
 
+**Recommended: medRxiv.** It needs no endorsement, gives a DOI, and reaches the clinical-prediction audience the paper addresses. medRxiv generally does not accept papers already posted on another preprint server, so choose one of the two.
+
 | | medRxiv (health sciences) | arXiv |
 |---|---|---|
 | Subject area | Health Informatics | cs.LG (Machine Learning); cross-list stat.ML |
 | File | PDF | PDF (accepted because it was not produced from TeX) |
 | First-time authors | Screened by staff, usually a few days | New submitters in a category may need an endorsement from an established arXiv author |
-| Also asks for | Ethics statement (in the paper), data availability (in the paper), funding, competing interests, reporting guideline (TRIPOD+AI for prediction models) | Abstract ≤ 1,920 characters (below) |
+| Also asks for | Ethics statement, data availability, protocol/registration and patient involvement (all in the paper), funding, competing interests, reporting guideline (TRIPOD+AI checklist above) | Abstract ≤ 1,920 characters (below) |
 | License | CC BY 4.0 lets others reuse with attribution | CC BY 4.0 |
 
 Both give a permanent link; medRxiv also gives a DOI. A preprint can later be submitted to a journal; most journals in the field accept that, but check the target journal's policy.
