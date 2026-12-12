@@ -208,6 +208,10 @@ PhysioNet/CinC 2019 verisinde güçlü bir gradyan artırmalı model klinik kura
 
 Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`36`, sırayla çalıştırılır; kayıt uzunluğu kontrolü `python -m sepsisai.shortcut_check` ile çalışır). Veri, PhysioNet'ten Open Data Commons Open Database License altında açık olarak erişilebilir [2].
 
+## Etik beyanı
+
+Bu çalışmada yalnızca açık erişimli ve kimliksizleştirilmiş PhysioNet/CinC 2019 yarışma verisi [2] kullanıldı. Yeni veri toplanmadı ve hiçbir hastayla iletişime geçilmedi; bu nedenle etik kurul onayı ya da aydınlatılmış onam gerekmedi.
+
 ## Kaynaklar
 
 1. Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). *JAMA*. 2016;315(8):801–810.

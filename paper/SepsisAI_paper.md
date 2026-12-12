@@ -208,6 +208,10 @@ On the PhysioNet/CinC 2019 data, a strong gradient-boosted model clearly outperf
 
 All code, tests and reports are in the project repository (scripts `01`–`36`, run in order; the record-length check is `python -m sepsisai.shortcut_check`). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
 
+## Ethics statement
+
+This study used only the publicly available, de-identified PhysioNet/CinC 2019 Challenge data [2]. No new data were collected and no patients were contacted, so no ethics approval or informed consent was required.
+
 ## References
 
 1. Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). *JAMA*. 2016;315(8):801–810.
