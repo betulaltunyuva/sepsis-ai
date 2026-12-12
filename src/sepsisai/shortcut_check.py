@@ -181,13 +181,15 @@ def figure(result: ShortcutCheck, path: Path, ax=None) -> None:
                 xytext=(-2, 4), textcoords="offset points", ha="right", fontsize=8, color=muted)
     if result.suggested_horizon is not None:
         ax.axvline(result.suggested_horizon, color=ink, lw=1, ls=":")
+        right = result.suggested_horizon > 0.7 * c["step"].max()   # keep the label inside the plot
         ax.annotate(f"suggested horizon: {result.suggested_horizon}", (result.suggested_horizon, 97),
-                    xytext=(4, 0), textcoords="offset points", fontsize=8, color=ink, va="top")
+                    xytext=(-4 if right else 4, 0), textcoords="offset points", fontsize=8, color=ink, va="top",
+                    ha="right" if right else "left")
     ax.set_ylim(0, 100)
     ax.set_xlim(0, c["step"].max())
     ax.set_ylabel("positive among those still recorded (%)", color=red, fontsize=8.5)
     ax.set_xlabel("time step (from each patient's first record)", fontsize=8.5, color=muted)
-    ax.set_title(f"{result.name}: verdict {result.verdict}, time-only AUROC {result.time_auroc:.2f}",
+    ax.set_title(f"{result.name}\nverdict: {result.verdict} · time-only AUROC {result.time_auroc:.2f}",
                  fontsize=10, color=ink, loc="left")
     for a in (ax, ax2):
         for s in ["top"]:

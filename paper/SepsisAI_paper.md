@@ -32,7 +32,7 @@ Two concerns recur in clinical machine learning. First, models can learn *shortc
 4. A negative result: models that cannot learn the shortcut do not transfer better.
 5. A hospital-adaptation experiment that measures how much local data is needed.
 6. A calibration and subgroup analysis showing that local recalibration fixes probabilities but not alarms, and that alarm burden depends on ICU type rather than age or sex.
-7. A model-free check that flags this kind of record-length leak in any hourly dataset and suggests an evaluation horizon, released with the code.
+7. A model-free check that flags this kind of record-length leak in any hourly dataset and suggests an evaluation horizon, released with the code and tested on two further open ICU datasets.
 
 ### 1.1 Related work
 
@@ -120,6 +120,8 @@ On the internal test set, "hours in ICU" was the single largest SHAP contributio
 The cause lies in how records end. Septic patients' records end at most about three hours after *t*<sub>sepsis</sub> (exactly three hours for 64%, two hours for 27%), which is where the utility window closes. In contrast, 99.4% of non-septic stays are shorter than 60 hours. As a result, the share of septic patients among those still recorded rises from 7.3% overall to 83% at hour 72 (1,030 patients). A causal model cannot see when a record will end, so this is not leakage; but "still being in the ICU" carries information here that it would not carry in a real ICU. The length-of-stay difference itself was noted during the challenge and read as a clinical effect [15]. The organizers' documentation describes truncation only at ICU discharge and at two weeks [2, 19], and we found no description of septic records ending at the close of the utility window.
 
 The model-free check finds this pattern without any model, in both hospitals and on all three measures: the ICU hour alone separates the hourly labels with AUROC 0.70, enrichment reaches 11.5×, and 90% of septic records stop within 9 hours of the first positive label (that is, about 3 hours after onset). Median stay, the usual sanity check, would have missed it (38 hours for septic and 39 for non-septic patients). The check suggests evaluating the first 49 hours, close to the 48 hours chosen here by inspection; on the first 48 hours the time-only AUROC falls to 0.57 and only the tail flag remains.
+
+The check also behaves as expected on other open ICU data. On the PhysioNet/CinC 2012 challenge data [24] (4,000 patients, every record cut at 48 hours by design, in-hospital death) it detects nothing: enrichment stays at 1.0× and time carries no signal. On the eICU Collaborative Research Database demo [25] (2,507 ICU stays from many US hospitals, whole stays ending at discharge or death), checked for 24-hour decompensation [26] and ICU mortality, it also detects nothing: stays that end in death are somewhat longer (median 40 vs. 36 hours), but enrichment reaches only 2.4× after about 200 hours and, out of sample, time does not separate the labels (cross-fitted time-only AUROC 0.45 and 0.57, against 0.70 on PhysioNet 2019). Death ends an ICU stay and sepsis onset does not, yet PhysioNet 2019's septic records stop about three hours after onset; the strength of this leak therefore reflects how the records were prepared rather than ICU care itself. A like-for-like comparison would need Sepsis-3 labels for eICU.
 
 ### 3.3 Impact of the shortcut
 
@@ -227,7 +229,7 @@ On the PhysioNet/CinC 2019 data, a strong gradient-boosted model clearly outperf
 
 ## Code and data availability
 
-All code, tests and reports are in the project repository (scripts `01`–`36`, run in order; the record-length check is `python -m sepsisai.shortcut_check`). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
+All code, tests and reports are in the project repository (scripts `01`–`37`, run in order; the record-length check is `python -m sepsisai.shortcut_check`). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
 
 ## Ethics statement
 
@@ -266,3 +268,6 @@ This work was carried out as an independent personal project and received no spe
 21. Ding R, Rong F, Han X, Wang L. Cross-center Early Sepsis Recognition by Medical Knowledge Guided Collaborative Learning for Data-scarce Hospitals. *Proceedings of the ACM Web Conference (WWW '23)*. 2023. doi:10.1145/3543507.3583989
 22. Moor M, Rieck B, Horn M, Jutzeler CR, Borgwardt K. Early Prediction of Sepsis in the ICU Using Machine Learning: A Systematic Review. *Frontiers in Medicine*. 2021;8:607952.
 23. Morrill J, Kormilitzin A, Nevado-Holgado A, Swaminathan S, Howison S, Lyons T. The Signature-Based Model for Early Detection of Sepsis From Electronic Health Records in the Intensive Care Unit. *Computing in Cardiology*. 2019;46. doi:10.22489/CinC.2019.014
+24. Silva I, Moody G, Scott DJ, Celi LA, Mark RG. Predicting in-hospital mortality of ICU patients: the PhysioNet/Computing in Cardiology Challenge 2012. *Computing in Cardiology*. 2012;39:245–248.
+25. Pollard TJ, Johnson AEW, Raffa JD, Celi LA, Mark RG, Badawi O. The eICU Collaborative Research Database, a freely available multi-center database for critical care research. *Scientific Data*. 2018;5:180178.
+26. Harutyunyan H, Khachatrian H, Kale DC, Ver Steeg G, Galstyan A. Multitask learning and benchmarking with clinical time series data. *Scientific Data*. 2019;6:96.
