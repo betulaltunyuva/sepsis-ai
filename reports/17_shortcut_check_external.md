@@ -2,7 +2,7 @@
 
 ## Question
 
-The record-length check (stage 16) flags PhysioNet/CinC 2019 on all three measures. Is this a property of ICU data in general, or of how this dataset was prepared? And does the check stay quiet where no leak should exist?
+The record-length check (stage 16) flags PhysioNet/CinC 2019 on all three measures. Is this a property of ICU data in general, or of how this dataset was prepared? And does the check stay quiet where no shortcut should exist?
 
 ## Data
 
@@ -13,7 +13,7 @@ Two open-access PhysioNet datasets, downloaded by the script (about 7 MB; only s
 | PhysioNet/CinC 2012, set A [Silva et al. 2012] | 4,000 ICU patients, each record cut at 48 hours by design | In-hospital death, the same label on every hour (the challenge's task) |
 | eICU Collaborative Research Database demo [Pollard et al. 2018] | 2,507 ICU stays from many US hospitals, whole stays from admission to discharge or death | **Decompensation:** label 1 in the 24 hours before death in the ICU, a widely used benchmark task [Harutyunyan et al. 2019]; and **ICU mortality** on every hour |
 
-PhysioNet 2012 is a negative control: a fixed record length leaves nothing to leak. eICU shows what natural ICU records look like when they end at discharge or death. The check's time-only AUROC is in-sample (each hour scored with its own label rate), an upper bound that noise inflates on small data; the findings therefore use a cross-fitted version (5 folds of patients: rates learned on four, scored on the fifth) with a 95% interval from 200 patient-level bootstrap resamples. Where time carries no signal, cross-fitted values fall slightly below 0.5: a fold with more positives at a given hour leaves fewer for the other folds, so the learned rates lean the wrong way. Values near or below 0.5 therefore mean no usable signal.
+PhysioNet 2012 is a negative control: a fixed record length leaves nothing for record length to reveal. eICU shows what natural ICU records look like when they end at discharge or death. The check's time-only AUROC is in-sample (each hour scored with its own label rate), an upper bound that noise inflates on small data; the findings therefore use a cross-fitted version (5 folds of patients: rates learned on four, scored on the fifth) with a 95% interval from 200 patient-level bootstrap resamples. Where time carries no signal, cross-fitted values fall slightly below 0.5: a fold with more positives at a given hour leaves fewer for the other folds, so the learned rates lean the wrong way. Values near or below 0.5 therefore mean no usable signal.
 
 ## Results
 
@@ -34,14 +34,14 @@ PhysioNet 2012 is a negative control: a fixed record length leaves nothing to le
 
 1. **The check stays quiet on the negative control.** On PhysioNet 2012, where every record covers the same 48 hours, time separates nothing (cross-fitted AUROC 0.47 (0.44–0.48), in-sample 0.50) and positives are never more than 1.04× as common among those still recorded: verdict *not detected*.
 2. **Natural ICU records show a much weaker pattern.** In eICU, stays that end in death are somewhat longer (median 40 vs. 36 hours). Out of sample, time carries no usable signal: cross-fitted AUROC 0.45 (0.37–0.53) for decompensation and 0.57 (0.40–0.64) for ICU mortality (in-sample 0.57 and 0.60); enrichment reaches 2.4× only after about 207 hours. No measure passes its threshold.
-3. **PhysioNet 2019 stands out.** Cross-fitted time-only AUROC 0.70 (0.69–0.71) and enrichment 11.5× are far above eICU's, although the median record is almost as long for septic as for non-septic patients (38 vs. 39 hours). Death ends an ICU stay; sepsis onset does not. Yet PhysioNet 2019's septic records stop about 3 hours after onset (90% within 9 hours of the first positive label), which ties record length to the label far more strongly than the natural end of a stay does in eICU. The strength of the leak comes from how the records were cut, not from ICU care itself.
+3. **PhysioNet 2019 stands out.** Cross-fitted time-only AUROC 0.70 (0.69–0.71) and enrichment 11.5× are far above eICU's, although the median record is almost as long for septic as for non-septic patients (38 vs. 39 hours). Death ends an ICU stay; sepsis onset does not. Yet PhysioNet 2019's septic records stop about 3 hours after onset (90% within 9 hours of the first positive label), which ties record length to the label far more strongly than the natural end of a stay does in eICU. The strength of the shortcut comes from how the records were cut, not from ICU care itself.
 4. **Suggested horizons differ accordingly:** first 49 hours for PhysioNet 2019, first 161 hours for eICU (where only a few long stays exceed 2× enrichment), none for PhysioNet 2012.
 
 ## Limits
 
 - The eICU demo is small (126 deaths); its intervals are wide, and enrichment at late hours rests on about 100 stays. On such data the check's in-sample AUROC overstates the time signal (see the table); the cross-fitted value is the fairer one.
 - eICU was checked for death, not for sepsis; deriving Sepsis-3 labels for eICU would allow a like-for-like comparison.
-- The tail measure depends on how a label is defined: for the 24-hour decompensation label the record always ends 23 hours after the first positive hour, because death ends the stay. That is how the task is built, not a leak, and it stays below the flag only because the threshold is 12 hours.
+- The tail measure depends on how a label is defined: for the 24-hour decompensation label the record always ends 23 hours after the first positive hour, because death ends the stay. That is how the task is built, not a shortcut, and it stays below the flag only because the threshold is 12 hours.
 
 ## References
 

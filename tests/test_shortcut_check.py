@@ -1,4 +1,4 @@
-"""Record-length shortcut check: flags a leaky synthetic dataset, passes a clean one, and the CLI writes its files."""
+"""Record-length shortcut check: flags a synthetic dataset with the pattern, passes a clean one, and the CLI writes its files."""
 
 import json
 

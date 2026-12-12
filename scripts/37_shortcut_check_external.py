@@ -1,4 +1,4 @@
-"""Runs the record-length shortcut check on two other open ICU datasets, to see whether the leak found in
+"""Runs the record-length shortcut check on two other open ICU datasets, to see whether the shortcut found in
 PhysioNet/CinC 2019 appears elsewhere.
 
   PhysioNet/CinC 2012 (set A, 4,000 patients): every record is cut at 48 hours by design and the outcome is
@@ -182,7 +182,7 @@ def report(results: dict, ci: dict) -> None:
         "## Question",
         "",
         "The record-length check (stage 16) flags PhysioNet/CinC 2019 on all three measures. Is this a property of "
-        "ICU data in general, or of how this dataset was prepared? And does the check stay quiet where no leak "
+        "ICU data in general, or of how this dataset was prepared? And does the check stay quiet where no shortcut "
         "should exist?",
         "",
         "## Data",
@@ -199,7 +199,7 @@ def report(results: dict, ci: dict) -> None:
         "before death in the ICU, a widely used benchmark task [Harutyunyan et al. 2019]; and **ICU mortality** on "
         "every hour |",
         "",
-        "PhysioNet 2012 is a negative control: a fixed record length leaves nothing to leak. eICU shows what natural "
+        "PhysioNet 2012 is a negative control: a fixed record length leaves nothing for record length to reveal. eICU shows what natural "
         "ICU records look like when they end at discharge or death. The check's time-only AUROC is in-sample (each hour "
         "scored with its own label rate), an upper bound that noise inflates on small data; the findings therefore "
         f"use a cross-fitted version ({FOLDS} folds of patients: rates learned on four, scored on the fifth) with a "
@@ -228,7 +228,7 @@ def report(results: dict, ci: dict) -> None:
         f"({p19.stay_positive:.0f} vs. {p19.stay_negative:.0f} hours). Death ends an ICU stay; sepsis onset does not. "
         f"Yet PhysioNet 2019's septic records stop about 3 hours after onset (90% within {p19.tail_p90:.0f} hours of "
         "the first positive label), which ties record length to the label far more strongly than the natural end of a "
-        "stay does in eICU. The strength of the leak comes from how the records were cut, not from ICU care itself.",
+        "stay does in eICU. The strength of the shortcut comes from how the records were cut, not from ICU care itself.",
         f"4. **Suggested horizons differ accordingly:** first {p19.suggested_horizon} hours for PhysioNet 2019, "
         f"first {dec.suggested_horizon} hours for eICU (where only a few long stays exceed 2× enrichment), none for "
         "PhysioNet 2012.",
@@ -242,7 +242,7 @@ def report(results: dict, ci: dict) -> None:
         "comparison.",
         f"- The tail measure depends on how a label is defined: for the 24-hour decompensation label the record "
         f"always ends {dec.tail_median:.0f} hours after the first positive hour, because death ends the stay. "
-        "That is how the task is built, not a leak, and it stays below the flag only because the threshold is "
+        "That is how the task is built, not a shortcut, and it stays below the flag only because the threshold is "
         "12 hours.",
         "",
         "## References",

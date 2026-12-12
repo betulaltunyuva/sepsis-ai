@@ -73,6 +73,11 @@ def main() -> None:
     internal = run(data[data["split"] == "val"], data[data["split"] == "test"])
     print(internal.to_string())
 
+    print("\nSame hospital (tuned on A's validation set, reported on A's test set)...")
+    a = data[data["hospital"] == "A"]
+    same = run(a[a["split"] == "val"], a[a["split"] == "test"])
+    print(same.to_string())
+
     print("\nExternal evaluation (tuned on A, reported on B)...")
     external = run(data[data["external"] == "train"], data[data["external"] == "external_test"])
     print(external.to_string())
@@ -94,6 +99,10 @@ def main() -> None:
         "## Internal test set",
         "",
         internal.to_markdown(),
+        "",
+        "## Same hospital: tuned on A's validation set, reported on A's test set (A → A)",
+        "",
+        same.to_markdown(),
         "",
         "## External validation: hospital B",
         "",
