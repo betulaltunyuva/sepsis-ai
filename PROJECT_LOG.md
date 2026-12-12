@@ -327,6 +327,8 @@ This document keeps in one place what has been done so far, which decisions were
 
 - Added to both papers (contribution 7, a methods bullet, a results paragraph in 3.2, the conclusion and code availability) and the README (highlight, finding 21, a details section, script 36, report 16).
 
+**Preprint kit (12 December 2026):** `paper/build_pdf.py` turns both papers into print-ready A4 PDFs (embedded, numbered figures; repository links turned into GitHub links; the note to the author removed) through headless Edge/Chrome, since no TeX is installed. An ethics statement was added to both papers. `paper/SUBMISSION.md` lists what is still needed (affiliation, funding and competing-interest statements), compares medRxiv and arXiv, and gives a 1,741-character abstract for the submission forms.
+
 ### Preparing the public release (5 December 2026)
 
 - Reports, dashboard, code comments, tests and this log were translated to English. The paper exists in English and Turkish (`paper/SepsisAI_paper.md`, `paper/SepsisAI_paper.tr.md`). The Turkish README and model card were removed so that only one version has to be kept up to date; the Turkish figures in `reports/figures/readme/tr/` are kept for the Turkish paper.

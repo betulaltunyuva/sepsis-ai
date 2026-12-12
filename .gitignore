@@ -18,3 +18,6 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 Thumbs.db
+
+# Paper build: keep the PDFs, not the intermediate HTML
+paper/build/*.html
