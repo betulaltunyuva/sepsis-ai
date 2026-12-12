@@ -237,6 +237,10 @@ This study used only the publicly available, de-identified PhysioNet/CinC 2019 C
 
 No study protocol was prepared in advance and the study was not registered; analysis decisions are recorded in the order they were made in the project log in the repository. Patients and the public were not involved in the design, conduct or reporting of this study.
 
+## Funding and competing interests
+
+This work was carried out as an independent personal project and received no specific funding. The author declares no competing interests.
+
 ## References
 
 1. Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). *JAMA*. 2016;315(8):801–810.

@@ -237,6 +237,10 @@ Bu çalışmada yalnızca açık erişimli ve kimliksizleştirilmiş PhysioNet/C
 
 Önceden bir çalışma protokolü hazırlanmadı ve çalışma kayıt altına alınmadı; analiz kararları, alındıkları sırayla depodaki proje günlüğünde kayıtlıdır. Hastalar ve kamu, çalışmanın tasarımına, yürütülmesine ya da raporlanmasına katılmadı.
 
+## Finansman ve çıkar çatışması
+
+Bu çalışma bağımsız, kişisel bir proje olarak yürütüldü ve özel bir finansman almadı. Yazar herhangi bir çıkar çatışması olmadığını beyan eder.
+
 ## Kaynaklar
 
 1. Singer M, Deutschman CS, Seymour CW, et al. The Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). *JAMA*. 2016;315(8):801–810.

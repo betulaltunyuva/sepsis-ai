@@ -36,8 +36,8 @@ Where each item of the TRIPOD+AI reporting guideline for prediction model studie
 | 15 | Model output and thresholds | 2.2, 2.3 | Hourly risk score; alarm threshold chosen on validation data to maximize utility |
 | 16 | Differences between development and evaluation data | 2.1, 3.6, 4 | Patient mix, ICU types, measurement practice (EtCO2 absent in hospital A, unit fields missing) |
 | 17 | Ethical approval | Ethics statement | Public, de-identified data; no approval required |
-| 18a | Funding | Submission form | To be declared by the author |
-| 18b | Conflicts of interest | Submission form | To be declared by the author |
+| 18a | Funding | Funding and competing interests | Independent personal project; no specific funding |
+| 18b | Conflicts of interest | Funding and competing interests | None |
 | 18c | Protocol | Protocol, registration and patient involvement | No protocol prepared in advance; decisions recorded in the project log |
 | 18d | Registration | Protocol, registration and patient involvement | Not registered |
 | 18e | Data sharing | Code and data availability | PhysioNet, ODbL |
