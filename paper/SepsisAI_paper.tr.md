@@ -32,6 +32,7 @@ Klinik makine öğrenmesinde iki kaygı tekrar tekrar karşımıza çıkar. Biri
 4. Olumsuz bir sonuç: kısayolu öğrenemeyen modeller daha iyi aktarılmıyor.
 5. Ne kadar yerel veri gerektiğini ölçen bir hastane uyarlama deneyi.
 6. Yerel yeniden kalibrasyonun olasılıkları düzelttiğini ama alarmları düzeltmediğini, alarm yükünün de yaş ya da cinsiyete değil yoğun bakım türüne bağlı olduğunu gösteren bir kalibrasyon ve alt grup analizi.
+7. Bu tür bir kayıt uzunluğu sızıntısını herhangi bir saatlik veri setinde işaretleyen ve bir değerlendirme ufku öneren, model gerektirmeyen bir kontrol; kodla birlikte yayımlandı.
 
 ### 1.1 İlgili çalışmalar
 
@@ -63,6 +64,7 @@ Dizi modelleri saat başına 109 ham girdi aldı (GRU-D [7] yaklaşımıyla 34 d
 - **Ufuk değerlendirmesi.** Her model, her hastanın ilk *H* ∈ {24, 36, 48, 60} saatinde yeniden değerlendirildi; eşik, doğrulama kümesinin aynı ufkunda yeniden ayarlandı.
 - **Zamana göre katmanlı AUROC.** Ayırt etme gücü, yoğun bakım süresinin 12 saatlik dilimleri içinde ölçüldü; bu, yatış süresinin etkisini nötrler.
 - **Yarışma birincisi.** Kazanan giriş [23] açık kodundan yeniden yazıldı: 276 özellik (ICULOS dahil ham değerler, ICULOS'a bölünmüş ölçüm sayıları, momentler, log-imzalar, kısa pencere uç değerleri) ve gönderilen modelin parametreleriyle, bir alarmın saatlik utility kazancı üzerine eğitilen bir LightGBM regresyon modeli. Ekibin gönderdiği modelle birlikte bizim özelliklerimiz, örnek bir hastada ekibin kaydettiği alarmları 258 saatin 258'inde aynen üretti. O model tüm açık veriyi görmüş olduğu için yöntem bizim bölmelerimizde üç tohumla yeniden eğitildi ve modellerimizle aynı biçimde değerlendirildi.
+- **Kayıt uzunluğu kontrolü.** Her hasta için her zaman adımında etiketli bir satır içeren herhangi bir veri seti için model gerektirmeyen bir kontrol (`sepsisai.shortcut_check`). Zaman adımının tek başına pozitif ve negatif satırları ne kadar ayırdığını (her satır kendi zaman adımının etiket oranıyla puanlanır; AUROC), her adımda hâlâ kaydı süren hastalar arasındaki pozitif payının genel paya oranını (zenginleşme) ve pozitif kayıtların ilk pozitif etiketten sonra kaç adım daha sürdüğünü (kuyruk) ölçer. Her ölçü sabit bir eşikte işaretlenir (AUROC ≥ 0,65, zenginleşme ≥ 3×, kuyruğun 90. yüzdeliği ≤ 12 adım); önerilen değerlendirme ufku, zenginleşmenin ilk kez 2×'i aştığı adımdır. Sızıntılı ve temiz yapay veri setleri test olarak kullanıldı.
 - **Kısayolsuz eğitim.** Dört LightGBM sürümü (tam kayıt ya da ilk 48 saat eğitim verisi, zaman özellikleriyle ya da onlarsız), her biri üç tohumla.
 - **Hastane uyarlaması.** B hastanesi bir uyarlama havuzuna ve uyarlamada asla kullanılmayan 10.000 hastalık bir test kümesine (ilk 48 saatte sepsis olan 368 hasta) ayrıldı. Havuzdan her boyut için beş tekrarla 250–10.000 hasta çekildi. Stratejiler: uyarlama yok; yalnızca eşiği yeniden ayarlama; ince ayar (A hastanesi modeline öğrenme oranı 0,02 ile 100 ek ağaç, örneğin %70'i kullanılarak, eşik kalan %30'da); yalnızca B hastanesi örneğiyle eğitilmiş bir model; ve yerel ayarlanmış eşikli SIRS.
 - **Kalibrasyon.** Beklenen/gözlenen oranı (B/G), genel kalibrasyon (calibration-in-the-large), kalibrasyon eğimi (etiketin tahminin logitine lojistik regresyonu), Brier skoru, 20 eşit sayılı dilimde beklenen kalibrasyon hatası ve güvenilirlik eğrileri [12]; 200 hasta düzeyinde bootstrap yeniden örneklemesiyle. B hastanesinin uyarlama örnekleri ayrıca Platt ölçekleme [13] ve izotonik regresyon [14] için kullanıldı; A hastanesinin olasılık eşiği korundu.
@@ -95,6 +97,8 @@ LightGBM aynı hastanelerde en iyisiydi (iç AUROC 0,852). B hastanesinde tek bi
 ![Hâlâ kaydı süren hastalar arasında sepsis oranı](../reports/figures/readme/tr/shortcut.png)
 
 Neden, kayıtların bitiş biçiminde. Sepsisli hastaların kayıtları *t*<sub>sepsis</sub>'ten en fazla yaklaşık üç saat sonra bitiyor (%64'ünde tam üç saat, %27'sinde iki saat); bu da utility penceresinin kapandığı nokta. Buna karşın sepsis olmayan yatışların %99,4'ü 60 saatten kısa. Sonuç olarak hâlâ kaydı süren hastalar arasında sepsisli olanların payı genelde %7,3'ten 72. saatte %83'e (1.030 hasta) çıkıyor. Nedensel bir model kaydın ne zaman biteceğini göremez, dolayısıyla bu bir sızıntı değil; ama "hâlâ yoğun bakımda olmak" burada gerçek bir yoğun bakımda taşımayacağı bir bilgi taşıyor. Yatış süresi farkının kendisi yarışma sırasında fark edilmiş ve klinik bir etki olarak yorumlanmıştı [15]. Düzenleyicilerin belgeleri yalnızca yoğun bakımdan çıkışta ve iki haftada kesilmeyi tanımlıyor [2, 19]; sepsisli kayıtların utility penceresinin kapandığı noktada bittiğine dair bir tanıma rastlamadık.
+
+Model gerektirmeyen kontrol bu örüntüyü hiçbir model olmadan, iki hastanede de ve üç ölçünün hepsinde buluyor: yoğun bakım saati tek başına saatlik etiketleri AUROC 0,70 ile ayırıyor, zenginleşme 11,5×'e ulaşıyor ve sepsisli kayıtların %90'ı ilk pozitif etiketten sonraki 9 saat içinde (yani başlangıçtan yaklaşık 3 saat sonra) bitiyor. Olağan sağlama yöntemi olan medyan yatış süresi bunu kaçırırdı (sepsisli hastalarda 38, sepsis olmayanlarda 39 saat). Kontrol ilk 49 saatin değerlendirilmesini öneriyor; bu, burada incelemeyle seçilen 48 saate çok yakın. İlk 48 saatte yalnızca zamana dayalı AUROC 0,57'ye düşüyor ve yalnızca kuyruk işareti kalıyor.
 
 ### 3.3 Kısayolun etkisi
 
@@ -198,11 +202,11 @@ Tam kayıtlarda utility'yi en yükseğe çıkaran eşikte LightGBM, sepsisli has
 
 ## 5. Sonuç
 
-PhysioNet/CinC 2019 verisinde güçlü bir gradyan artırmalı model klinik kuralları açıkça geride bırakıyor; ancak standart tam kayıt değerlendirmesi, kayıtların kesilme biçimi nedeniyle performansını abartıyor ve model görülmemiş bir hastaneye aktarılamıyor. Yarışmayı kazanan yöntem de kayıt uzunluğuna aynı biçimde dayanıyor. Kısayolu kaldırmak aktarımı çözmüyor; birkaç bin yerel yoğun bakım yatışıyla ince ayar çözüyor. Bu kıyaslama üzerinde geliştirilen modellere ufku sınırlanmış değerlendirme, zamana göre katmanlanmış ayırt etme gücü, alarm düzeyinde açıklamalar, çok tohumlu raporlama ve açık bir yerel uyarlama planı eşlik etmeli.
+PhysioNet/CinC 2019 verisinde güçlü bir gradyan artırmalı model klinik kuralları açıkça geride bırakıyor; ancak standart tam kayıt değerlendirmesi, kayıtların kesilme biçimi nedeniyle performansını abartıyor ve model görülmemiş bir hastaneye aktarılamıyor. Yarışmayı kazanan yöntem de kayıt uzunluğuna aynı biçimde dayanıyor. Kısayolu kaldırmak aktarımı çözmüyor; birkaç bin yerel yoğun bakım yatışıyla ince ayar çözüyor. Bu kıyaslama üzerinde geliştirilen modellere ufku sınırlanmış değerlendirme, zamana göre katmanlanmış ayırt etme gücü, alarm düzeyinde açıklamalar, çok tohumlu raporlama ve açık bir yerel uyarlama planı eşlik etmeli; yayımlanan kayıt uzunluğu kontrolü de başka saatlik veri setlerinde, model eğitilmeden önce çalıştırılabilir.
 
 ## Kod ve veri erişilebilirliği
 
-Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`34`, sırayla çalıştırılır). Veri, PhysioNet'ten Open Data Commons Open Database License altında açık olarak erişilebilir [2].
+Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`36`, sırayla çalıştırılır; kayıt uzunluğu kontrolü `python -m sepsisai.shortcut_check` ile çalışır). Veri, PhysioNet'ten Open Data Commons Open Database License altında açık olarak erişilebilir [2].
 
 ## Kaynaklar
 
