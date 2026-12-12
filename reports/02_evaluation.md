@@ -18,6 +18,16 @@
 | qSOFA (2 components) |        2    |            0.013 |     0.018 |   0.576 |   0.023 |          3.714 |                         0.891 |
 | Shock index          |        1.02 |            0.025 |     0.028 |   0.57  |   0.025 |          7.422 |                         1.781 |
 
+## Same hospital: tuned on A's validation set, reported on A's test set (A → A)
+
+| method               |   threshold |   tuning_utility |   utility |   auroc |   auprc |   alarm_rate_% |   alarm_hours_per_patient_day |
+|:---------------------|------------:|-----------------:|----------:|--------:|--------:|---------------:|------------------------------:|
+| Never alarm          |       0.5   |            0     |     0     |   0.5   |   0.022 |          0     |                         0     |
+| Alarm every hour     |       0.5   |           -0.322 |    -0.309 |   0.5   |   0.022 |        100     |                        24     |
+| SIRS                 |       2     |            0.102 |     0.053 |   0.607 |   0.03  |         34.956 |                         8.389 |
+| qSOFA (2 components) |       2     |            0.012 |     0.018 |   0.562 |   0.026 |          4.33  |                         1.039 |
+| Shock index          |       0.979 |            0.031 |     0.014 |   0.526 |   0.025 |         10.292 |                         2.47  |
+
 ## External validation: hospital B
 
 | method               |   threshold |   tuning_utility |   utility |   auroc |   auprc |   alarm_rate_% |   alarm_hours_per_patient_day |

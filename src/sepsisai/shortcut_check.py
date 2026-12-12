@@ -3,7 +3,7 @@
 In PhysioNet/CinC 2019 the records of septic patients end a few hours after sepsis onset, while non-septic
 patients stay until discharge. Being still recorded after many hours then reveals the outcome, and a model can score
 well by learning only how long the patient has been there (see reports/09_shortcut_impact.md). This module checks
-any dataset of hourly records (one row per patient per time step, with a 0/1 label per row) for the same leak,
+any dataset of hourly records (one row per patient per time step, with a 0/1 label per row) for the same shortcut,
 before a model is trained on it.
 
 It measures four things:
@@ -21,7 +21,7 @@ It measures four things:
 Each measure is turned into a flag when it passes a threshold (constants below), and the flags into a verdict:
 two or more flags "likely", one "possible", none "not detected". The suggested evaluation horizon H is the first time
 step t at which the positive share among patients still recorded at step t exceeds SAFE_ENRICHMENT times the
-overall share: evaluating only each patient's first H steps keeps the leak small.
+overall share: evaluating only each patient's first H steps keeps the shortcut small.
 
 Use:
   from sepsisai.shortcut_check import check
