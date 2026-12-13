@@ -125,7 +125,7 @@ streamlit run app/panel.py
 **Check your own hourly dataset for the shortcut,** without training a model (one row per patient per time step, with a 0/1 label):
 
 ```bash
-pip install -e .
+pip install -e ".[check]"
 python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --label SepsisLabel --out out/
 ```
 
