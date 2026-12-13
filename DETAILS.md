@@ -22,7 +22,7 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 🏥 | **A new hospital costs a lot** | Same A-trained model: 0.422 on hospital A, **0.262** on unseen hospital B |
 | 🔍 | **SHAP revealed a dataset shortcut** | 83% of patients still recorded at hour 72 are septic; "hours in ICU" is the top reason for **40%** of alarms |
 | 📉 | **Full-record scores are optimistic** | First 48 h: 0.451 → **0.234**; on hospital B 0.012, no better than SIRS (0.023) |
-| 🌍 | **The shortcut comes from how the dataset was prepared** | The same check finds nothing on PhysioNet 2012 and only a faint pattern in real eICU stays (enrichment 2.4× vs. **11.5×**) |
+| 🌍 | **The shortcut comes from how the dataset was prepared** | The same check finds nothing on PhysioNet 2012; in real eICU stays, even with a sepsis label, only a much weaker pattern (enrichment 3.3× vs. **11.5×**; septic records continue 64 h after the first label, not 9 h) |
 | 🔎 | **A reusable check finds the shortcut without a model** | From labels and record lengths alone: time-only AUROC 0.70, verdict *likely*; suggests the first **49 h**, close to the 48 h chosen by hand |
 | 🏆 | **The challenge winner uses the same shortcut** | Its submitted model ranks "hours in ICU" first (30% of gain); retrained on our splits: 0.443 → **0.224** in the first 48 h |
 | 💓 | **...but the physiological signal is real** | With ICU time held constant, AUROC stays at **0.79–0.84**; "hour only" scores 0.48–0.56 |
@@ -62,7 +62,7 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 19 | **Equalizing false alarms per unit balances the burden** | Thresholds that give each ICU type the same false-alarm rate, chosen on B data: spread 24 → 3 points, utility +0.013 [0.003, 0.022]; utility-maximizing per-unit thresholds do not help, and thresholds from hospital A backfire |
 | 20 | **The challenge-winning method relies on the same shortcut** | Re-implemented (258/258 alarms match the team's own output) and retrained: ICULOS drives 57% of its alarms, 0.443 → 0.224 in the first 48 h; on B's first 48 h it keeps more signal than our models (0.085 vs. 0.012, +0.070 [0.050, 0.091]) |
 | 21 | **The shortcut can be found without a model** | A model-free check (time-only AUROC 0.70, enrichment 11.5×, 90% of septic records stop ≤ 9 h after the first positive label) flags both hospitals; median stay (38 vs. 39 h) would miss it; suggested horizon 49 h. On the first 48 h: AUROC 0.57, verdict *possible* |
-| 22 | **The shortcut is specific to how PhysioNet 2019 was prepared** | The same check on PhysioNet 2012 (records cut at 48 h): nothing (enrichment 1.0×); on real eICU stays (2,507, 126 deaths): out-of-sample time-only AUROC 0.45–0.57 vs. 0.70, enrichment 2.4× vs. 11.5× |
+| 22 | **The shortcut is specific to how PhysioNet 2019 was prepared** | The same check on PhysioNet 2012 (records cut at 48 h): nothing (enrichment 1.0×); on real eICU stays (2,507, 126 deaths): out-of-sample time-only AUROC 0.45–0.57 vs. 0.70, enrichment 2.4× vs. 11.5×; with a Sepsis-3-style eICU label: enrichment 3.3×, septic records continue 64 h after the first label (PhysioNet 2019: 9 h) |
 
 </details>
 
@@ -573,6 +573,7 @@ The check was run on two more open PhysioNet datasets (only stay lengths and out
 
 - **A clean negative control:** on PhysioNet 2012, where every record covers the same 48 hours, the check finds nothing.
 - **Real ICU stays show only a faint version:** in eICU, stays that end in death are a little longer (40 vs. 36 h), but time does not separate the labels out of sample and enrichment reaches only 2.4× after ~200 hours.
+- **Same disease, natural records:** with a Sepsis-3-style label built like PhysioNet 2019's (first antibiotic order + a partial SOFA rise of ≥ 2; 109 septic stays), septic eICU stays are clearly longer (66 vs. 35 h), so the check says *possible* (enrichment 3.3×, out-of-sample AUROC 0.63). But septic records continue a median of 64 h after the first label, not 9 h.
 - **So the shortcut comes from how PhysioNet 2019 was prepared.** Death ends an ICU stay; sepsis onset does not. Yet septic records in PhysioNet 2019 stop ~3 hours after onset, which ties record length to the label about five times more strongly than anything in natural ICU records.
 
 </details>

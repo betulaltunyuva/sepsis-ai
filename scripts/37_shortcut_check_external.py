@@ -38,6 +38,9 @@ FILES = {
     "challenge2012/set-a.tar.gz": "https://physionet.org/files/challenge-2012/1.0.0/set-a.tar.gz",
     "challenge2012/Outcomes-a.txt": "https://physionet.org/files/challenge-2012/1.0.0/Outcomes-a.txt",
     "eicu_demo/patient.csv.gz": "https://physionet.org/files/eicu-crd-demo/2.0.1/patient.csv.gz",
+    "eicu_demo/medication.csv.gz": "https://physionet.org/files/eicu-crd-demo/2.0.1/medication.csv.gz",
+    "eicu_demo/lab.csv.gz": "https://physionet.org/files/eicu-crd-demo/2.0.1/lab.csv.gz",
+    "eicu_demo/vitalAperiodic.csv.gz": "https://physionet.org/files/eicu-crd-demo/2.0.1/vitalAperiodic.csv.gz",
 }
 DECOMPENSATION_HOURS = 24
 BOOTSTRAP = 200
@@ -123,6 +126,55 @@ def cross_fitted_time_auroc(df: pd.DataFrame, id_col: str, label_col: str, time_
                                              round(float(np.percentile(boot, 97.5)), 4))}
 
 
+ANTIBIOTICS = ("CILLIN", "CEF", "PENEM", "VANCOMYCIN", "MICIN", "MYCIN", "FLOXACIN", "CYCLINE", "METRONIDAZOLE",
+               "SULFAMETHOXAZOLE", "BACTRIM", "LINEZOLID", "DAPTOMYCIN", "AZTREONAM", "COLISTIN", "TAZOBACTAM",
+               "ZOSYN", "UNASYN", "ROCEPHIN", "FLAGYL", "LEVAQUIN", "CIPRO")
+NOT_ANTIBIOTIC = ("ERYTHROMYCIN OPHTH", "OPHTH", "TOPICAL", "OINT", "CREAM", "BACITRACIN", "NEOMYCIN", "MUPIROCIN")
+
+
+def eicu_sepsis(stays: pd.DataFrame) -> pd.DataFrame:
+    """Hourly Sepsis-3-style label for the eICU demo, built the way the PhysioNet 2019 label was: suspected
+    infection and an acute rise of at least 2 points in a partial SOFA score within 48 hours before to 24 hours after
+    it; onset is the earlier of the two times, and the label is 1 from 6 hours before onset to the end of the stay.
+    The demo's culture table is almost empty, so suspected infection is the first systemic antibiotic order. The SOFA
+    score uses platelets, bilirubin, creatinine and mean arterial pressure < 70 mmHg, as in the PhysioNet 2019
+    features (no PaO2, GCS, urine output or vasopressor doses)."""
+    med = pd.read_csv(EXTERNAL / "eicu_demo/medication.csv.gz",
+                      usecols=["patientunitstayid", "drugstartoffset", "drugname", "routeadmin", "drugordercancelled"])
+    name = med["drugname"].fillna("").str.upper() + " " + med["routeadmin"].fillna("").str.upper()
+    is_ab = name.str.contains("|".join(ANTIBIOTICS)) & ~name.str.contains("|".join(NOT_ANTIBIOTIC))
+    is_ab &= med["drugordercancelled"].fillna("No").ne("Yes")
+    t_inf = med[is_ab].groupby("patientunitstayid")["drugstartoffset"].min() / 60
+
+    lab = pd.read_csv(EXTERNAL / "eicu_demo/lab.csv.gz", usecols=["patientunitstayid", "labresultoffset", "labname", "labresult"])
+    lab = lab[lab["labname"].isin(["platelets x 1000", "total bilirubin", "creatinine"])].dropna(subset=["labresult"])
+    vit = pd.read_csv(EXTERNAL / "eicu_demo/vitalAperiodic.csv.gz",
+                      usecols=["patientunitstayid", "observationoffset", "noninvasivemean"]).dropna()
+    obs = pd.concat([
+        lab.rename(columns={"labresultoffset": "minute", "labname": "var", "labresult": "value"}),
+        vit.rename(columns={"observationoffset": "minute", "noninvasivemean": "value"}).assign(var="map"),
+    ])
+    obs = obs[obs["patientunitstayid"].isin(stays["id"])]
+    obs["hour"] = (obs["minute"] // 60).astype(int).clip(lower=0)
+    wide = obs.pivot_table(index=["patientunitstayid", "hour"], columns="var", values="value", aggfunc="last")
+    grid = stays.set_index(["id", "hour"]).index
+    wide = wide.reindex(grid).groupby(level=0).ffill()
+
+    def pts(x, cuts, up=True):
+        return sum(((x > c) if up else (x < c)).astype(int) for c in cuts)
+    sofa = (pts(wide["platelets x 1000"], [150, 100, 50, 20], up=False) + pts(wide["total bilirubin"], [1.2, 2, 6, 12])
+            + pts(wide["creatinine"], [1.2, 2, 3.5, 5]) + (wide["map"] < 70).astype(int))
+    rise = sofa - sofa.groupby(level=0).transform(lambda s: s.rolling(24, min_periods=1).min())
+    hours = pd.Series(grid.get_level_values(1), index=grid)
+    stay_ids = pd.Series(grid.get_level_values(0), index=grid)
+    inf = stay_ids.map(t_inf)
+    in_window = (rise >= 2) & (hours >= inf - 48) & (hours <= inf + 24)
+    t_sofa = hours[in_window].groupby(level=0).min()
+    onset = pd.concat([t_inf.reindex(t_sofa.index), t_sofa], axis=1).min(axis=1)
+    label = (hours >= stay_ids.map(onset) - 6).astype(int).to_numpy()
+    return stays.assign(sepsis=label)
+
+
 def main() -> None:
     download()
     c12 = challenge2012()
@@ -133,6 +185,7 @@ def main() -> None:
         "PhysioNet 2012 (in-hospital death, first 48 h)": (c12, "id", "label", "PhysioNet 2012: in-hospital death"),
         "eICU demo (decompensation, 24 h)": (eicu, "id", "decompensation", "eICU demo: decompensation (24 h)"),
         "eICU demo (ICU mortality, every hour)": (eicu, "id", "mortality", "eICU demo: ICU mortality"),
+        "eICU demo (sepsis, Sepsis-3-style)": (eicu_sepsis(eicu), "id", "sepsis", "eICU demo: sepsis (Sepsis-3-style)"),
     }
     results, ci = {}, {}
     for k, (d, i, y, short) in views.items():
@@ -144,11 +197,11 @@ def main() -> None:
         {k: r.summary() | {"time_auroc_cross_fitted": ci[k]} for k, r in results.items()}, indent=1), encoding="utf-8")
 
     surface = "#fcfcfb"
-    fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.2), facecolor=surface)
-    for ax, k in zip(axes, ["PhysioNet 2019 (sepsis)", "PhysioNet 2012 (in-hospital death, first 48 h)",
-                            "eICU demo (decompensation, 24 h)"]):
+    fig, axes = plt.subplots(2, 2, figsize=(13, 8.6), facecolor=surface)
+    for ax, k in zip(axes.ravel(), ["PhysioNet 2019 (sepsis)", "eICU demo (sepsis, Sepsis-3-style)",
+                                    "PhysioNet 2012 (in-hospital death, first 48 h)", "eICU demo (decompensation, 24 h)"]):
         figure(results[k], None, ax=ax)
-    fig.tight_layout(w_pad=3.5)
+    fig.tight_layout(w_pad=3.5, h_pad=2.5)
     fig.savefig(FIGURES_DIR / "shortcut_check_external.png", dpi=150, facecolor=surface)
     plt.close(fig)
     report(results, ci)
@@ -175,7 +228,8 @@ def report(results: dict, ci: dict) -> None:
                           for k, r in results.items()}, index=list(rows)).to_markdown()
     p19, p12 = results["PhysioNet 2019 (sepsis)"], results["PhysioNet 2012 (in-hospital death, first 48 h)"]
     dec, mort = results["eICU demo (decompensation, 24 h)"], results["eICU demo (ICU mortality, every hour)"]
-    k19, k12, kd, km = list(results)
+    sep = results["eICU demo (sepsis, Sepsis-3-style)"]
+    k19, k12, kd, km, ks = list(results)
     lines = [
         "# 17. The Shortcut Check on Other ICU Datasets",
         "",
@@ -198,6 +252,9 @@ def report(results: dict, ci: dict) -> None:
         "hospitals, whole stays from admission to discharge or death | **Decompensation:** label 1 in the 24 hours "
         "before death in the ICU, a widely used benchmark task [Harutyunyan et al. 2019]; and **ICU mortality** on "
         "every hour |",
+        "| *(same eICU stays)* | | **Sepsis, Sepsis-3-style:** the PhysioNet 2019 recipe (suspected infection and a "
+        "rise of at least 2 points in a partial SOFA score within 48 h before to 24 h after it; label from 6 h before "
+        "onset to the end of the stay), with the first systemic antibiotic order as suspected infection |",
         "",
         "PhysioNet 2012 is a negative control: a fixed record length leaves nothing for record length to reveal. eICU shows what natural "
         "ICU records look like when they end at discharge or death. The check's time-only AUROC is in-sample (each hour "
@@ -229,17 +286,28 @@ def report(results: dict, ci: dict) -> None:
         f"Yet PhysioNet 2019's septic records stop about 3 hours after onset (90% within {p19.tail_p90:.0f} hours of "
         "the first positive label), which ties record length to the label far more strongly than the natural end of a "
         "stay does in eICU. The strength of the shortcut comes from how the records were cut, not from ICU care itself.",
-        f"4. **Suggested horizons differ accordingly:** first {p19.suggested_horizon} hours for PhysioNet 2019, "
-        f"first {dec.suggested_horizon} hours for eICU (where only a few long stays exceed 2× enrichment), none for "
-        "PhysioNet 2012.",
+        f"4. **The same disease in natural records: a real but much weaker pattern.** With a Sepsis-3-style label "
+        f"({sep.positives} of {sep.patients:,} stays septic), septic stays in eICU are clearly longer (median "
+        f"{sep.stay_positive:.0f} vs. {sep.stay_negative:.0f} hours), as a challenge entry suspected for ICU care in "
+        f"general. Record length therefore does carry some sepsis signal in real ICUs: cross-fitted time-only AUROC "
+        f"{ci_text(ks)}, enrichment {sep.max_enrichment:.1f}× after {sep.max_enrichment_step} hours, verdict "
+        f"*{sep.verdict}*. But it is far weaker than in PhysioNet 2019 (enrichment {sep.max_enrichment:.1f}× vs. "
+        f"{p19.max_enrichment:.1f}×), and the tail shows why: septic eICU records continue for a median of "
+        f"{sep.tail_median:.0f} hours after the first positive label, PhysioNet 2019's for {p19.tail_median:.0f}. "
+        "Longer stays are a clinical effect; records that stop within hours of onset are not.",
+        f"5. **Suggested horizons differ accordingly:** first {p19.suggested_horizon} hours for PhysioNet 2019, "
+        f"first {sep.suggested_horizon} hours for eICU sepsis and {dec.suggested_horizon} for eICU decompensation, "
+        "none for PhysioNet 2012.",
         "",
         "## Limits",
         "",
         "- The eICU demo is small (126 deaths); its intervals are wide, and enrichment at late hours rests on about "
         "100 stays. On such data the check's in-sample AUROC overstates the time signal (see the table); the "
         "cross-fitted value is the fairer one.",
-        "- eICU was checked for death, not for sepsis; deriving Sepsis-3 labels for eICU would allow a like-for-like "
-        "comparison.",
+        f"- The eICU sepsis label is an approximation: the demo's culture table is almost empty, so suspected "
+        f"infection is the first systemic antibiotic order (matched by drug name), and the SOFA score has no "
+        f"respiratory, neurological or vasopressor components. Only {sep.positives} stays are septic, many of them "
+        "from admission (antibiotics started on the first day), so the late-hour estimates rest on few patients.",
         f"- The tail measure depends on how a label is defined: for the 24-hour decompensation label the record "
         f"always ends {dec.tail_median:.0f} hours after the first positive hour, because death ends the stay. "
         "That is how the task is built, not a shortcut, and it stays below the flag only because the threshold is "

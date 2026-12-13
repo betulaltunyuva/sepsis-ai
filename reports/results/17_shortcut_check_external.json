@@ -94,5 +94,30 @@
     0.6378
    ]
   }
+ },
+ "eICU demo (sepsis, Sepsis-3-style)": {
+  "name": "eICU demo: sepsis (Sepsis-3-style)",
+  "patients": 2507,
+  "positives": 109,
+  "positive_rate": 4.35,
+  "stay_positive": 66.0,
+  "stay_negative": 35.0,
+  "tail_median": 64.0,
+  "tail_p90": 221.60000000000002,
+  "time_auroc": 0.6481,
+  "max_enrichment": 3.33,
+  "max_enrichment_step": 168,
+  "suggested_horizon": 53,
+  "flags": [
+   "Among patients still recorded at step 168, positives are 3.3\u00d7 as common as overall (\u2265 3\u00d7)."
+  ],
+  "verdict": "possible",
+  "time_auroc_cross_fitted": {
+   "auroc": 0.6299,
+   "ci": [
+    0.4908,
+    0.6669
+   ]
+  }
  }
 }

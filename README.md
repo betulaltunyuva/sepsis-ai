@@ -74,7 +74,7 @@ The project did not stop at a good score. It followed the evidence:
 | 🔍 | **SHAP revealed a dataset shortcut** | 83% of patients still recorded at hour 72 are septic; "hours in ICU" is the top reason for **40%** of alarms |
 | 📉 | **Full-record scores are optimistic** | First 48 h: 0.451 → **0.234**; on hospital B 0.012, no better than SIRS (0.023) |
 | 🏆 | **The challenge winner uses the same shortcut** | Its submitted model ranks "hours in ICU" first (30% of gain); retrained on our splits: 0.443 → **0.224** in the first 48 h |
-| 🌍 | **The shortcut comes from how the dataset was prepared** | The same check finds nothing on PhysioNet 2012 and only a faint pattern in real eICU stays (enrichment 2.4× vs. **11.5×**) |
+| 🌍 | **The shortcut comes from how the dataset was prepared** | The same check finds nothing on PhysioNet 2012; in real eICU stays, even with a sepsis label, only a much weaker pattern (enrichment 3.3× vs. **11.5×**; septic records continue 64 h after the first label, not 9 h) |
 | 💓 | **...but the physiological signal is real** | With ICU time held constant, AUROC stays at **0.79–0.84**; "hour only" scores 0.48–0.56 |
 | 🧪 | **Removing the shortcut does not fix transfer** | Four shortcut-free variants, 3 seeds: 0.009–0.036 on hospital B vs. 0.023 for SIRS |
 | 🔧 | **Fine-tuning with local data does** | B's first 48 h: 0.023 → **0.134** (5,000 B patients) → **0.173** (10,000), above the model's home score (0.149) |
