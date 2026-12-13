@@ -28,12 +28,13 @@ This document keeps in one place what has been done so far, which decisions were
 **Data:** PhysioNet / Computing in Cardiology Challenge 2019. Two hospitals (A and B), 40,336 ICU patients, 1,552,210 hourly records, 40 variables per hour.
 
 **What the project produced:**
-- A 32-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/32`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
+- A 37-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/37`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
 - A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); live on Streamlit Community Cloud at https://sepsisai-demo.streamlit.app (`app/requirements.txt`)
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
-- 14 reports (`reports/`) and a paper draft in English and Turkish (`paper/`)
-- An interactive three-tab ICU dashboard (`app/panel.py`)
-- 48 automated tests (`tests/`)
+- 17 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
+- An interactive four-tab ICU dashboard (`app/panel.py`)
+- 58 automated tests (`tests/`), run on every push
+- A reusable, model-free record-length shortcut check (`python -m sepsisai.shortcut_check`), tested on two more open ICU datasets
 
 **Main results** (normalized utility; 1 = perfect, 0 = never alarming; 95% confidence interval in brackets):
 
@@ -338,6 +339,8 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Fact and clinical check (12 December 2026):** all 27 references were checked against Crossref, PubMed and arXiv (authors, title, journal, year, volume, pages); every in-text citation resolves and every reference is cited. Every number in the paper was matched against the reports, result files or the data. Read with a clinician's eye, the paper gained: the exact clinical rules (SIRS criteria, two-component qSOFA, partial SOFA and which components the data lack), a qSOFA row in Table 2 (A → A computed by `scripts/05_baselines.py`, now also in report 02), the Sepsis-3 label criteria in more detail (suspected infection from cultures and antibiotics, SOFA rise of at least 2 points), a reference for the benefit of early treatment (Seymour et al., NEJM 2017, replacing the README's overstated "every hour increases mortality"), and a limitation on partial scores and missing treatment data. "Leak" was replaced by "shortcut" throughout, since the paper itself explains that the record-length effect is not leakage in the strict sense.
 
+**Shorter README (13 December 2026):** the README had grown past 900 lines. It now holds the overview (about 190 lines: demo, key findings, the story in four figures, getting started, the paper and documents, limitations); everything else moved unchanged to [DETAILS.md](DETAILS.md). Stale step counts (31/32 steps) were corrected to 37.
+
 **Preprint kit (12 December 2026):** `paper/build_pdf.py` turns both papers into print-ready A4 PDFs (embedded, numbered figures; repository links turned into GitHub links; the note to the author removed) through headless Edge/Chrome, since no TeX is installed. An ethics statement was added to both papers. `paper/SUBMISSION.md` lists what is still needed (affiliation, funding and competing-interest statements), compares medRxiv and arXiv, and gives a 1,741-character abstract for the submission forms.
 
 **TRIPOD+AI (12 December 2026):** the paper was checked item by item against the TRIPOD+AI reporting guideline (Collins et al., BMJ 2024). Gaps were filled in both papers: setting, eligibility, missing dates and treatments, how the label was derived (2.1); a new Table 1 with patient characteristics and missingness by hospital (tables renumbered 2–6); patients and septic patients in every split; sample size; missing-data handling, class imbalance, fixed LightGBM settings and model output (2.3); protocol, registration and patient-involvement statements. `paper/TRIPOD_AI_checklist.md` (and its PDF) maps every item to the manuscript; funding and competing interests are left for the author to declare.
@@ -398,7 +401,7 @@ This document keeps in one place what has been done so far, which decisions were
 **Libraries:** pandas, pyarrow, scikit-learn, LightGBM, PyTorch (CPU), Streamlit, Plotly, matplotlib/seaborn, pytest
 
 **Running:**
-- All steps and setup: [README.md](README.md)
+- Overview: [README.md](README.md); all steps and setup: [DETAILS.md](DETAILS.md)
 - Dashboard: **F5** in VS Code ("SepsisAI dashboard") or `streamlit run app/panel.py` → `http://localhost:8501`
 - Tests: the Testing tab in VS Code or `pytest tests`
 
