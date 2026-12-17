@@ -28,10 +28,10 @@ This document keeps in one place what has been done so far, which decisions were
 **Data:** PhysioNet / Computing in Cardiology Challenge 2019. Two hospitals (A and B), 40,336 ICU patients, 1,552,210 hourly records, 40 variables per hour.
 
 **What the project produced:**
-- A 37-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/37`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
+- A 38-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/38`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
 - A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); live on Streamlit Community Cloud at https://sepsisai-demo.streamlit.app (`app/requirements.txt`)
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
-- 17 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
+- 18 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
 - An interactive four-tab ICU dashboard (`app/panel.py`)
 - 58 automated tests (`tests/`), run on every push
 - A reusable, model-free record-length shortcut check (`python -m sepsisai.shortcut_check`), tested on two more open ICU datasets
@@ -339,6 +339,8 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Fact and clinical check (12 December 2026):** all 27 references were checked against Crossref, PubMed and arXiv (authors, title, journal, year, volume, pages); every in-text citation resolves and every reference is cited. Every number in the paper was matched against the reports, result files or the data. Read with a clinician's eye, the paper gained: the exact clinical rules (SIRS criteria, two-component qSOFA, partial SOFA and which components the data lack), a qSOFA row in Table 2 (A → A computed by `scripts/05_baselines.py`, now also in report 02), the Sepsis-3 label criteria in more detail (suspected infection from cultures and antibiotics, SOFA rise of at least 2 points), a reference for the benefit of early treatment (Seymour et al., NEJM 2017, replacing the README's overstated "every hour increases mortality"), and a limitation on partial scores and missing treatment data. "Leak" was replaced by "shortcut" throughout, since the paper itself explains that the record-length effect is not leakage in the strict sense.
 
+**Decision-curve analysis (17 December 2026):** `scripts/38_decision_curve.py` → [reports/18_decision_curve.md](reports/18_decision_curve.md). Net benefit [Vickers & Elkin 2006] of hourly decisions on the first 48 hours, from the saved LightGBM predictions (no retraining), against alarming on every hour, on none and SIRS ≥ 2, with patient-level bootstrap intervals. Internally the model beats both defaults for thresholds 0.5–7.5%, on hospital B only for 0.75–4%; SIRS ≥ 2 is useful only below ~2%. Added as Section 3.8 (reference 28) in both papers, finding 23 and a key finding in the README; roadmap item checked.
+
 **eICU with a sepsis label (13 December 2026):** script 37 now also builds a Sepsis-3-style hourly label for the eICU demo the way the PhysioNet 2019 label was built (first systemic antibiotic order as suspected infection, since the demo's culture table is almost empty; a partial SOFA rise of at least 2 points within 48 h before to 24 h after it; label from 6 h before onset). 109 of 2,507 stays are septic. Septic stays are clearly longer (66 vs. 35 h), so the check says *possible* (enrichment 3.3×, cross-fitted AUROC 0.63 [0.49–0.67]), but septic records continue 64 h after the first label, against 9 h in PhysioNet 2019. Longer stays are a clinical effect; records stopping within hours of onset are not. Added to report 17, both papers and the README.
 
 **Shorter README (13 December 2026):** the README had grown past 900 lines. It now holds the overview (about 190 lines: demo, key findings, the story in four figures, getting started, the paper and documents, limitations); everything else moved unchanged to [DETAILS.md](DETAILS.md). Stale step counts (31/32 steps) were corrected to 37.
@@ -411,7 +413,7 @@ This document keeps in one place what has been done so far, which decisions were
 
 ```
 app/panel.py                 Streamlit dashboard (3 tabs)
-scripts/01-37                steps that run in order
+scripts/01-38                steps that run in order
 src/sepsisai/
   config.py                  paths, variable lists, seed
   features.py                194 hourly features + feature display names (EN/TR)
@@ -427,7 +429,7 @@ src/sepsisai/
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
 tests/                       58 tests
-reports/                     17 reports, figures, result files
+reports/                     18 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split
 data/, models/               data and models (not in Git)

@@ -1,0 +1,154 @@
+{
+ "internal": {
+  "patients": 6051,
+  "hours": 212250,
+  "prevalence_%": 1.19,
+  "model_beats_defaults_ci_above_zero": [
+   0.005,
+   0.075
+  ],
+  "sirs_positive_up_to": 0.02,
+  "at": {
+   "0.01": {
+    "model": 0.00636,
+    "treat_all": 0.00194,
+    "sirs": 0.00303,
+    "model_minus_best_default": [
+     0.00442,
+     0.00383,
+     0.00492
+    ],
+    "model_minus_sirs": [
+     0.00334,
+     0.00258,
+     0.00407
+    ],
+    "net_true_positives_per_1000_hours": 6.36
+   },
+   "0.02": {
+    "model": 0.00383,
+    "treat_all": -0.00824,
+    "sirs": 4e-05,
+    "model_minus_best_default": [
+     0.00383,
+     0.00284,
+     0.00476
+    ],
+    "model_minus_sirs": [
+     0.00379,
+     0.00311,
+     0.00445
+    ],
+    "net_true_positives_per_1000_hours": 3.83
+   },
+   "0.05": {
+    "model": 0.00104,
+    "treat_all": -0.04008,
+    "sirs": -0.00929,
+    "model_minus_best_default": [
+     0.00104,
+     0.00048,
+     0.00156
+    ],
+    "model_minus_sirs": [
+     0.01033,
+     0.00954,
+     0.01115
+    ],
+    "net_true_positives_per_1000_hours": 1.04
+   },
+   "0.10": {
+    "model": 0.00012,
+    "treat_all": -0.09786,
+    "sirs": -0.02622,
+    "model_minus_best_default": [
+     0.00012,
+     -0.00017,
+     0.00042
+    ],
+    "model_minus_sirs": [
+     0.02635,
+     0.02523,
+     0.02763
+    ],
+    "net_true_positives_per_1000_hours": 0.12
+   }
+  }
+ },
+ "external": {
+  "patients": 20000,
+  "hours": 695090,
+  "prevalence_%": 0.95,
+  "model_beats_defaults_ci_above_zero": [
+   0.0075,
+   0.04
+  ],
+  "sirs_positive_up_to": 0.0175,
+  "at": {
+   "0.01": {
+    "model": 0.00213,
+    "treat_all": -0.00052,
+    "sirs": 0.00192,
+    "model_minus_best_default": [
+     0.00213,
+     0.00172,
+     0.00247
+    ],
+    "model_minus_sirs": [
+     0.00021,
+     -0.00013,
+     0.00053
+    ],
+    "net_true_positives_per_1000_hours": 2.13
+   },
+   "0.02": {
+    "model": 0.00077,
+    "treat_all": -0.01073,
+    "sirs": -0.00058,
+    "model_minus_best_default": [
+     0.00077,
+     0.00053,
+     0.00106
+    ],
+    "model_minus_sirs": [
+     0.00135,
+     0.00103,
+     0.00171
+    ],
+    "net_true_positives_per_1000_hours": 0.77
+   },
+   "0.05": {
+    "model": 5e-05,
+    "treat_all": -0.04264,
+    "sirs": -0.00842,
+    "model_minus_best_default": [
+     5e-05,
+     -5e-05,
+     0.00016
+    ],
+    "model_minus_sirs": [
+     0.00846,
+     0.00806,
+     0.00888
+    ],
+    "net_true_positives_per_1000_hours": 0.05
+   },
+   "0.10": {
+    "model": -5e-05,
+    "treat_all": -0.10057,
+    "sirs": -0.02263,
+    "model_minus_best_default": [
+     -5e-05,
+     -9e-05,
+     1e-05
+    ],
+    "model_minus_sirs": [
+     0.02258,
+     0.02204,
+     0.02316
+    ],
+    "net_true_positives_per_1000_hours": -0.05
+   }
+  }
+ }
+}
