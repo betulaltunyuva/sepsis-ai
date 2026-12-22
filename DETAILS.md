@@ -708,7 +708,7 @@ pip install -e .
 | 30 | `python scripts/30_unit_thresholds.py` | Three alarm-threshold rules per ICU unit, 3 seeds, 1,000–10,000 local B patients | 47 min |
 | 31 | `python scripts/31_report_unit_thresholds.py` | → `reports/14_unit_thresholds.md` and its figure | sec |
 | 32 | `python scripts/32_panel_unit_thresholds.py` | Per-unit alarm thresholds for the dashboard (both models and alarm rules); then re-run step 25 to add them to the demo | 1 min |
-| 33 | `python scripts/33_challenge_winner.py` | The challenge-winning method: fidelity check against the team's model, retraining on our splits (3 seeds, 2 setups), horizons, SHAP; downloads 13 MB once | 20 min |
+| 33 | `python scripts/33_challenge_winner.py` | The challenge-winning method: fidelity check against the team's model, retraining on our splits (3 seeds, 2 setups), horizons, SHAP; downloads 13 MB once and checks its SHA-256 | 20 min |
 | 34 | `python scripts/34_report_challenge_winner.py` | → `reports/15_challenge_winner.md` and its figure | sec |
 | 35 | `python scripts/35_shortcut_tab_data.py` | Data for the dashboard's shortcut tab → `demo/shortcut.json` (17 kB) | 10 sec |
 | 36 | `python scripts/36_shortcut_check.py` | The record-length shortcut check on both hospitals → `reports/16_shortcut_check.md` and its figure | 15 sec |

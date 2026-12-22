@@ -21,6 +21,7 @@ Output: reports/results/15_challenge_winner.json
 Run:  python scripts/33_challenge_winner.py   (~40 min; downloads 13 MB on the first run)
 """
 
+import hashlib
 import io
 import json
 import struct
@@ -51,6 +52,9 @@ from sepsisai.stats import bootstrap_utility, compare, summarize
 RESULTS_DIR = REPORTS_DIR / "results"
 WINNER_FEATURES = PROCESSED_DIR / "winner_features.parquet"
 ARCHIVE_URL = "https://physionet.org/files/challenge-2019/1.0.0/sources/CanIgetyoursignature.zip"
+# SHA-256 of the archive as first downloaded; the model it holds reproduced all 258 of the team's saved hourly
+# outputs. PhysioNet's checksum list does not cover the sources, so the pin guards later downloads and the cache.
+ARCHIVE_SHA256 = "30b571d6bfd6b3f76bd31af649c4edce372d918389160d25ef65729014df5be1"
 SUBMISSION = "CanIgetyoursignature/physionet_submission_6/"
 SEEDS = [SEED, 7, 123]
 HORIZONS = [24, 36, 48, 60, None]
@@ -72,7 +76,13 @@ def submitted_model() -> dict:
     path = CACHE_DIR / "CanIgetyoursignature.zip"
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(ARCHIVE_URL, path)
+        part = path.with_suffix(".part")
+        urllib.request.urlretrieve(ARCHIVE_URL, part)
+        part.replace(path)
+    # Check before reading: the model file is parsed by LightGBM's C++ code, which does not validate every field
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != ARCHIVE_SHA256:
+        raise RuntimeError(f"{path} has SHA-256 {digest}, expected {ARCHIVE_SHA256}; delete it and download again")
     with zipfile.ZipFile(path) as z:
         blob = z.read(SUBMISSION + "models/submissions/submission_6_files/clf.pickle")
         threshold_bytes = z.read(SUBMISSION + "models/submissions/submission_6_files/threshold.pickle")
