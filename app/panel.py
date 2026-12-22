@@ -33,9 +33,18 @@ from plotly.subplots import make_subplots
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from sepsisai.config import DATASET_PARQUET, FEATURES_PARQUET, FIGURES_DIR, MODELS_DIR, REPORTS_DIR  # noqa: E402
-from sepsisai.dashboard import (CATEGORIES, DEMO_DIR, UNITS, apply_policy, overview_metrics,  # noqa: E402
-                                patient_summary as summarize, patient_units, row_thresholds, threshold_for,
-                                unit_thresholds_for)
+from sepsisai.dashboard import (  # noqa: E402
+    CATEGORIES,
+    DEMO_DIR,
+    UNITS,
+    apply_policy,
+    overview_metrics,
+    patient_units,
+    row_thresholds,
+    threshold_for,
+    unit_thresholds_for,
+)
+from sepsisai.dashboard import patient_summary as summarize
 from sepsisai.features import feature_label  # noqa: E402
 
 RESULTS_DIR = REPORTS_DIR / "results"

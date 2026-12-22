@@ -21,3 +21,6 @@ Thumbs.db
 
 # Paper build: keep the PDFs, not the intermediate HTML
 paper/build/*.html
+
+# Test coverage data
+.coverage
