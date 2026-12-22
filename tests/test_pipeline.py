@@ -18,7 +18,7 @@ def test_every_script_appears_once():
 
 @pytest.mark.parametrize("step, needs", [
     (16, [13, 14, 17, 19, 21]), (23, [13, 14, 17, 19, 21]), (24, [13, 14, 17, 19, 21]),
-    (25, [6, 8, 13, 32, 35]), (9, [8]), (11, [10]), (34, [33]), (38, [8, 5]),
+    (25, [6, 8, 13, 32, 35]), (9, [8]), (11, [10]), (34, [33]), (38, [8, 5]), (39, [8]),
 ])
 def test_dependencies_run_first(step, needs):
     for n in needs:

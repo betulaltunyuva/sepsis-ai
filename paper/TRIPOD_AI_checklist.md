@@ -26,7 +26,7 @@ Where each item of the TRIPOD+AI reporting guideline for prediction model studie
 | 11 | Missing data | 2.1 (Table 1), 2.3 | Missingness by hospital in Table 1; no imputation for LightGBM, mean value plus masks for sequence models |
 | 12a | Use of data, partitioning | 2.2 | Patient-level 70/15/15 splits; hospital A only for external validation; hospital-B adaptation pool and test set (2.4) |
 | 12b | Handling of predictors | 2.3 | No transformation for trees; standardization for sequence models |
-| 12c | Model type, building steps, hyperparameters, internal validation | 2.3, 2.4 | Fixed, untuned hyperparameters; early stopping on validation data; challenge winner with its submitted parameters |
+| 12c | Model type, building steps, hyperparameters, internal validation | 2.3, 2.4, 3.9 | Hyperparameters fixed in advance, checked afterwards with a bounded search of 16 settings that did not change the conclusions; early stopping on validation data; challenge winner with its submitted parameters |
 | 12d | Heterogeneity across clusters | 2.2, 3.1–3.5 | Hospitals analysed separately (internal, A → A, A → B) |
 | 12e | Performance measures and model comparison | 2.2, 2.4 | Utility, AUROC, AUPRC, calibration, alarm burden; paired bootstrap |
 | 12f | Model updating | 2.4 | Threshold re-tuning, fine-tuning, local models, Platt and isotonic recalibration |

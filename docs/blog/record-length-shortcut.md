@@ -122,6 +122,6 @@ This is one dataset with two hospitals, and adaptation was tested on a single ne
 
 ---
 
-Everything here can be reproduced: the [code](https://github.com/betulaltunyuva/sepsis-ai) runs end to end with fixed seeds and 52 tests, and the [live demo](https://sepsisai-demo.streamlit.app) replays held-out patients hour by hour with the SHAP reasons behind each alarm. The full analysis, with confidence intervals for every number, is in the [paper draft](https://github.com/betulaltunyuva/sepsis-ai/blob/main/paper/SepsisAI_paper.md). Feedback and corrections are welcome as [GitHub issues](https://github.com/betulaltunyuva/sepsis-ai/issues).
+Everything here can be reproduced: the [code](https://github.com/betulaltunyuva/sepsis-ai) runs end to end with fixed seeds and 73 tests, and the [live demo](https://sepsisai-demo.streamlit.app) replays held-out patients hour by hour with the SHAP reasons behind each alarm. The full analysis, with confidence intervals for every number, is in the [paper draft](https://github.com/betulaltunyuva/sepsis-ai/blob/main/paper/SepsisAI_paper.md). Feedback and corrections are welcome as [GitHub issues](https://github.com/betulaltunyuva/sepsis-ai/issues).
 
 *Data: PhysioNet/CinC Challenge 2019 (Reyna et al., Critical Care Medicine 2020), ODbL license.*

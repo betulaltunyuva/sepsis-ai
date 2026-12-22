@@ -28,12 +28,12 @@ This document keeps in one place what has been done so far, which decisions were
 **Data:** PhysioNet / Computing in Cardiology Challenge 2019. Two hospitals (A and B), 40,336 ICU patients, 1,552,210 hourly records, 40 variables per hour.
 
 **What the project produced:**
-- A 38-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/38`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
+- A 39-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/39`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
 - A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); live on Streamlit Community Cloud at https://sepsisai-demo.streamlit.app (`app/requirements.txt`)
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
-- 18 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
+- 19 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
 - An interactive four-tab ICU dashboard (`app/panel.py`)
-- 72 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
+- 73 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
 - One command that runs all steps in dependency order (`python -m sepsisai.pipeline`)
 - A reusable, model-free record-length shortcut check (`python -m sepsisai.shortcut_check`), tested on two more open ICU datasets
 
@@ -340,6 +340,8 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Fact and clinical check (12 December 2026):** all 27 references were checked against Crossref, PubMed and arXiv (authors, title, journal, year, volume, pages); every in-text citation resolves and every reference is cited. Every number in the paper was matched against the reports, result files or the data. Read with a clinician's eye, the paper gained: the exact clinical rules (SIRS criteria, two-component qSOFA, partial SOFA and which components the data lack), a qSOFA row in Table 2 (A → A computed by `scripts/05_baselines.py`, now also in report 02), the Sepsis-3 label criteria in more detail (suspected infection from cultures and antibiotics, SOFA rise of at least 2 points), a reference for the benefit of early treatment (Seymour et al., NEJM 2017, replacing the README's overstated "every hour increases mortality"), and a limitation on partial scores and missing treatment data. "Leak" was replaced by "shortcut" throughout, since the paper itself explains that the record-length effect is not leakage in the strict sense.
 
+**Hyperparameter search (22 December 2026):** the second item of the same review. `scripts/39_tune_lgbm.py` → [reports/19_model_tuning.md](reports/19_model_tuning.md). 16 LightGBM settings (the fixed one plus 15 random draws from a grid; learning rate fixed) were trained on the internal training set and chosen by validation AUPRC; the fixed setting ranked 11th (0.136 vs. 0.145). The first attempt read the features as 64-bit numbers and peaked at 5.6 GB, so it was stopped; the search now builds a 32-bit matrix batch by batch (peak about 2.5 GB), is resumable, and runs under a watcher that stops it below 1.5 GB of free memory. Because 32-bit input changes LightGBM's bins, the fixed setting was also retrained the same way: that alone stopped at 48 instead of 120 trees and moved utility by −0.044 internally and +0.038 on hospital B (first 48 h), as much as tuning did. Under equal training the tuned setting was slightly better internally (+0.024) and the same on B (+0.001). Conclusions unchanged: the halving at 48 h and the hospital gap hold for every setting; the main model is kept. Lesson: single-run differences of a few hundredths should not be read as real; this repeats the lesson of stage 10 that single-seed bootstrap intervals do not measure training randomness.
+
 **Engineering checks (22 December 2026):** asked how a senior engineer would rate the project, the answer named missing infrastructure; this is the first item. (1) **Code checks:** `ruff` (pycodestyle, pyflakes, import order, bugbear, pyupgrade) now runs in CI. It found no real bug: nine "function uses loop variable" warnings were closures called within the same loop iteration; they now bind their variables explicitly. Unused imports and variables were removed and imports sorted. Report scripts rerun afterwards gave byte-identical outputs. (2) **Coverage:** CI reports test coverage; the package is at about 95%. The sequence-model training loop was untested (0%); a new test trains both models on toy data and checks learning, row order and reproducibility (now 94%). (3) **Pipeline runner:** `python -m sepsisai.pipeline` runs the 38 steps in dependency order (the numbering follows the order of writing, so steps 16, 23, 24 and 25 move), with `--from/--to`, `--only`, `--reports-only`, `--list` and `--dry-run`; tests check that every script appears once and that dependencies run first. 72 tests in total.
 
 **Decision-curve analysis (17 December 2026):** `scripts/38_decision_curve.py` → [reports/18_decision_curve.md](reports/18_decision_curve.md). Net benefit [Vickers & Elkin 2006] of hourly decisions on the first 48 hours, from the saved LightGBM predictions (no retraining), against alarming on every hour, on none and SIRS ≥ 2, with patient-level bootstrap intervals. Internally the model beats both defaults for thresholds 0.5–7.5%, on hospital B only for 0.75–4%; SIRS ≥ 2 is useful only below ~2%. Added as Section 3.8 (reference 28) in both papers, finding 23 and a key finding in the README; roadmap item checked.
@@ -431,8 +433,8 @@ src/sepsisai/
   shortcut_check.py          record-length shortcut check for any hourly dataset
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
-tests/                       72 tests
-reports/                     18 reports, figures, result files
+tests/                       73 tests
+reports/                     19 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split
 data/, models/               data and models (not in Git)
@@ -449,7 +451,7 @@ data/, models/               data and models (not in Git)
 - **A new hospital needs local data:** without adaptation no variant is clearly better than SIRS in B's first 48 hours (stage 10); fine-tuning needs ~5,000 local patients to be reliable (stage 11). Only one new hospital was tested.
 - **Limited fairness analysis:** the dataset has no ethnicity or socioeconomic fields; only age, sex and ICU type could be studied (stage 12).
 - **Label definition:** SepsisLabel comes from a retrospective application of the Sepsis-3 criteria; the real clinical diagnosis time may differ.
-- **Limited tuning:** no hyperparameter search; the models use reasonable defaults.
+- **Limited tuning:** only a bounded search of 16 LightGBM settings with one training run each (report 19); the conclusions held, but single runs vary by up to ±0.04 in utility.
 - **Very early alarms:** for 57% of septic patients the first alarm comes more than 12 hours early; not solved.
 - **Not prospective:** not tested in a real ICU with clinicians.
 - **How the code was written:** much of the code was written with AI assistance (Claude Code); the design decisions, experiments and their interpretation are documented in this log and the reports.
@@ -478,7 +480,7 @@ In order of priority. Items marked ⭐ add the most value.
 - [x] ⭐ **Hospital adaptation:** done in stage 11; fine-tuning with ~5,000 local patients works, threshold re-tuning alone does not.
 - [ ] ⭐ **Adaptation with less data:** reduce the variance of small samples: choose the threshold with cross-validation, more cautious fine-tuning (fewer trees, regularization), a model updated continuously as local data accumulates.
 - [ ] ⭐ **Fewer very early alarms:** a loss that targets alarm timing directly, or predicting "hours until sepsis" (a time-to-event / survival model).
-- [ ] **Hyperparameter search:** with Optuna for LightGBM and the Transformer.
+- [x] **Hyperparameter search for LightGBM:** a bounded search of 16 settings (report 19); the Transformer was not tuned.
 - [x] **Calibration:** done in stage 12; well calibrated on its own hospital, fixed with Platt scaling and ~1,000–5,000 patients on a new one.
 - [ ] **Seed ensemble:** average models trained with different seeds; reduces LightGBM's seed variation in particular.
 - [ ] **True GRU-D:** the original GRU-D architecture, which "decays" missing values toward the mean over time.

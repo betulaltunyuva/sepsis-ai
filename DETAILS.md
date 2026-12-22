@@ -33,9 +33,10 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 🚦 | **Equal alarm burden per ICU unit, at no cost** | Per-unit thresholds from ~1,000 local patients: false-alarm spread 24 → **3** points on hospital B, utility 0.277 → 0.286 |
 | 🔔 | **Fewer alarms at almost no cost** | 3-hour average: **−29%** new alarms, utility 0.451 → 0.450 |
 | 📏 | **Claims are tested, not eyeballed** | Patient-level bootstrap + 3 seeds showed "Transformer beats LightGBM on B" was noise |
+| 🎛️ | **Tuning does not change the conclusions** | 16 LightGBM settings: the fixed one ranked 11th of 16, but retraining the same setting moved utility as much as tuning did (up to ±0.04); the halving at 48 h and the hospital gap hold for every setting |
 
 <details>
-<summary><b>📋 All 23 findings with their evidence</b></summary>
+<summary><b>📋 All 24 findings with their evidence</b></summary>
 
 <br>
 
@@ -64,6 +65,7 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 21 | **The shortcut can be found without a model** | A model-free check (time-only AUROC 0.70, enrichment 11.5×, 90% of septic records stop ≤ 9 h after the first positive label) flags both hospitals; median stay (38 vs. 39 h) would miss it; suggested horizon 49 h. On the first 48 h: AUROC 0.57, verdict *possible* |
 | 22 | **The shortcut is specific to how PhysioNet 2019 was prepared** | The same check on PhysioNet 2012 (records cut at 48 h): nothing (enrichment 1.0×); on real eICU stays (2,507, 126 deaths): out-of-sample time-only AUROC 0.45–0.57 vs. 0.70, enrichment 2.4× vs. 11.5×; with a Sepsis-3-style eICU label: enrichment 3.3×, septic records continue 64 h after the first label (PhysioNet 2019: 9 h) |
 | 23 | **The model adds clinical value at home, less on a new hospital** | Decision curves, first 48 h: net benefit above alarm-on-every-hour and no-alarms for thresholds 0.5–7.5% internally, only 0.75–4% on hospital B; SIRS ≥ 2 is useful only below ~2% |
+| 24 | **Hyperparameter tuning does not change the conclusions** | 16 LightGBM settings: the fixed one ranked 11th on validation; under equal training the tuned one scored +0.024 internally (first 48 h), but retraining the fixed setting alone moved utility by −0.044 internally and +0.038 on hospital B; tuned − retrained on B +0.001 |
 
 </details>
 
@@ -668,7 +670,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (38 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (39 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -712,6 +714,7 @@ pip install -e .
 | 36 | `python scripts/36_shortcut_check.py` | The record-length shortcut check on both hospitals → `reports/16_shortcut_check.md` and its figure | 15 sec |
 | 37 | `python scripts/37_shortcut_check_external.py` | The shortcut check on PhysioNet 2012 and the eICU demo (downloads ~7 MB) → `reports/17_shortcut_check_external.md` and its figure | 1 min |
 | 38 | `python scripts/38_decision_curve.py` | Decision-curve analysis on the first 48 hours → `reports/18_decision_curve.md` and its figure | 1 min |
+| 39 | `python scripts/39_tune_lgbm.py` | A bounded LightGBM hyperparameter search (16 settings, resumable) and a test comparison → `reports/19_model_tuning.md` | 20 min |
 
 The steps are numbered in the order they were written, not always the order they can run in: steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, and step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32. The runner keeps that order for you:
 
@@ -747,7 +750,7 @@ ruff check .                 # code checks (style, imports, likely bugs)
 pytest tests --cov           # tests, with the share of package code they exercise (about 95%)
 ```
 
-The 72 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 73 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -760,7 +763,7 @@ The 72 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–38
+├── scripts/            pipeline steps 01–39
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -773,8 +776,8 @@ SepsisAI/
 │   ├── shortcut_check.py    record-length shortcut check for any hourly dataset
 │   ├── pipeline.py     runs the steps in dependency order
 │   └── stats.py        bootstrap CIs
-├── tests/              72 tests
-├── reports/            18 reports + figures
+├── tests/              73 tests
+├── reports/            19 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper (EN + TR), PDFs, TRIPOD+AI checklist
 ├── demo/               demo bundle (57 patients)
@@ -827,6 +830,7 @@ Each report is generated by its script from the saved results, so the numbers al
 | 16 | [**Shortcut check**](reports/16_shortcut_check.md) | A model-free check for the record-length shortcut, run on both hospitals; usage on other datasets |
 | 17 | [**Shortcut check on other data**](reports/17_shortcut_check_external.md) | The check on PhysioNet 2012 and the eICU demo: a negative control and natural ICU stays |
 | 18 | [**Decision curves**](reports/18_decision_curve.md) | Net benefit of acting on the model vs. every hour, no hour and SIRS, internally and on hospital B |
+| 19 | [**Model tuning**](reports/19_model_tuning.md) | A bounded LightGBM hyperparameter search: does tuning change the conclusions, and how much does a single retraining vary? |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) · [Türkçe](paper/SepsisAI_paper.tr.md) · [PDF](paper/build/SepsisAI_paper.pdf) · [TRIPOD+AI checklist](paper/TRIPOD_AI_checklist.md) · [submission kit](paper/SUBMISSION.md) | All findings written up as a short research paper, with a [literature check](paper/literature_notes.md) |
 | ✍️ | [**Blog post**](docs/blog/record-length-shortcut.md) | The main finding for a general audience: the record-length shortcut, its cost, and what helps in a new hospital |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
@@ -845,7 +849,8 @@ Each report is generated by its script from the saved results, so the numbers al
 - [ ] **Earlier detection in the medical ICU:** equal per-unit thresholds balance the alarms (stage 14), but medical-ICU sepsis is still caught later; this needs model-side work
 - [x] **Per-unit thresholds in the dashboard:** one threshold or equal false alarms per ICU unit, with false alarms by unit
 - [x] **Decision-curve analysis:** net benefit on the first 48 hours, internal and on hospital B ([report 18](reports/18_decision_curve.md))
-- [ ] **Hyperparameter search** (Optuna) and seed ensembles
+- [x] **Hyperparameter search:** a bounded search of 16 LightGBM settings ([report 19](reports/19_model_tuning.md)); the conclusions hold
+- [ ] **Seed ensembles:** report 19 shows that a single retraining can move utility by ±0.04
 - [x] **Reusable shortcut check:** `python -m sepsisai.shortcut_check` flags record-length shortcuts in any hourly dataset; tested on PhysioNet 2012 and the eICU demo
 - [ ] **External validation on MIMIC-IV / eICU** (the shortcut check already ran on the eICU demo; a model needs the full, credentialed databases)
 - [x] **Calibration:** calibration curves, E/O and slope, local recalibration for a new hospital

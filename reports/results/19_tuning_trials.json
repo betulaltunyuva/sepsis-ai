@@ -1,0 +1,210 @@
+[
+ {
+  "params": {
+   "num_leaves": 63,
+   "min_child_samples": 200,
+   "feature_fraction": 0.7,
+   "bagging_fraction": 0.8,
+   "lambda_l2": 1.0
+  },
+  "default": true,
+  "val_auprc": 0.13547,
+  "trees": 48,
+  "minutes": 0.42
+ },
+ {
+  "params": {
+   "num_leaves": 15,
+   "min_child_samples": 500,
+   "feature_fraction": 0.7,
+   "bagging_fraction": 0.8,
+   "lambda_l2": 1.0
+  },
+  "default": false,
+  "val_auprc": 0.14215,
+  "trees": 95,
+  "minutes": 0.37
+ },
+ {
+  "params": {
+   "num_leaves": 255,
+   "min_child_samples": 50,
+   "feature_fraction": 0.9,
+   "bagging_fraction": 0.6,
+   "lambda_l2": 0.0
+  },
+  "default": false,
+  "val_auprc": 0.11212,
+  "trees": 73,
+  "minutes": 1.24
+ },
+ {
+  "params": {
+   "num_leaves": 63,
+   "min_child_samples": 1000,
+   "feature_fraction": 0.9,
+   "bagging_fraction": 1.0,
+   "lambda_l2": 5.0
+  },
+  "default": false,
+  "val_auprc": 0.13588,
+  "trees": 58,
+  "minutes": 1.02
+ },
+ {
+  "params": {
+   "num_leaves": 127,
+   "min_child_samples": 200,
+   "feature_fraction": 0.5,
+   "bagging_fraction": 1.0,
+   "lambda_l2": 1.0
+  },
+  "default": false,
+  "val_auprc": 0.13632,
+  "trees": 64,
+  "minutes": 1.37
+ },
+ {
+  "params": {
+   "num_leaves": 63,
+   "min_child_samples": 100,
+   "feature_fraction": 0.5,
+   "bagging_fraction": 1.0,
+   "lambda_l2": 20.0
+  },
+  "default": false,
+  "val_auprc": 0.14514,
+  "trees": 92,
+  "minutes": 1.07
+ },
+ {
+  "params": {
+   "num_leaves": 127,
+   "min_child_samples": 200,
+   "feature_fraction": 0.9,
+   "bagging_fraction": 0.8,
+   "lambda_l2": 1.0
+  },
+  "default": false,
+  "val_auprc": 0.12794,
+  "trees": 57,
+  "minutes": 1.2
+ },
+ {
+  "params": {
+   "num_leaves": 63,
+   "min_child_samples": 100,
+   "feature_fraction": 0.5,
+   "bagging_fraction": 0.8,
+   "lambda_l2": 20.0
+  },
+  "default": false,
+  "val_auprc": 0.14297,
+  "trees": 69,
+  "minutes": 0.82
+ },
+ {
+  "params": {
+   "num_leaves": 15,
+   "min_child_samples": 1000,
+   "feature_fraction": 0.9,
+   "bagging_fraction": 0.6,
+   "lambda_l2": 5.0
+  },
+  "default": false,
+  "val_auprc": 0.14311,
+  "trees": 80,
+  "minutes": 0.35
+ },
+ {
+  "params": {
+   "num_leaves": 15,
+   "min_child_samples": 500,
+   "feature_fraction": 0.9,
+   "bagging_fraction": 0.8,
+   "lambda_l2": 0.0
+  },
+  "default": false,
+  "val_auprc": 0.1393,
+  "trees": 86,
+  "minutes": 0.41
+ },
+ {
+  "params": {
+   "num_leaves": 255,
+   "min_child_samples": 200,
+   "feature_fraction": 0.9,
+   "bagging_fraction": 1.0,
+   "lambda_l2": 20.0
+  },
+  "default": false,
+  "val_auprc": 0.13607,
+  "trees": 84,
+  "minutes": 1.56
+ },
+ {
+  "params": {
+   "num_leaves": 127,
+   "min_child_samples": 50,
+   "feature_fraction": 0.7,
+   "bagging_fraction": 0.8,
+   "lambda_l2": 1.0
+  },
+  "default": false,
+  "val_auprc": 0.12537,
+  "trees": 65,
+  "minutes": 1.21
+ },
+ {
+  "params": {
+   "num_leaves": 15,
+   "min_child_samples": 200,
+   "feature_fraction": 0.5,
+   "bagging_fraction": 1.0,
+   "lambda_l2": 5.0
+  },
+  "default": false,
+  "val_auprc": 0.14227,
+  "trees": 140,
+  "minutes": 1.41
+ },
+ {
+  "params": {
+   "num_leaves": 255,
+   "min_child_samples": 500,
+   "feature_fraction": 0.7,
+   "bagging_fraction": 1.0,
+   "lambda_l2": 1.0
+  },
+  "default": false,
+  "val_auprc": 0.12744,
+  "trees": 53,
+  "minutes": 1.64
+ },
+ {
+  "params": {
+   "num_leaves": 31,
+   "min_child_samples": 1000,
+   "feature_fraction": 0.7,
+   "bagging_fraction": 0.6,
+   "lambda_l2": 1.0
+  },
+  "default": false,
+  "val_auprc": 0.14458,
+  "trees": 52,
+  "minutes": 0.47
+ },
+ {
+  "params": {
+   "num_leaves": 127,
+   "min_child_samples": 50,
+   "feature_fraction": 0.7,
+   "bagging_fraction": 0.6,
+   "lambda_l2": 5.0
+  },
+  "default": false,
+  "val_auprc": 0.13337,
+  "trees": 59,
+  "minutes": 0.48
+ }
+]
