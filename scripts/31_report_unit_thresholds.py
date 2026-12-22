@@ -132,7 +132,7 @@ def main() -> None:
     r = json.loads((RESULTS_DIR / "14_unit_thresholds.json").read_text(encoding="utf-8"))
     rows = pd.DataFrame(r["rows"])
     iv, cmp_ = pd.DataFrame(r["intervals"]), pd.DataFrame(r["comparisons"])
-    uci, gaps = pd.DataFrame(r["unit_intervals"]), pd.DataFrame(r["unit_gaps"])
+    gaps = pd.DataFrame(r["unit_gaps"])
     for lang in ["en", "tr"]:
         figure(lang, rows)
 

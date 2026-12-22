@@ -14,7 +14,6 @@ Output: reports/02_evaluation.md
 Run:  python scripts/05_baselines.py
 """
 
-import numpy as np
 import pandas as pd
 
 from sepsisai.config import DATASET_PARQUET, LABEL, REPORTS_DIR, SPLITS_CSV

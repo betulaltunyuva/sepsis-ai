@@ -1,8 +1,16 @@
 import numpy as np
 import pytest
 
-from sepsisai.calibration import (IsotonicCalibrator, PlattCalibrator, bootstrap_calibration, calibration_stats,
-                                  logistic_fit, logit, reliability_curve, sigmoid)
+from sepsisai.calibration import (
+    IsotonicCalibrator,
+    PlattCalibrator,
+    bootstrap_calibration,
+    calibration_stats,
+    logistic_fit,
+    logit,
+    reliability_curve,
+    sigmoid,
+)
 
 
 @pytest.fixture(scope="module")

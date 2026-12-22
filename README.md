@@ -130,7 +130,7 @@ pip install -e ".[check]"
 python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --label SepsisLabel --out out/
 ```
 
-**Reproduce everything:** the full installation, the 38 pipeline steps (fixed seeds, a regular laptop, no GPU) and the 58 tests (`pytest tests`, also run on every push) are described in [DETAILS.md](DETAILS.md#-getting-started).
+**Reproduce everything:** the full installation, the 38 pipeline steps (one command: `python -m sepsisai.pipeline`; fixed seeds, a regular laptop, no GPU) and the 72 tests with code checks (`ruff check .`, `pytest tests --cov`, also run on every push) are described in [DETAILS.md](DETAILS.md#-getting-started).
 
 ---
 

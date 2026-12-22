@@ -33,7 +33,8 @@ This document keeps in one place what has been done so far, which decisions were
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
 - 18 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
 - An interactive four-tab ICU dashboard (`app/panel.py`)
-- 58 automated tests (`tests/`), run on every push
+- 72 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
+- One command that runs all steps in dependency order (`python -m sepsisai.pipeline`)
 - A reusable, model-free record-length shortcut check (`python -m sepsisai.shortcut_check`), tested on two more open ICU datasets
 
 **Main results** (normalized utility; 1 = perfect, 0 = never alarming; 95% confidence interval in brackets):
@@ -339,6 +340,8 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Fact and clinical check (12 December 2026):** all 27 references were checked against Crossref, PubMed and arXiv (authors, title, journal, year, volume, pages); every in-text citation resolves and every reference is cited. Every number in the paper was matched against the reports, result files or the data. Read with a clinician's eye, the paper gained: the exact clinical rules (SIRS criteria, two-component qSOFA, partial SOFA and which components the data lack), a qSOFA row in Table 2 (A → A computed by `scripts/05_baselines.py`, now also in report 02), the Sepsis-3 label criteria in more detail (suspected infection from cultures and antibiotics, SOFA rise of at least 2 points), a reference for the benefit of early treatment (Seymour et al., NEJM 2017, replacing the README's overstated "every hour increases mortality"), and a limitation on partial scores and missing treatment data. "Leak" was replaced by "shortcut" throughout, since the paper itself explains that the record-length effect is not leakage in the strict sense.
 
+**Engineering checks (22 December 2026):** asked how a senior engineer would rate the project, the answer named missing infrastructure; this is the first item. (1) **Code checks:** `ruff` (pycodestyle, pyflakes, import order, bugbear, pyupgrade) now runs in CI. It found no real bug: nine "function uses loop variable" warnings were closures called within the same loop iteration; they now bind their variables explicitly. Unused imports and variables were removed and imports sorted. Report scripts rerun afterwards gave byte-identical outputs. (2) **Coverage:** CI reports test coverage; the package is at about 95%. The sequence-model training loop was untested (0%); a new test trains both models on toy data and checks learning, row order and reproducibility (now 94%). (3) **Pipeline runner:** `python -m sepsisai.pipeline` runs the 38 steps in dependency order (the numbering follows the order of writing, so steps 16, 23, 24 and 25 move), with `--from/--to`, `--only`, `--reports-only`, `--list` and `--dry-run`; tests check that every script appears once and that dependencies run first. 72 tests in total.
+
 **Decision-curve analysis (17 December 2026):** `scripts/38_decision_curve.py` → [reports/18_decision_curve.md](reports/18_decision_curve.md). Net benefit [Vickers & Elkin 2006] of hourly decisions on the first 48 hours, from the saved LightGBM predictions (no retraining), against alarming on every hour, on none and SIRS ≥ 2, with patient-level bootstrap intervals. Internally the model beats both defaults for thresholds 0.5–7.5%, on hospital B only for 0.75–4%; SIRS ≥ 2 is useful only below ~2%. Added as Section 3.8 (reference 28) in both papers, finding 23 and a key finding in the README; roadmap item checked.
 
 **eICU with a sepsis label (13 December 2026):** script 37 now also builds a Sepsis-3-style hourly label for the eICU demo the way the PhysioNet 2019 label was built (first systemic antibiotic order as suspected infection, since the demo's culture table is almost empty; a partial SOFA rise of at least 2 points within 48 h before to 24 h after it; label from 6 h before onset). 109 of 2,507 stays are septic. Septic stays are clearly longer (66 vs. 35 h), so the check says *possible* (enrichment 3.3×, cross-fitted AUROC 0.63 [0.49–0.67]), but septic records continue 64 h after the first label, against 9 h in PhysioNet 2019. Longer stays are a clinical effect; records stopping within hours of onset are not. Added to report 17, both papers and the README.
@@ -428,7 +431,7 @@ src/sepsisai/
   shortcut_check.py          record-length shortcut check for any hourly dataset
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
-tests/                       58 tests
+tests/                       72 tests
 reports/                     18 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split

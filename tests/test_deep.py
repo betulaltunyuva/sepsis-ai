@@ -6,9 +6,10 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
+from test_features import synthetic_patient  # noqa: E402
+
 from sepsisai.deep import MODELS  # noqa: E402
 from sepsisai.sequences import build_inputs, collate, patient_slices  # noqa: E402
-from test_features import synthetic_patient  # noqa: E402
 
 
 @pytest.mark.parametrize("name", list(MODELS))
@@ -50,3 +51,38 @@ def test_patient_slices_and_collate():
     xb, _, mb = collate(X, None, slices)
     assert xb.shape == (3, 3, 2) and mb.sum() == 6
     assert xb[1, 0, 0] == 4 and not mb[1, 1]
+
+
+def _toy_data(seed: int, n_patients: int = 60, d_in: int = 4):
+    """Patients of varied length; the label is 1 where the first input is high, so a model can learn it."""
+    rng = np.random.default_rng(seed)
+    lengths = rng.integers(5, 25, n_patients)
+    X = rng.normal(size=(lengths.sum(), d_in)).astype(np.float32)
+    y = (X[:, 0] > 1.0).astype(np.float32)
+    ids = np.repeat(np.arange(n_patients), lengths)
+    return X, y, patient_slices(ids)
+
+
+@pytest.mark.parametrize("name", list(MODELS))
+def test_training_learns_and_predicts_in_row_order(name, monkeypatch):
+    from sklearn.metrics import average_precision_score
+
+    from sepsisai import deep_training
+
+    monkeypatch.setattr(deep_training, "MAX_EPOCHS", 4)
+    monkeypatch.setattr(deep_training, "BATCH_SIZE", 16)
+    X_tr, y_tr, sl_tr = _toy_data(0)
+    X_va, y_va, sl_va = _toy_data(1)
+    model, epochs = deep_training.train(name, X_tr, y_tr, sl_tr, X_va, y_va, sl_va, seed=0)
+    p = deep_training.predict(model, X_va, sl_va)
+
+    assert 1 <= epochs <= 4
+    assert p.shape == (len(X_va),) and np.all((p >= 0) & (p <= 1))
+    assert average_precision_score(y_va, p) > 2 * y_va.mean()  # learned the signal, well above chance
+    # Row order: predicting one patient alone gives the same values as within the batch.
+    s = sl_va[7]
+    alone = deep_training.predict(model, X_va[s], [slice(0, s.stop - s.start)])
+    np.testing.assert_allclose(alone, p[s], rtol=1e-5, atol=1e-6)
+    # Same seed, same model.
+    again, _ = deep_training.train(name, X_tr, y_tr, sl_tr, X_va, y_va, sl_va, seed=0)
+    np.testing.assert_allclose(deep_training.predict(again, X_va, sl_va), p, rtol=1e-5, atol=1e-6)

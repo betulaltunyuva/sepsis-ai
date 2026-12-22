@@ -140,7 +140,6 @@ def main() -> None:
         st = stratified_auroc(te, {m: scores[m]["te"] for m in MODELS})
         st_frames.append(st.assign(setup=setup))
 
-    hz = pd.DataFrame(hz_rows)
     st = pd.concat(st_frames, ignore_index=True)
     out = {"horizons": hz_rows, "windows": windows, "stratified_auroc": st.to_dict("records"),
            "intervals_h48": intervals, "comparisons_h48": comparisons}

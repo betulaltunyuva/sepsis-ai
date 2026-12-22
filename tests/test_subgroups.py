@@ -3,8 +3,13 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 from sepsisai.metrics import UtilityScorer, alarm_rates
-from sepsisai.subgroups import (apply_thresholds, bootstrap_auroc, equal_alarm_thresholds, group_thresholds,
-                                patient_table)
+from sepsisai.subgroups import (
+    apply_thresholds,
+    bootstrap_auroc,
+    equal_alarm_thresholds,
+    group_thresholds,
+    patient_table,
+)
 
 
 def test_patient_table_groups():

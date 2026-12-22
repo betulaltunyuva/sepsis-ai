@@ -3,10 +3,10 @@
 import numpy as np
 import pandas as pd
 import pytest
+from test_metrics import random_patient
 
 from sepsisai.metrics import UtilityScorer
 from sepsisai.stats import bootstrap_utility, compare, summarize
-from test_metrics import random_patient
 
 
 @pytest.fixture

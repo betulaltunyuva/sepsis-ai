@@ -155,7 +155,9 @@ def report(out: dict) -> None:
 
     i, e = out["internal"], out["external"]
     ri, re_ = i["model_beats_defaults_ci_above_zero"], e["model_beats_defaults_ci_above_zero"]
-    rng_text = lambda r: "no threshold" if r is None else f"{100 * r[0]:g}–{100 * r[1]:g}%"
+    def rng_text(r):
+        return "no threshold" if r is None else f"{100 * r[0]:g}–{100 * r[1]:g}%"
+
     lines = [
         "# 18. Decision-Curve Analysis",
         "",

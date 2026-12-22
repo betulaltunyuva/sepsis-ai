@@ -119,7 +119,7 @@ def main() -> None:
     intervals, comparisons, boots = [], [], {}
     pairs = [("lgbm", "lgbm_no_time"), ("lgbm", "transformer"), ("transformer", "lgbm"),
              ("transformer", "gru"), ("lgbm_no_time", "transformer")]
-    for sname, s in setups.items():
+    for s in setups.values():
         for test, scorer in s.scorers.items():
             p = {m: preds42[(test, m)] for m in ["lgbm", "lgbm_no_time", "gru", "transformer"]}
             boot = bootstrap_utility(scorer, p, n_boot=N_BOOT)

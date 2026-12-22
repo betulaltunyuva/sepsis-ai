@@ -136,7 +136,7 @@ def main() -> None:
         for test in TESTS:
             for v in VARIANTS:
                 a = agg.loc[(test, v)]
-                pm = lambda k: f"{f(a[(k, 'mean')])} ± {f(a[(k, 'std')])}"  # noqa: E731
+                pm = lambda k, a=a: f"{f(a[(k, 'mean')])} ± {f(a[(k, 'std')])}"  # noqa: E731
                 out.append({"test": test_names[test], "model": T["variants"][v],
                             "utility (full record)": pm("utility_full"), "utility (first 48 h)": pm("utility_48"),
                             "AUROC (full record)": pm("auroc_full"), "AUROC (first 48 h)": pm("auroc_48")})

@@ -86,7 +86,7 @@ def main() -> None:
             s_val = policy_scores(pd.Series(booster.predict(data.loc[va, cols])), val["patient_id"])
             s_test = policy_scores(pd.Series(booster.predict(data.loc[te, cols])), test["patient_id"])
 
-            def record(policy, rule, th):
+            def record(policy, rule, th, s_test=s_test, setup=setup, model=model, test=test, test_scorer=test_scorer):
                 pred = s_test[policy] >= th
                 results.append({"setup": setup, "model": model, "policy": policy, "rule": rule, "threshold": th,
                                 "utility": test_scorer(pred), **alarm_summary(test.assign(p=pred), "p")})

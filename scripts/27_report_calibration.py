@@ -15,7 +15,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 
 from sepsisai.config import FIGURES_DIR, REPORTS_DIR
@@ -306,7 +305,7 @@ def report(r: dict) -> str:
         for method in ["threshold", "platt", "isotonic"]:
             for n in rc["sizes"]:
                 a = agg.loc[(method, n)]
-                pm = lambda k, d=2: f"{f(a[(k, 'mean')], d)} ± {f(a[(k, 'std')], d)}"  # noqa: E731
+                pm = lambda k, d=2, a=a: f"{f(a[(k, 'mean')], d)} ± {f(a[(k, 'std')], d)}"  # noqa: E731
                 out.append({"strategy": T["methods"][method], "patients from B": n_en(n),
                             "E/O": pm("e_o"), "slope": pm("slope"), "ECE": pm("ece", 4), "utility": pm("utility", 3),
                             "caught on time": f"{f(a[('timely_%', 'mean')], 0)}%",

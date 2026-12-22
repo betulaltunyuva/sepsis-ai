@@ -19,3 +19,24 @@ check = ["numpy", "pandas", "pyarrow", "scikit-learn", "matplotlib"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["paper/build"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear (likely bugs) and pyupgrade
+select = ["E", "F", "W", "I", "B", "UP"]
+# B905 zip() without strict=: the zipped sequences are built together, and strict= would change behaviour.
+# E501: long report sentences and table rows read better unbroken; the 120-character line length is a guide.
+ignore = ["B905", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["sepsisai"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["sepsisai"]

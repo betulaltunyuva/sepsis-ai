@@ -9,9 +9,9 @@ Output: data/processed/features.parquet
 Run:  python scripts/06_build_features.py
 """
 
+import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
-import pandas as pd
 from tqdm import tqdm
 
 from sepsisai.config import DATASET_PARQUET, FEATURES_PARQUET, LABEL

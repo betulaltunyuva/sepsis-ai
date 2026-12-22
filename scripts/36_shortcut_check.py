@@ -17,8 +17,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from sepsisai.config import DATASET_PARQUET, FIGURES_DIR, LABEL, REPORTS_DIR
-from sepsisai.shortcut_check import (ENRICHMENT_FLAG, SAFE_ENRICHMENT, TAIL_FLAG, TIME_AUROC_FLAG, check,
-                                     figure)
+from sepsisai.shortcut_check import ENRICHMENT_FLAG, SAFE_ENRICHMENT, TAIL_FLAG, TIME_AUROC_FLAG, check, figure
 
 RESULTS_DIR = REPORTS_DIR / "results"
 HORIZON = 48

@@ -713,7 +713,14 @@ pip install -e .
 | 37 | `python scripts/37_shortcut_check_external.py` | The shortcut check on PhysioNet 2012 and the eICU demo (downloads ~7 MB) → `reports/17_shortcut_check_external.md` and its figure | 1 min |
 | 38 | `python scripts/38_decision_curve.py` | Decision-curve analysis on the first 48 hours → `reports/18_decision_curve.md` and its figure | 1 min |
 
-Steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, so run them after step 22. Step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32, so run it last.
+The steps are numbered in the order they were written, not always the order they can run in: steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, and step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32. The runner keeps that order for you:
+
+```bash
+python -m sepsisai.pipeline --list            # all steps in run order, with typical times
+python -m sepsisai.pipeline                   # everything (about 4 hours, mostly training)
+python -m sepsisai.pipeline --from 26 --to 31 # a range of steps, still in run order
+python -m sepsisai.pipeline --reports-only    # only rebuild reports and figures from saved results
+```
 
 </details>
 
@@ -736,10 +743,11 @@ It reports the time-only AUROC, how much more common positives are among patient
 ### ✅ Tests
 
 ```bash
-pytest tests
+ruff check .                 # code checks (style, imports, likely bugs)
+pytest tests --cov           # tests, with the share of package code they exercise (about 95%)
 ```
 
-The 58 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 72 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -763,8 +771,9 @@ SepsisAI/
 │   ├── subgroups.py    patient groups, bootstrap AUROC, per-unit thresholds
 │   ├── challenge_winner.py  the 2019 winning method, re-implemented
 │   ├── shortcut_check.py    record-length shortcut check for any hourly dataset
+│   ├── pipeline.py     runs the steps in dependency order
 │   └── stats.py        bootstrap CIs
-├── tests/              58 tests
+├── tests/              72 tests
 ├── reports/            18 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper (EN + TR), PDFs, TRIPOD+AI checklist
