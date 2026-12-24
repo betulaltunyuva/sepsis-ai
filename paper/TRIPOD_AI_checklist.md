@@ -28,7 +28,7 @@ Where each item of the TRIPOD+AI reporting guideline for prediction model studie
 | 12b | Handling of predictors | 2.3 | No transformation for trees; standardization for sequence models |
 | 12c | Model type, building steps, hyperparameters, internal validation | 2.3, 2.4, 3.9 | Hyperparameters fixed in advance, checked afterwards with a bounded search of 16 settings that did not change the conclusions; early stopping on validation data; challenge winner with its submitted parameters |
 | 12d | Heterogeneity across clusters | 2.2, 3.1–3.5 | Hospitals analysed separately (internal, A → A, A → B) |
-| 12e | Performance measures and model comparison | 2.2, 2.4 | Utility, AUROC, AUPRC, calibration, alarm burden; paired bootstrap |
+| 12e | Performance measures and model comparison | 2.2, 2.4, 3.10 | Utility, AUROC, AUPRC, calibration, alarm burden; paired bootstrap; Holm's correction for multiple comparisons |
 | 12f | Model updating | 2.4 | Threshold re-tuning, fine-tuning, local models, Platt and isotonic recalibration |
 | 12g | How predictions were calculated | Code and data availability | Scripts and code in the repository |
 | 13 | Class imbalance | 2.3 | None for LightGBM; septic hours weighted 5× for sequence models |

@@ -263,7 +263,8 @@ def report(trials: list[dict], s: dict) -> None:
         "2. **Under the same training conditions, tuning helped a little on the internal test set.** Tuned − "
         f"retrained fixed: complete records {ci('internal', 'complete', 'tuned', 'fixed_rerun')}; first {HORIZON} h "
         f"{ci('internal', h48, 'tuned', 'fixed_rerun')}. Test AUPRC, the criterion the search optimized, rose as well "
-        f"({ri['complete']['fixed']['auprc']:.3f} → {ri['complete']['tuned']['auprc']:.3f}).",
+        f"({ri['complete']['fixed']['auprc']:.3f} → {ri['complete']['tuned']['auprc']:.3f}). "
+        "Neither utility difference stays significant after the correction for multiple comparisons in report 20.",
         "3. **But retraining alone moved utility as much as tuning did.** The same fixed setting, retrained with "
         f"32-bit input, stopped at {ri['trees']['fixed_rerun']} trees instead of {ri['trees']['fixed']} and scored "
         f"{ci('internal', 'complete', 'fixed_rerun', 'fixed')} (complete) and {ci('internal', h48, 'fixed_rerun', 'fixed')} "

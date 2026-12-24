@@ -28,12 +28,12 @@ This document keeps in one place what has been done so far, which decisions were
 **Data:** PhysioNet / Computing in Cardiology Challenge 2019. Two hospitals (A and B), 40,336 ICU patients, 1,552,210 hourly records, 40 variables per hour.
 
 **What the project produced:**
-- A 39-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/39`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
+- A 40-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/40`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
 - A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); live on Streamlit Community Cloud at https://sepsisai-demo.streamlit.app (`app/requirements.txt`)
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
-- 19 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
+- 20 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
 - An interactive four-tab ICU dashboard (`app/panel.py`)
-- 73 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
+- 78 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
 - One command that runs all steps in dependency order (`python -m sepsisai.pipeline`)
 - A reusable, model-free record-length shortcut check (`python -m sepsisai.shortcut_check`), tested on two more open ICU datasets
 
@@ -59,7 +59,7 @@ This document keeps in one place what has been done so far, which decisions were
 8. Fine-tuning with the new hospital's data does fix transfer: 0.023 → 0.134 with 5,000 patients from B, 0.173 with 10,000. Re-tuning only the threshold is not enough.
 9. The model is well calibrated on its own hospital (E/O 0.98) but not on B (0.72). Local recalibration fixes the numbers but not the alarms. No significant differences by age or sex; on B the alarm burden varies with ICU type.
 10. Removing the unit fields from the model costs nothing but does not close this gap; false alarms just move between units. The real problem appears to be the single threshold.
-11. In a new hospital, choosing thresholds that give each unit the same false-alarm rate on ~1,000 local patients balances the alarm burden (spread 24 → 3 points) and slightly raises utility.
+11. In a new hospital, choosing thresholds that give each unit the same false-alarm rate on ~1,000 local patients balances the alarm burden (spread 24 → 3 points) without lowering utility.
 
 ---
 
@@ -292,7 +292,7 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Findings:**
 - **Utility-maximizing per-unit thresholds do not help:** −0.001 [−0.004, 0.002] on B; harmful with 1,000 patients (0.257 vs. 0.270).
-- **The equal-false-alarm rule works with local data:** the spread in false alarms across units goes from 24 to 3 points and utility from 0.277 to 0.286 (seed 42: +0.013 [0.003, 0.022]; higher in all three seeds). 1,000 local patients are enough.
+- **The equal-false-alarm rule works with local data:** the spread in false alarms across units goes from 24 to 3 points and utility from 0.277 to 0.286 (seed 42: +0.013 [0.003, 0.022], not significant after the later correction in report 20; higher in all three seeds). 1,000 local patients are enough.
 - **Chosen on A, it backfires:** 69% false alarms in B's surgical ICU.
 - **The units' utility gap remains:** at the same false-alarm rate, sepsis is caught in time less often in the medical ICU (58%; 64% and 72% in the others). That is a model-side problem.
 - **Lesson:** the threshold that is best on the selection data is not the best on the test data; a rule tied to the score distribution of non-septic patients is more stable.
@@ -339,6 +339,8 @@ This document keeps in one place what has been done so far, which decisions were
 **Results:** PhysioNet 2012 *not detected* (enrichment 1.0×, cross-fitted AUROC 0.47); eICU *not detected* for both tasks (enrichment 2.4× after ~200 h; cross-fitted AUROC 0.45 [0.37–0.53] and 0.57 [0.40–0.64]); PhysioNet 2019 *likely* (0.70 [0.69–0.71], 11.5×). Death ends a stay, sepsis onset does not, yet PhysioNet 2019's septic records stop ~3 h after onset: the shortcut comes from the dataset's preparation. Added to both papers (references 24–26), the README and the figure style (two-line panel titles, horizon label kept inside the plot).
 
 **Fact and clinical check (12 December 2026):** all 27 references were checked against Crossref, PubMed and arXiv (authors, title, journal, year, volume, pages); every in-text citation resolves and every reference is cited. Every number in the paper was matched against the reports, result files or the data. Read with a clinician's eye, the paper gained: the exact clinical rules (SIRS criteria, two-component qSOFA, partial SOFA and which components the data lack), a qSOFA row in Table 2 (A → A computed by `scripts/05_baselines.py`, now also in report 02), the Sepsis-3 label criteria in more detail (suspected infection from cultures and antibiotics, SOFA rise of at least 2 points), a reference for the benefit of early treatment (Seymour et al., NEJM 2017, replacing the README's overstated "every hour increases mortality"), and a limitation on partial scores and missing treatment data. "Leak" was replaced by "shortcut" throughout, since the paper itself explains that the record-length effect is not leakage in the strict sense.
+
+**Correction for multiple comparisons (24 December 2026):** the third item of the review. `scripts/40_multiple_comparisons.py` → [reports/20_multiple_comparisons.md](reports/20_multiple_comparisons.md). Holm's method on every saved difference in reports 8–15 and 19 (135 entries, 128 different), within each report and over all at once; no retraining. p-values come from the interval widths, because 1,000 draws cannot resolve p below about 0.002; best-minus-worst gaps are first multiplied by the number of group pairs. Of 71 significant differences 46 hold within their report and 40 overall. Every main finding holds. Softened in the paper and reports: the utility gain from equal-false-alarm thresholds, the age gap in AUROC on B, the gain from tuning. Lesson: two differences that pass even the strictest correction did not replicate across seeds, so both checks are needed. The families were defined after the results were known; the report says so.
 
 **Dependency advisories (22 December 2026):** GitHub flagged two advisories in pinned packages, both already at their latest release with no fix published yet. LightGBM ≤ 4.7.0 (GHSA-fhjh-xqqj-cjf5, high): a crafted text model can write out of bounds during SHAP prediction. Here SHAP runs only on models the project trains itself; the one external model, the challenge winner's (step 33), is only used for prediction and gain importance, and the live demo does not use LightGBM. Step 33 now also checks the downloaded archive against a pinned SHA-256 before parsing it (the pinned file reproduced all 258 of the team's saved hourly outputs). Pillow ≤ 13.0.0 (GHSA-rr9w-vmjp-9cg9, moderate): integer division in ImageMath on a crafted TIFF can crash the process. The project opens only PNGs it has just rendered with matplotlib (step 23) and never uses ImageMath. Both pins will be raised when fixed releases appear.
 
@@ -435,8 +437,8 @@ src/sepsisai/
   shortcut_check.py          record-length shortcut check for any hourly dataset
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
-tests/                       73 tests
-reports/                     19 reports, figures, result files
+tests/                       78 tests
+reports/                     20 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split
 data/, models/               data and models (not in Git)

@@ -34,9 +34,10 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 🔔 | **Fewer alarms at almost no cost** | 3-hour average: **−29%** new alarms, utility 0.451 → 0.450 |
 | 📏 | **Claims are tested, not eyeballed** | Patient-level bootstrap + 3 seeds showed "Transformer beats LightGBM on B" was noise |
 | 🎛️ | **Tuning does not change the conclusions** | 16 LightGBM settings: the fixed one ranked 11th of 16, but retraining the same setting moved utility as much as tuning did (up to ±0.04); the halving at 48 h and the hospital gap hold for every setting |
+| 🧮 | **The main findings survive a strict correction** | Holm over all 128 comparisons: 40 of 71 "significant" differences hold (46 within their own report), including every main finding; three small gains do not |
 
 <details>
-<summary><b>📋 All 24 findings with their evidence</b></summary>
+<summary><b>📋 All 25 findings with their evidence</b></summary>
 
 <br>
 
@@ -60,12 +61,13 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 16 | **Recalibration fixes probabilities, not alarms** | Platt with 5,000 B patients: E/O 1.04 ± 0.06, slope 1.02; utility 0.021 ± 0.002 vs. 0.023 without adaptation |
 | 17 | **No significant age or sex gap; ICU type matters on B** | Medical ICU 0.178 vs. 0.312 for unit not recorded (difference 0.134 [0.069, 0.199]) at equal AUROC, driven by false alarms (46% vs. 20%) |
 | 18 | **The ICU unit fields are not the main cause** | Without them: overall utility unchanged (A → B 0.268 → 0.255, within seed noise), false alarms shift from medical to surgical ICU, unit gap 0.115 → 0.093; a seed-42 "significant" gain did not replicate |
-| 19 | **Equalizing false alarms per unit balances the burden** | Thresholds that give each ICU type the same false-alarm rate, chosen on B data: spread 24 → 3 points, utility +0.013 [0.003, 0.022]; utility-maximizing per-unit thresholds do not help, and thresholds from hospital A backfire |
+| 19 | **Equalizing false alarms per unit balances the burden** | Thresholds that give each ICU type the same false-alarm rate, chosen on B data: spread 24 → 3 points, utility not lower (+0.013 [0.003, 0.022], not significant after correction); utility-maximizing per-unit thresholds do not help, and thresholds from hospital A backfire |
 | 20 | **The challenge-winning method relies on the same shortcut** | Re-implemented (258/258 alarms match the team's own output) and retrained: ICULOS drives 57% of its alarms, 0.443 → 0.224 in the first 48 h; on B's first 48 h it keeps more signal than our models (0.085 vs. 0.012, +0.070 [0.050, 0.091]) |
 | 21 | **The shortcut can be found without a model** | A model-free check (time-only AUROC 0.70, enrichment 11.5×, 90% of septic records stop ≤ 9 h after the first positive label) flags both hospitals; median stay (38 vs. 39 h) would miss it; suggested horizon 49 h. On the first 48 h: AUROC 0.57, verdict *possible* |
 | 22 | **The shortcut is specific to how PhysioNet 2019 was prepared** | The same check on PhysioNet 2012 (records cut at 48 h): nothing (enrichment 1.0×); on real eICU stays (2,507, 126 deaths): out-of-sample time-only AUROC 0.45–0.57 vs. 0.70, enrichment 2.4× vs. 11.5×; with a Sepsis-3-style eICU label: enrichment 3.3×, septic records continue 64 h after the first label (PhysioNet 2019: 9 h) |
 | 23 | **The model adds clinical value at home, less on a new hospital** | Decision curves, first 48 h: net benefit above alarm-on-every-hour and no-alarms for thresholds 0.5–7.5% internally, only 0.75–4% on hospital B; SIRS ≥ 2 is useful only below ~2% |
 | 24 | **Hyperparameter tuning does not change the conclusions** | 16 LightGBM settings: the fixed one ranked 11th on validation; under equal training the tuned one scored +0.024 internally (first 48 h), but retraining the fixed setting alone moved utility by −0.044 internally and +0.038 on hospital B; tuned − retrained on B +0.001 |
+| 25 | **The main findings survive a correction for multiple comparisons** | Holm: 46 of 71 significant differences hold within their report, 40 over all 128 comparisons; not the utility gain from equal-false-alarm thresholds (adjusted p 0.087), the age gap in AUROC on B (1.0) or the gain from tuning (0.256). Two that hold did not replicate across seeds |
 
 </details>
 
@@ -490,7 +492,7 @@ Stage 13 pointed to one alarm threshold for every ICU type as the likely cause o
 | Per-unit, equal false alarms, from A | 0.244 | 27% / 69% / 14% |
 
 - **Maximizing utility per unit does not help.** The seed-42 difference is −0.001 [−0.004, 0.002], and with 1,000 local patients the rule is harmful (0.257 vs. 0.270). Utility barely penalizes false alarms, so this rule does not try to equalize them, and each unit has less data to choose from.
-- **Equalizing false alarms works, with local data.** The spread between units drops from 24 to 3 points, while the overall false-alarm rate and timely detection stay the same. Utility rises by +0.013 [0.003, 0.022] with seed 42 and is higher in all three seeds. 1,000 local patients are enough.
+- **Equalizing false alarms works, with local data.** The spread between units drops from 24 to 3 points, while the overall false-alarm rate and timely detection stay the same. Utility does not fall: it is higher in all three seeds, but the seed-42 difference (+0.013 [0.003, 0.022]) is not significant after correction for multiple comparisons ([report 20](reports/20_multiple_comparisons.md)). 1,000 local patients are enough.
 - **It has to be local.** The same rule tuned on hospital A doubles surgical-ICU false alarms on B (69%).
 - **The utility gap between units remains** (0.197 → 0.201 with seed 42). At the same false-alarm rate, medical-ICU sepsis is caught in time less often (58% vs. 64% and 72%). That is a model problem, not a threshold problem.
 - **At home, one threshold is best.** On the internal test, equalizing costs −0.018 [−0.031, −0.006].
@@ -670,7 +672,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (39 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (40 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -715,6 +717,7 @@ pip install -e .
 | 37 | `python scripts/37_shortcut_check_external.py` | The shortcut check on PhysioNet 2012 and the eICU demo (downloads ~7 MB) → `reports/17_shortcut_check_external.md` and its figure | 1 min |
 | 38 | `python scripts/38_decision_curve.py` | Decision-curve analysis on the first 48 hours → `reports/18_decision_curve.md` and its figure | 1 min |
 | 39 | `python scripts/39_tune_lgbm.py` | A bounded LightGBM hyperparameter search (16 settings, resumable) and a test comparison → `reports/19_model_tuning.md` | 20 min |
+| 40 | `python scripts/40_multiple_comparisons.py` | Holm's correction over every comparison in the reports, from saved results → `reports/20_multiple_comparisons.md` | sec |
 
 The steps are numbered in the order they were written, not always the order they can run in: steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, and step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32. The runner keeps that order for you:
 
@@ -750,7 +753,7 @@ ruff check .                 # code checks (style, imports, likely bugs)
 pytest tests --cov           # tests, with the share of package code they exercise (about 95%)
 ```
 
-The 73 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 78 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -763,7 +766,7 @@ The 73 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–39
+├── scripts/            pipeline steps 01–40
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -776,8 +779,8 @@ SepsisAI/
 │   ├── shortcut_check.py    record-length shortcut check for any hourly dataset
 │   ├── pipeline.py     runs the steps in dependency order
 │   └── stats.py        bootstrap CIs
-├── tests/              73 tests
-├── reports/            19 reports + figures
+├── tests/              78 tests
+├── reports/            20 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper (EN + TR), PDFs, TRIPOD+AI checklist
 ├── demo/               demo bundle (57 patients)
@@ -831,6 +834,7 @@ Each report is generated by its script from the saved results, so the numbers al
 | 17 | [**Shortcut check on other data**](reports/17_shortcut_check_external.md) | The check on PhysioNet 2012 and the eICU demo: a negative control and natural ICU stays |
 | 18 | [**Decision curves**](reports/18_decision_curve.md) | Net benefit of acting on the model vs. every hour, no hour and SIRS, internally and on hospital B |
 | 19 | [**Model tuning**](reports/19_model_tuning.md) | A bounded LightGBM hyperparameter search: does tuning change the conclusions, and how much does a single retraining vary? |
+| 20 | [**Multiple comparisons**](reports/20_multiple_comparisons.md) | Which "significant" differences survive Holm's correction, within each report and over all comparisons |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) · [Türkçe](paper/SepsisAI_paper.tr.md) · [PDF](paper/build/SepsisAI_paper.pdf) · [TRIPOD+AI checklist](paper/TRIPOD_AI_checklist.md) · [submission kit](paper/SUBMISSION.md) | All findings written up as a short research paper, with a [literature check](paper/literature_notes.md) |
 | ✍️ | [**Blog post**](docs/blog/record-length-shortcut.md) | The main finding for a general audience: the record-length shortcut, its cost, and what helps in a new hospital |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
@@ -850,6 +854,7 @@ Each report is generated by its script from the saved results, so the numbers al
 - [x] **Per-unit thresholds in the dashboard:** one threshold or equal false alarms per ICU unit, with false alarms by unit
 - [x] **Decision-curve analysis:** net benefit on the first 48 hours, internal and on hospital B ([report 18](reports/18_decision_curve.md))
 - [x] **Hyperparameter search:** a bounded search of 16 LightGBM settings ([report 19](reports/19_model_tuning.md)); the conclusions hold
+- [x] **Correction for multiple comparisons:** Holm's method over all comparisons ([report 20](reports/20_multiple_comparisons.md)); the main findings hold
 - [ ] **Seed ensembles:** report 19 shows that a single retraining can move utility by ±0.04
 - [x] **Reusable shortcut check:** `python -m sepsisai.shortcut_check` flags record-length shortcuts in any hourly dataset; tested on PhysioNet 2012 and the eICU demo
 - [ ] **External validation on MIMIC-IV / eICU** (the shortcut check already ran on the eICU demo; a model needs the full, credentialed databases)

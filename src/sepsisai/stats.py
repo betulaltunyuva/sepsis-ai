@@ -6,7 +6,12 @@ utility is recomputed for every draw.
 
 Paired comparison: two models are evaluated on the same patients in the same draw, so the uncertainty of
 "is model A better than model B?" is measured correctly.
+
+Many comparisons: with 20 independent tests at the 5% level and no real difference, the chance of at least one
+"significant" result is 64%. holm() keeps the chance of any false positive in a family of tests at or below 5%.
 """
+
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
@@ -50,3 +55,24 @@ def compare(boot: pd.DataFrame, a: str, b: str) -> dict:
         "upper_95": float(diff.quantile(0.975)),
         "P(diff<=0)": float((diff <= 0).mean()),
     }
+
+
+def interval_p(diff, lower_95, upper_95) -> np.ndarray:
+    """Two-sided p-value from an estimate and its 95% interval, by the normal approximation.
+
+    The share of bootstrap draws below zero cannot go under 1 / n_boot, which is too coarse for a correction over
+    many tests; the width of the interval gives the standard error without that floor.
+    """
+    diff, lower_95, upper_95 = (np.asarray(x, dtype=float) for x in (diff, lower_95, upper_95))
+    se = (upper_95 - lower_95) / (2 * NormalDist().inv_cdf(0.975))
+    return np.vectorize(lambda z: 2 * NormalDist().cdf(-abs(z)), otypes=[float])(diff / se)
+
+
+def holm(p) -> np.ndarray:
+    """Holm-adjusted p-values, in the input order. Valid for dependent tests (the same patients are reused)."""
+    p = np.asarray(p, dtype=float)
+    order = np.argsort(p, kind="stable")
+    steps = p[order] * np.arange(len(p), 0, -1)
+    out = np.empty_like(p)
+    out[order] = np.minimum(1, np.maximum.accumulate(steps))
+    return out

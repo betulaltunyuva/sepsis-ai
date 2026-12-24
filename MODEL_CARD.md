@@ -102,4 +102,4 @@ Evaluated by age, sex, ICU type and hospital ([report 12](reports/12_calibration
 
 ## 10. How to reproduce
 
-Run the 39-step pipeline described in [DETAILS.md](DETAILS.md#-getting-started). Trained models are not included; they are rebuilt from the public data with fixed seeds.
+Run the 40-step pipeline described in [DETAILS.md](DETAILS.md#-getting-started). Trained models are not included; they are rebuilt from the public data with fixed seeds.

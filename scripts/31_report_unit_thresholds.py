@@ -307,14 +307,15 @@ def findings(r, rows, cmp_, gaps) -> str:
         f"{f(m.loc['unit_B', 'false_alarm_spread'], 0)} points. Because the utility score barely penalizes false "
         "alarms, the threshold that maximizes it does not try to equalize the burden; and because it is chosen with "
         "less data per unit, it is noisy.",
-        f"2. **The \"equal false alarms\" rule, with local data, both balances and slightly improves.** Chosen with "
+        f"2. **The \"equal false alarms\" rule, with local data, balances the burden without lowering utility.** Chosen with "
         f"B's data, false alarms go from {fa('global_B')} to {fa('equal_B')}; the spread falls from "
         f"{f(m.loc['global_B', 'false_alarm_spread'], 0)} to {f(m.loc['equal_B', 'false_alarm_spread'], 0)} points. "
         f"While the overall false-alarm rate ({pct(m.loc['global_B', 'false_alarm_%'])} → "
         f"{pct(m.loc['equal_B', 'false_alarm_%'])}) and on-time detection ({pct(m.loc['global_B', 'timely_%'])} → "
         f"{pct(m.loc['equal_B', 'timely_%'])}) stay almost the same, utility goes from "
         f"{f(m.loc['global_B', 'utility'])} to {f(m.loc['equal_B', 'utility'])} (mean of 3 seeds). With seed 42 the "
-        f"difference is {diff_txt(c('external', 'equal_B', 'global_B'))} (significant); all three seeds improve "
+        f"difference is {diff_txt(c('external', 'equal_B', 'global_B'))} (significant on its own, not after the correction for multiple "
+        f"comparisons in report 20); all three seeds improve "
         f"({', '.join('+' + f(v) for v in eq_gain)}). Even N = {n_txt} B patients is enough: false-alarm spread "
         f"{f(nb.loc[(n_min, 'equal_B'), 'false_alarm_spread'], 0)} points, utility "
         f"{f(nb.loc[(n_min, 'equal_B'), 'utility'])} (one threshold {f(nb.loc[(n_min, 'global_B'), 'utility'])}).",
