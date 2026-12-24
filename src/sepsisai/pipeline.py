@@ -48,7 +48,7 @@ ORDER = [
     Step(22, 0.1, True), Step(16, 2, True), Step(23, 0.2, True), Step(24, 0.2, True), Step(26, 6),
     Step(27, 0.2, True), Step(28, 15), Step(29, 0.1, True), Step(30, 47), Step(31, 0.1, True), Step(32, 2),
     Step(33, 25), Step(34, 0.1, True), Step(35, 0.2, True), Step(36, 0.3, True), Step(37, 1), Step(38, 1, True),
-    Step(39, 20), Step(40, 0.1, True), Step(25, 1, True),
+    Step(39, 20), Step(40, 0.1, True), Step(41, 30), Step(25, 1, True),
 ]
 
 

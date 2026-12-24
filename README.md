@@ -38,7 +38,7 @@
 </table>
 
 > [!NOTE]
-> **TL;DR.** On the PhysioNet 2019 sepsis data, LightGBM beats the clinical rule by a wide margin (utility 0.451 vs. 0.083). SHAP then exposed a dataset shortcut: long ICU stays are almost always septic, so complete-record scores are inflated. On each patient's first 48 hours the score halves, and on an unseen hospital every model falls to the clinical rule. Removing the shortcut does not fix transfer; fine-tuning with ~5,000 local patients does.
+> **TL;DR.** On the PhysioNet 2019 sepsis data, LightGBM beats the clinical rule by a wide margin (utility 0.451 vs. 0.083). SHAP then exposed a dataset shortcut: long ICU stays are almost always septic, so complete-record scores are inflated. On each patient's first 48 hours the score halves, and on an unseen hospital every model falls close to the clinical rule. Removing the shortcut does not fix transfer; fine-tuning with ~5,000 local patients does.
 
 > [!WARNING]
 > This is an educational and research project. It must not be used for clinical decision-making.
@@ -58,7 +58,7 @@ The project did not stop at a good score. It followed the evidence:
 
 1. 🏗️ **Built** a full pipeline: resumable data download, 194 leak-free features, LightGBM, GRU and a causal Transformer, all judged with the official challenge metric.
 2. 🔍 **Explained** every alarm with SHAP and **found a hidden shortcut**: in this dataset, simply staying in the ICU for a long time almost means being septic.
-3. 📉 **Measured** it: on each patient's first 48 hours, where the shortcut cannot act, the score halves, and on the unseen hospital our models fall to the level of the clinical rule. **The method that won the challenge does the same:** re-implemented from its public code, it also ranks "hours in ICU" first and loses half its score.
+3. 📉 **Measured** it: on each patient's first 48 hours, where the shortcut cannot act, the score halves, and on the unseen hospital our models fall close to the level of the clinical rule. **The method that won the challenge does the same:** re-implemented from its public code, it also ranks "hours in ICU" first and loses half its score.
 4. 🧪 **Tested a fix that failed:** training without the shortcut does not make models transfer (a documented negative result).
 5. 🏥 **Found what works:** fine-tuning with about **5,000 patients from the new hospital** restores performance; re-tuning the alarm threshold alone does not.
 6. 🎯 **Checked the numbers and the patients:** risk percentages are well calibrated in the home hospital but need local recalibration elsewhere; there is no significant gap by age or sex, but alarm burden varies by ICU type.
@@ -72,7 +72,7 @@ The project did not stop at a good score. It followed the evidence:
 | 🏆 | **ML clearly beats the clinical screening rule** | Complete records, same hospitals: LightGBM 0.451 vs. SIRS 0.083 utility; AUROC 0.852 vs. 0.642 (qSOFA, from the 2 components in the data: 0.018) |
 | 🏥 | **A new hospital costs a lot** | Same A-trained model: 0.422 on hospital A, **0.262** on unseen hospital B |
 | 🔍 | **SHAP revealed a dataset shortcut** | 83% of patients still recorded at hour 72 are septic; "hours in ICU" is the top reason for **40%** of alarms |
-| 📉 | **Full-record scores are optimistic** | First 48 h: 0.451 → **0.234**; on hospital B 0.012, no better than SIRS (0.023) |
+| 📉 | **Full-record scores are optimistic** | First 48 h: 0.451 → **0.234**; on hospital B 0.012, no better than SIRS (0.023); over ten seeds 0.215 ± 0.012 and 0.036 ± 0.030 |
 | 🏆 | **The challenge winner uses the same shortcut** | Its submitted model ranks "hours in ICU" first (30% of gain); retrained on our splits: 0.443 → **0.224** in the first 48 h |
 | 🌍 | **The shortcut comes from how the dataset was prepared** | The same check finds nothing on PhysioNet 2012; in real eICU stays, even with a sepsis label, only a much weaker pattern (enrichment 3.3× vs. **11.5×**; septic records continue 64 h after the first label, not 9 h) |
 | 💓 | **...but the physiological signal is real** | With ICU time held constant, AUROC stays at **0.79–0.84**; "hour only" scores 0.48–0.56 |
@@ -82,8 +82,9 @@ The project did not stop at a good score. It followed the evidence:
 | 📈 | **Clinical value at home, less elsewhere** | Decision curves (first 48 h): better than alarming on every hour or never for risk thresholds 0.5–7.5% internally, only 0.75–4% on hospital B; SIRS ≥ 2 only below ~2% |
 | 🎛️ | **Tuning does not change the conclusions** | 16 LightGBM settings: the fixed one ranked 11th of 16, but retraining the same setting moved utility as much as tuning did (up to ±0.04); the halving at 48 h and the hospital gap hold for every setting |
 | 🧮 | **The main findings survive a strict correction** | Holm over all 128 comparisons: 40 of 71 "significant" differences hold (46 within their own report), including every main finding; three small gains do not |
+| 🎲 | **On the new hospital, "seed luck" was training length** | Ten training seeds: 0.036 ± 0.030 on B's first 48 h (main model: 0.012; ensemble of ten: 0.054). The same ten models cut at 50 trees: **0.086 ± 0.005**, with nothing lost on hospital A (explored after the fact) |
 
-<sub>All 25 findings with their evidence, the result tables with confidence intervals and the 17 analysis stages are in <b><a href="DETAILS.md">DETAILS.md</a></b>.</sub>
+<sub>All 26 findings with their evidence, the result tables with confidence intervals and the 17 analysis stages are in <b><a href="DETAILS.md">DETAILS.md</a></b>.</sub>
 
 ---
 
@@ -132,7 +133,7 @@ pip install -e ".[check]"
 python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --label SepsisLabel --out out/
 ```
 
-**Reproduce everything:** the full installation, the 40 pipeline steps (one command: `python -m sepsisai.pipeline`; fixed seeds, a regular laptop, no GPU) and the 78 tests with code checks (`ruff check .`, `pytest tests --cov`, also run on every push) are described in [DETAILS.md](DETAILS.md#-getting-started).
+**Reproduce everything:** the full installation, the 41 pipeline steps (one command: `python -m sepsisai.pipeline`; fixed seeds, a regular laptop, no GPU) and the 80 tests with code checks (`ruff check .`, `pytest tests --cov`, also run on every push) are described in [DETAILS.md](DETAILS.md#-getting-started).
 
 ---
 
@@ -143,7 +144,7 @@ python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --
 | 📝 | **Paper:** *Record-Length Shortcuts and Hospital Shift in Early Sepsis Prediction* | [PDF](paper/build/SepsisAI_paper.pdf) · [Markdown](paper/SepsisAI_paper.md) · [Türkçe PDF](paper/build/SepsisAI_paper.tr.pdf) |
 | ✅ | **TRIPOD+AI checklist** for the paper | [PDF](paper/build/TRIPOD_AI_checklist.pdf) · [Markdown](paper/TRIPOD_AI_checklist.md) |
 | 📚 | **Full details:** all findings, results, stages, dashboard, pipeline, project structure, roadmap | [DETAILS.md](DETAILS.md) |
-| 📄 | **20 reports**, each generated by its script from the saved results | [reports/](reports/) · [list](DETAILS.md#-reports) |
+| 📄 | **21 reports**, each generated by its script from the saved results | [reports/](reports/) · [list](DETAILS.md#-reports) |
 | 🪪 | **Model card:** intended use, data, performance, limitations | [MODEL_CARD.md](MODEL_CARD.md) |
 | 📓 | **Project log:** every decision in the order it was made | [PROJECT_LOG.md](PROJECT_LOG.md) |
 
@@ -153,7 +154,8 @@ python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --
 
 - **Two hospitals only:** external validation uses a single unseen hospital (B).
 - **Record truncation:** full-record scores are optimistic. On the first 48 hours LightGBM scores 0.234 instead of 0.451, and on the unseen hospital it is not distinguishable from SIRS.
-- **A new hospital needs local data:** without adaptation no model is clearly better than SIRS on hospital B's first 48 hours; fine-tuning needs about 5,000 local patients to be reliable, and only one new hospital was tested.
+- **A lucky seed:** the main model's training seed was fixed in advance, but it gave the highest internal score of ten seeds (0.451; mean 0.439 ± 0.008). Single-run differences of a few hundredths should not be read as real.
+- **A new hospital needs local data:** without adaptation our models score at or slightly above SIRS on hospital B's first 48 hours; fine-tuning needs about 5,000 local patients to be reliable, and only one new hospital was tested.
 - **Limited fairness analysis:** the data has no ethnicity or socioeconomic fields, so only age, sex and ICU type could be checked.
 - **Label definition:** `SepsisLabel` comes from a retrospective application of Sepsis-3 criteria, not from the bedside diagnosis time.
 - **Early first alarms:** 57% of septic patients get their first alarm more than 12 hours before onset.

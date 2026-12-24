@@ -238,7 +238,7 @@ def report(df: pd.DataFrame) -> None:
         "not: " + "; ".join(f"{r.comparison} ({r.test}, report {r.family.split('(report ')[1].rstrip(')')})"
                             for r in counted.itertuples()) + ". Part of this is the 0.002 floor; these entries are the "
         "least certain of those that hold.",
-        "- Not covered: the decision curves (report 18), whose intervals are read threshold by threshold, and estimates that "
+        "- Not covered: report 21, written later and corrected within itself; the decision curves (report 18), whose intervals are read threshold by threshold, and estimates that "
         "are not comparisons (calibration, the shortcut check).",
         "",
         "## All comparisons",

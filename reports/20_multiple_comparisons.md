@@ -77,7 +77,7 @@ Of 71 different comparisons called significant, **46 hold within their report an
 
 - "No longer significant" does not mean "no difference"; Holm's method is conservative, more so for tests that share patients.
 - With p-values counted from the draws instead, 6 of the entries that hold within their report would not: LightGBM without time − Transformer (internal, report 8); LightGBM − LightGBM without time (A → A, report 8); LightGBM without time − Transformer (A → B, report 8); B-only model − fine-tuning (B, 10,000 patients, report 11); equal false alarms − one threshold (internal, report 14); tuned − main model (A → B, full record, report 19). Part of this is the 0.002 floor; these entries are the least certain of those that hold.
-- Not covered: the decision curves (report 18), whose intervals are read threshold by threshold, and estimates that are not comparisons (calibration, the shortcut check).
+- Not covered: report 21, written later and corrected within itself; the decision curves (report 18), whose intervals are read threshold by threshold, and estimates that are not comparisons (calibration, the shortcut check).
 
 ## All comparisons
 

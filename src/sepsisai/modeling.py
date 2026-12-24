@@ -1,5 +1,7 @@
 """LightGBM training, loading saved models, and explanation helpers."""
 
+import re
+
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
@@ -28,6 +30,52 @@ def fit_lgbm(X_tr, y_tr, X_val, y_val, seed: int = SEED, log_every: int = 250) -
         {**LGBM_PARAMS, "seed": seed}, train_set, num_boost_round=3000, valid_sets=[val_set],
         callbacks=[lgb.early_stopping(100, verbose=False), lgb.log_evaluation(log_every)],
     )
+
+
+def reopen(matrix: np.memmap) -> np.memmap:
+    """The same file mapped anew: the pages read so far stop counting as memory of this process."""
+    return np.memmap(matrix.filename, dtype=matrix.dtype, mode="r", offset=matrix.offset, shape=matrix.shape)
+
+
+class MatrixRows(lgb.Sequence):
+    """Selected rows of a matrix on disk (np.memmap), handed to LightGBM in batches instead of as one copy in memory."""
+
+    batch_size = 50_000
+
+    def __init__(self, matrix: np.memmap, rows: np.ndarray):
+        self.matrix, self.rows, self.reads = matrix, rows, 0
+
+    def __len__(self) -> int:
+        return len(self.rows)
+
+    def __getitem__(self, idx):
+        if isinstance(idx, slice) or self.reads % 20_000 == 0:
+            self.matrix = reopen(self.matrix)
+        self.reads += 1
+        return np.asarray(self.matrix[self.rows[idx]], dtype=np.float64)  # the type LightGBM requires here
+
+
+def binning_seed(seed: int) -> int:
+    """The data_random_seed that LightGBM derives from seed: it picks the rows the histogram bins are built from."""
+    tiny = lgb.train({"seed": seed, "verbose": -1}, lgb.Dataset(np.arange(40.0)[:, None], np.arange(40.0)), 1)
+    return int(re.search(r"\[data_random_seed: (\d+)\]", tiny.model_to_string()).group(1))
+
+
+def fit_lgbm_rows(matrix: np.ndarray, y: np.ndarray, names: list[str], tr: np.ndarray, va: np.ndarray,
+                  seed: int = SEED, data_params: dict | None = None) -> lgb.Booster:
+    """The same training as fit_lgbm, reading rows tr and va of a matrix on disk. Gives the same model.
+
+    The data are binned again for every seed, as fit_lgbm does. For data read in batches LightGBM ignores "seed" while
+    binning (no warning), so the seed it derives has to be passed by name. data_params overrides the binning only.
+    """
+    params = {**LGBM_PARAMS, "seed": seed}
+    binning = {**params, "data_random_seed": binning_seed(seed), **(data_params or {})}
+    train_set = lgb.Dataset(MatrixRows(matrix, tr), y[tr], feature_name=names, params=binning).construct()
+    val_set = lgb.Dataset(MatrixRows(matrix, va), y[va], reference=train_set, params=binning).construct()
+    if data_params:
+        params |= {k: v for k, v in data_params.items() if k == "feature_pre_filter"}
+    return lgb.train(params, train_set, num_boost_round=3000, valid_sets=[val_set],
+                     callbacks=[lgb.early_stopping(100, verbose=False)])
 
 
 def load_lgbm(name: str) -> lgb.Booster:

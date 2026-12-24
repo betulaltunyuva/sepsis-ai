@@ -59,7 +59,7 @@ To measure it I left the models alone and changed only the evaluation. Each mode
 
 - **The internal score halves:** LightGBM drops from 0.451 to **0.234**.
 - **Even a rule that knows nothing about time is inflated.** SIRS scores 0.008 on the first 48 hours but 0.083 on complete records, because after hour 60 almost any alarm lands on a septic patient. Part of the inflation comes from the evaluation population itself, not from the model.
-- **On the unseen hospital, the honest score is the clinical rule's.** Trained on hospital A and tested on hospital B, LightGBM scores 0.262 on complete records. On the first 48 hours it scores **0.012**, statistically indistinguishable from SIRS (0.023). Almost all of the 0.262 comes after hour 60.
+- **On the unseen hospital, the honest score is close to the clinical rule's.** Trained on hospital A and tested on hospital B, LightGBM scores 0.262 on complete records. On the first 48 hours it scores **0.012**, statistically indistinguishable from SIRS (0.023). Almost all of the 0.262 comes after hour 60. (Over ten training seeds the first-48-hour score is 0.036 ± 0.030, and averaging the ten models gives 0.054: low, but not zero.)
 
 The physiological signal is real, though. Within 12-hour bands of ICU time, where the clock carries no information, LightGBM's AUROC is still **0.79–0.84**, while a score that only knows the hour sits at 0.48–0.56. The model can tell sick from less sick. What is hard is the *timing* the utility metric rewards, especially for patients who become septic soon after admission.
 
@@ -113,7 +113,7 @@ If you work with this dataset, or any ICU data where record length might depend 
 2. **Report a horizon-restricted score** (for example the first 48 hours) next to the complete-record score.
 3. **Measure discrimination within bands of ICU time**, and compare it with a score that only knows the hour.
 4. **Explain individual alarms, not just the model.** An ablation that "only costs 0.03" can hide a feature that drives 40% of alarms.
-5. **Repeat important comparisons with several seeds.** Bootstrap intervals do not cover training randomness.
+5. **Repeat important comparisons with several seeds.** Bootstrap intervals do not cover training randomness. My own headline score, 0.451, turned out to be the highest of ten seeds; the average is 0.439.
 6. **Plan for local data.** On these hospitals, a new site needed a few thousand admissions for fine-tuning; a new threshold alone was not enough.
 
 ## Limits
@@ -122,6 +122,6 @@ This is one dataset with two hospitals, and adaptation was tested on a single ne
 
 ---
 
-Everything here can be reproduced: the [code](https://github.com/betulaltunyuva/sepsis-ai) runs end to end with fixed seeds and 78 tests, and the [live demo](https://sepsisai-demo.streamlit.app) replays held-out patients hour by hour with the SHAP reasons behind each alarm. The full analysis, with confidence intervals for every number, is in the [paper draft](https://github.com/betulaltunyuva/sepsis-ai/blob/main/paper/SepsisAI_paper.md). Feedback and corrections are welcome as [GitHub issues](https://github.com/betulaltunyuva/sepsis-ai/issues).
+Everything here can be reproduced: the [code](https://github.com/betulaltunyuva/sepsis-ai) runs end to end with fixed seeds and 80 tests, and the [live demo](https://sepsisai-demo.streamlit.app) replays held-out patients hour by hour with the SHAP reasons behind each alarm. The full analysis, with confidence intervals for every number, is in the [paper draft](https://github.com/betulaltunyuva/sepsis-ai/blob/main/paper/SepsisAI_paper.md). Feedback and corrections are welcome as [GitHub issues](https://github.com/betulaltunyuva/sepsis-ai/issues).
 
 *Data: PhysioNet/CinC Challenge 2019 (Reyna et al., Critical Care Medicine 2020), ODbL license.*

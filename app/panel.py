@@ -482,7 +482,7 @@ about 40,000 ICU patients from two hospitals (A and B), 40 hourly variables. 7.3
    shortcut**. The model without time features scores lower but alarms for clinically more meaningful reasons.
 3. The "3-hour average" alarm rule cuts new alarms by ~30% at almost the same score.
 4. In the **first 48 hours**, where the shortcut cannot act, scores halve (0.451 → 0.234), and in the unseen
-   hospital the models fall to the level of a clinical rule. With time held constant the signal is still real
+   hospital the models fall close to the level of a clinical rule. With time held constant the signal is still real
    (AUROC 0.79–0.84), so the dashboard's scores are optimistic under this dataset's standard (full-record) evaluation.
 5. Training so that the shortcut cannot be learned (first 48 h only) is almost free in the same hospitals, but it
    does not fix the transfer to a new hospital.

@@ -60,8 +60,7 @@ def train(params: dict, d_tr: lgb.Dataset, d_va: lgb.Dataset) -> lgb.Booster:
 
 
 def load_features(cols: list[str]) -> tuple[pd.DataFrame, np.ndarray]:
-    """Row information and a float32 feature matrix, read in batches so that no float64 copy of the whole table is
-    ever held in memory (about 1.2 GB instead of 4-5 GB at peak)."""
+    """Row information and the feature matrix, read in batches so that the table is held in memory only once."""
     meta = pd.read_parquet(FEATURES_PARQUET, columns=["patient_id", "hospital", "hour", LABEL])
     X = np.empty((len(meta), len(cols)), dtype=np.float32)
     row = 0
@@ -115,7 +114,7 @@ def search(X: np.ndarray, y: np.ndarray, cols: list[str], tr, va) -> list[dict]:
 
 
 # Compared on each test set. "fixed" is the saved main model; "fixed_rerun" is the same setting retrained the way
-# the search trains (32-bit input), so that tuned - fixed_rerun isolates the effect of the settings themselves.
+# the search trains (histogram bins built without the training seed, see report 21), so that tuned - fixed_rerun isolates the effect of the settings themselves.
 COMPARISONS = [("tuned", "fixed"), ("tuned", "fixed_rerun"), ("fixed_rerun", "fixed"),
                ("fixed", "sirs"), ("tuned", "sirs")]
 
@@ -226,9 +225,11 @@ def report(trials: list[dict], s: dict) -> None:
         f"records and on the first {HORIZON} hours: the saved main model, the fixed setting retrained the way the "
         "search trains, the tuned setting, and the SIRS rule. Thresholds are chosen on validation data at the same "
         "horizon; differences in utility have paired patient-level bootstrap 95% intervals (1,000 resamples).",
-        "- **Memory:** to keep the peak near 2.5 GB, the search reads the features as 32-bit numbers. This changes "
-        "LightGBM's bins slightly, and early stopping reacts to that: the fixed setting stopped at fewer trees than "
-        "the saved main model. The retrained fixed model separates this effect from the effect of the settings.",
+        "- **Bins:** the search builds LightGBM's histogram bins once, without the training seed, so they come from a "
+        "different random sample of rows than the main model's. Early stopping reacts to that: the fixed setting stopped "
+        "at fewer trees than the saved main model. The retrained fixed model separates this effect from the effect of the "
+        "settings. (An earlier version of this report blamed 32-bit input; [report 21](21_seed_ensemble.md) tested the "
+        "possible causes one at a time and found this one.)",
         "",
         "| Parameter | Values tried | Fixed in advance |",
         "|---|---|:---:|",
@@ -266,7 +267,7 @@ def report(trials: list[dict], s: dict) -> None:
         f"({ri['complete']['fixed']['auprc']:.3f} → {ri['complete']['tuned']['auprc']:.3f}). "
         "Neither utility difference stays significant after the correction for multiple comparisons in report 20.",
         "3. **But retraining alone moved utility as much as tuning did.** The same fixed setting, retrained with "
-        f"32-bit input, stopped at {ri['trees']['fixed_rerun']} trees instead of {ri['trees']['fixed']} and scored "
+        f"bins from another sample of rows, stopped at {ri['trees']['fixed_rerun']} trees instead of {ri['trees']['fixed']} and scored "
         f"{ci('internal', 'complete', 'fixed_rerun', 'fixed')} (complete) and {ci('internal', h48, 'fixed_rerun', 'fixed')} "
         f"(first {HORIZON} h) against the saved main model. So the tuned model is not better than the main model "
         f"(complete {ci('internal', 'complete', 'tuned', 'fixed')}; first {HORIZON} h {ci('internal', h48, 'tuned', 'fixed')}). "
@@ -291,8 +292,8 @@ def report(trials: list[dict], s: dict) -> None:
         "it can show whether tuning changes the conclusions, not that no better setting exists.",
         "- The choice was made on internal validation AUPRC, the same criterion as early stopping; a choice by "
         "validation utility could pick differently.",
-        "- Each model was trained once (one seed). Finding 3 shows how much a single run can vary; several seeds "
-        "per setting would narrow this, at several times the cost.",
+        "- Each model was trained once (one seed). Finding 3 shows how much a single run can vary; report 21 "
+        "measures it over ten seeds for the main settings.",
         "",
     ]
     (REPORTS_DIR / "19_model_tuning.md").write_text("\n".join(lines), encoding="utf-8")
