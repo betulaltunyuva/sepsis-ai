@@ -57,6 +57,21 @@ def compare(boot: pd.DataFrame, a: str, b: str) -> dict:
     }
 
 
+def patient_auprc_se(y: np.ndarray, score: np.ndarray, patients: np.ndarray, n_boot: int = 200, seed: int = SEED) -> float:
+    """Standard error of the average precision over patient-level bootstrap resamples."""
+    order = np.argsort(-score, kind="stable")
+    y, ids = np.asarray(y, float)[order], pd.factorize(patients)[0][order]
+    last = np.append(np.flatnonzero(np.diff(score[order])), len(y) - 1)   # rows with equal scores count together
+    n = ids.max() + 1
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n_boot):
+        w = np.bincount(rng.integers(0, n, n), minlength=n)[ids]
+        tp, seen = np.cumsum(w * y)[last], np.cumsum(w)[last]
+        out.append(np.sum(np.diff(tp, prepend=0) * tp / np.maximum(seen, 1)) / max(tp[-1], 1))
+    return float(np.std(out, ddof=1))
+
+
 def interval_p(diff, lower_95, upper_95) -> np.ndarray:
     """Two-sided p-value from an estimate and its 95% interval, by the normal approximation.
 

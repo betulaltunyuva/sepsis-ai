@@ -3,10 +3,11 @@
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.metrics import average_precision_score
 from test_metrics import random_patient
 
 from sepsisai.metrics import UtilityScorer
-from sepsisai.stats import bootstrap_utility, compare, summarize
+from sepsisai.stats import bootstrap_utility, compare, patient_auprc_se, summarize
 
 
 @pytest.fixture
@@ -47,3 +48,15 @@ def test_identical_models_have_zero_difference(data):
     df, preds = data
     boot = bootstrap_utility(UtilityScorer(df), {"a": preds["good"], "b": preds["good"]}, n_boot=50)
     assert compare(boot, "a", "b")["diff"] == pytest.approx(0)
+
+
+def test_auprc_standard_error_matches_scikit_learn():
+    rng = np.random.default_rng(1)
+    patients = np.repeat(np.arange(80), 12)
+    y = (rng.random(len(patients)) < 0.1 + 0.2 * (patients % 3 == 0)).astype(int)
+    score = np.round(rng.random(len(patients)) + 0.4 * y, 1)   # rounded, so that many scores are tied
+    draws, expected = np.random.default_rng(5), []
+    for _ in range(50):
+        counts = np.bincount(draws.integers(0, 80, 80), minlength=80)
+        expected.append(average_precision_score(y, score, sample_weight=counts[patients]))
+    assert patient_auprc_se(y, score, patients, n_boot=50, seed=5) == pytest.approx(np.std(expected, ddof=1))
