@@ -85,7 +85,7 @@ Evaluated by age, sex, ICU type and hospital ([report 12](reports/12_calibration
 ## 7. Known failure modes
 
 1. **Record-length shortcut.** In this dataset septic patients' records end about 3 hours after onset, so 83% of patients still recorded at hour 72 are septic. The model uses "hours in ICU" as the top reason for 40% of its alarms. Complete-record scores are therefore optimistic ([report 9](reports/09_shortcut_impact.md)).
-2. **New hospitals.** Without local data the model is no better than SIRS on hospital B's first 48 hours (an ensemble of ten seeds is slightly better, 0.054 vs. 0.023). Re-tuning the threshold does not help; fine-tuning with about **5,000 local patients** does ([report 11](reports/11_hospital_adaptation.md)).
+2. **New hospitals.** Without local data the model is no better than SIRS on hospital B's first 48 hours (an ensemble of ten seeds is slightly better, 0.054 vs. 0.023). Training shorter helps transfer (0.036 → 0.073 over ten seeds) but lowers the score at home ([report 22](reports/22_shorter_models.md)). Re-tuning the threshold does not help; fine-tuning with about **5,000 local patients** does ([report 11](reports/11_hospital_adaptation.md)).
 3. **Miscalibration elsewhere.** Risk percentages are reliable in the training hospitals but underestimate risk by ~28% on hospital B. Local recalibration (~1,000–5,000 patients) fixes the numbers but not the alarms ([report 12](reports/12_calibration_subgroups.md)).
 4. **Early alarms.** More than half of septic patients are alarmed more than 12 hours before onset, which the utility metric treats as false alarms.
 5. **Record-keeping signals and one threshold for every unit.** Features such as a missing ICU unit or the number of lab measurements reflect documentation habits as well as physiology. Removing the unit fields costs nothing but does not balance alarm burden across ICU types. Per-unit thresholds chosen to equalize false alarms on local data do; thresholds copied from the training hospital make it worse (69% false alarms in hospital B's surgical ICU).
@@ -104,4 +104,4 @@ Evaluated by age, sex, ICU type and hospital ([report 12](reports/12_calibration
 
 ## 10. How to reproduce
 
-Run the 41-step pipeline described in [DETAILS.md](DETAILS.md#-getting-started). Trained models are not included; they are rebuilt from the public data with fixed seeds.
+Run the 42-step pipeline described in [DETAILS.md](DETAILS.md#-getting-started). Trained models are not included; they are rebuilt from the public data with fixed seeds.

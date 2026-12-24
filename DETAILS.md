@@ -36,9 +36,10 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 🎛️ | **Tuning does not change the conclusions** | 16 LightGBM settings: the fixed one ranked 11th of 16, but retraining the same setting moved utility as much as tuning did (up to ±0.04); the halving at 48 h and the hospital gap hold for every setting |
 | 🧮 | **The main findings survive a strict correction** | Holm over all 128 comparisons: 40 of 71 "significant" differences hold (46 within their own report), including every main finding; three small gains do not |
 | 🎲 | **On the new hospital, "seed luck" was training length** | Ten training seeds: 0.036 ± 0.030 on B's first 48 h (main model: 0.012; ensemble of ten: 0.054). The same ten models cut at 50 trees: **0.086 ± 0.005**, with nothing lost on hospital A (explored after the fact) |
+| ✂️ | **Shorter models transfer better, and the old hospital's data can pick them** | One-standard-error rule, fixed before testing: B's first 48 h 0.036 → **0.073**, better in 9 of 10 seeds. The cost: 0.215 → 0.169 on the training hospitals' own patients |
 
 <details>
-<summary><b>📋 All 26 findings with their evidence</b></summary>
+<summary><b>📋 All 27 findings with their evidence</b></summary>
 
 <br>
 
@@ -70,6 +71,7 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 24 | **Hyperparameter tuning does not change the conclusions** | 16 LightGBM settings: the fixed one ranked 11th on validation; under equal training the tuned one scored +0.024 internally (first 48 h), but retraining the fixed setting alone moved utility by −0.044 internally and +0.038 on hospital B; tuned − retrained on B +0.001 |
 | 25 | **The main findings survive a correction for multiple comparisons** | Holm: 46 of 71 significant differences hold within their report, 40 over all 128 comparisons; not the utility gain from equal-false-alarm thresholds (adjusted p 0.087), the age gap in AUROC on B (1.0) or the gain from tuning (0.256). Two that hold did not replicate across seeds |
 | 26 | **Much of the seed variation on hospital B is training length** | Ten seeds: internal 0.439 ± 0.008 (main model 0.451, the highest of ten); B's first 48 h 0.036 ± 0.030. Ensemble − average single model: +0.019 internally, +0.018 on B (both hold after Holm); ensemble − SIRS on B +0.030 [0.008, 0.051]. Cut at 50 trees the same models score 0.086 ± 0.005 on B and 0.173 ± 0.013 on A; at 200 trees 0.017 ± 0.007 and 0.162 ± 0.002 |
+| 27 | **Shorter models transfer better, and hospital A's data can choose them** | One-standard-error rule on validation AUPRC, committed before testing: 10–30 trees instead of 69–284. B's first 48 h 0.036 ± 0.030 → 0.073 ± 0.009 (+0.037 [0.024, 0.050], holds after Holm); internal 0.215 → 0.169 (−0.047 [−0.063, −0.031]). Fine-tuning with 5,000 local patients is still better (0.134) |
 
 </details>
 
@@ -675,7 +677,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (41 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (42 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -722,6 +724,7 @@ pip install -e .
 | 39 | `python scripts/39_tune_lgbm.py` | A bounded LightGBM hyperparameter search (16 settings, resumable) and a test comparison → `reports/19_model_tuning.md` | 20 min |
 | 40 | `python scripts/40_multiple_comparisons.py` | Holm's correction over every comparison in the reports, from saved results → `reports/20_multiple_comparisons.md` | sec |
 | 41 | `python scripts/41_seed_ensemble.py` | Ten training seeds, their ensemble, and the same models cut at fixed lengths (resumable) → `reports/21_seed_ensemble.md` and its figure | 30 min |
+| 42 | `python scripts/42_shorter_models.py` | Cuts the step-41 models by a rule that uses only the training hospitals → `reports/22_shorter_models.md` and its figure | 3 min |
 
 The steps are numbered in the order they were written, not always the order they can run in: steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, and step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32. The runner keeps that order for you:
 
@@ -757,7 +760,7 @@ ruff check .                 # code checks (style, imports, likely bugs)
 pytest tests --cov           # tests, with the share of package code they exercise (about 95%)
 ```
 
-The 80 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that training LightGBM from rows on disk gives the same model as training in memory, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 82 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that training LightGBM from rows on disk gives the same model as training in memory, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -770,7 +773,7 @@ The 80 tests check that the vectorized utility metric matches the official Physi
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–41
+├── scripts/            pipeline steps 01–42
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -783,8 +786,8 @@ SepsisAI/
 │   ├── shortcut_check.py    record-length shortcut check for any hourly dataset
 │   ├── pipeline.py     runs the steps in dependency order
 │   └── stats.py        bootstrap CIs
-├── tests/              80 tests
-├── reports/            21 reports + figures
+├── tests/              82 tests
+├── reports/            22 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper (EN + TR), PDFs, TRIPOD+AI checklist
 ├── demo/               demo bundle (57 patients)
@@ -840,6 +843,7 @@ Each report is generated by its script from the saved results, so the numbers al
 | 19 | [**Model tuning**](reports/19_model_tuning.md) | A bounded LightGBM hyperparameter search: does tuning change the conclusions, and how much does a single retraining vary? |
 | 20 | [**Multiple comparisons**](reports/20_multiple_comparisons.md) | Which "significant" differences survive Holm's correction, within each report and over all comparisons |
 | 21 | [**Training seeds**](reports/21_seed_ensemble.md) | Ten seeds and their ensemble: how much is luck, and why longer training hurts on the other hospital |
+| 22 | [**Shorter models**](reports/22_shorter_models.md) | Choosing the model length without the new hospital: better transfer, at a cost at home |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) · [Türkçe](paper/SepsisAI_paper.tr.md) · [PDF](paper/build/SepsisAI_paper.pdf) · [TRIPOD+AI checklist](paper/TRIPOD_AI_checklist.md) · [submission kit](paper/SUBMISSION.md) | All findings written up as a short research paper, with a [literature check](paper/literature_notes.md) |
 | ✍️ | [**Blog post**](docs/blog/record-length-shortcut.md) | The main finding for a general audience: the record-length shortcut, its cost, and what helps in a new hospital |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
@@ -861,7 +865,8 @@ Each report is generated by its script from the saved results, so the numbers al
 - [x] **Hyperparameter search:** a bounded search of 16 LightGBM settings ([report 19](reports/19_model_tuning.md)); the conclusions hold
 - [x] **Correction for multiple comparisons:** Holm's method over all comparisons ([report 20](reports/20_multiple_comparisons.md)); the main findings hold
 - [x] **Seed ensemble:** ten seeds and their average ([report 21](reports/21_seed_ensemble.md)); about +0.02 over the average single model on the first 48 hours
-- [ ] ⭐ **Shorter models for transfer:** choose the number of trees by a rule that uses hospital A only (report 21 suggests about 50 trees transfer better), and test it on another hospital
+- [x] **Shorter models for transfer:** the length chosen on hospital A only ([report 22](reports/22_shorter_models.md)); utility on B's first 48 hours doubles, at a cost at home
+- [ ] **Confirm shorter models on a third hospital** (needs MIMIC-IV or eICU access)
 - [x] **Reusable shortcut check:** `python -m sepsisai.shortcut_check` flags record-length shortcuts in any hourly dataset; tested on PhysioNet 2012 and the eICU demo
 - [ ] **External validation on MIMIC-IV / eICU** (the shortcut check already ran on the eICU demo; a model needs the full, credentialed databases)
 - [x] **Calibration:** calibration curves, E/O and slope, local recalibration for a new hospital

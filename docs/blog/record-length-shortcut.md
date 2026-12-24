@@ -114,7 +114,7 @@ If you work with this dataset, or any ICU data where record length might depend 
 3. **Measure discrimination within bands of ICU time**, and compare it with a score that only knows the hour.
 4. **Explain individual alarms, not just the model.** An ablation that "only costs 0.03" can hide a feature that drives 40% of alarms.
 5. **Repeat important comparisons with several seeds.** Bootstrap intervals do not cover training randomness. My own headline score, 0.451, turned out to be the highest of ten seeds; the average is 0.439.
-6. **Plan for local data.** On these hospitals, a new site needed a few thousand admissions for fine-tuning; a new threshold alone was not enough.
+6. **Plan for local data.** On these hospitals, a new site needed a few thousand admissions for fine-tuning; a new threshold alone was not enough. With no local data at all, a shorter model is a first step: cutting mine to 10–30 trees, by a rule that never saw the new hospital, doubled its low score there (0.036 to 0.073) but cost 0.046 at home.
 
 ## Limits
 
@@ -122,6 +122,6 @@ This is one dataset with two hospitals, and adaptation was tested on a single ne
 
 ---
 
-Everything here can be reproduced: the [code](https://github.com/betulaltunyuva/sepsis-ai) runs end to end with fixed seeds and 80 tests, and the [live demo](https://sepsisai-demo.streamlit.app) replays held-out patients hour by hour with the SHAP reasons behind each alarm. The full analysis, with confidence intervals for every number, is in the [paper draft](https://github.com/betulaltunyuva/sepsis-ai/blob/main/paper/SepsisAI_paper.md). Feedback and corrections are welcome as [GitHub issues](https://github.com/betulaltunyuva/sepsis-ai/issues).
+Everything here can be reproduced: the [code](https://github.com/betulaltunyuva/sepsis-ai) runs end to end with fixed seeds and 82 tests, and the [live demo](https://sepsisai-demo.streamlit.app) replays held-out patients hour by hour with the SHAP reasons behind each alarm. The full analysis, with confidence intervals for every number, is in the [paper draft](https://github.com/betulaltunyuva/sepsis-ai/blob/main/paper/SepsisAI_paper.md). Feedback and corrections are welcome as [GitHub issues](https://github.com/betulaltunyuva/sepsis-ai/issues).
 
 *Data: PhysioNet/CinC Challenge 2019 (Reyna et al., Critical Care Medicine 2020), ODbL license.*

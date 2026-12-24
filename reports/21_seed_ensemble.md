@@ -69,6 +69,6 @@ The main model is kept: it was fixed in advance, and every other report builds o
 
 ## Limits
 
-- Finding 3 was made after seeing hospital B's results, so "50 trees" is an explanation, not a tuned setting. A fair test would choose shorter models by a rule that uses hospital A only, and check it on another hospital.
+- Finding 3 was made after seeing hospital B's results, so "50 trees" is an explanation, not a tuned setting. A fair test chooses shorter models by a rule that uses hospital A only; report 22 does this.
 - Ten seeds describe the spread for this data split and these settings; a different patient split adds its own variation.
 - The bootstrap intervals cover which patients were drawn; the spread over seeds covers training. Neither covers both.
