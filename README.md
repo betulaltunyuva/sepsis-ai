@@ -22,9 +22,9 @@ SepsisAI found this by asking its own model why it raised each alarm, then measu
 
 <table align="center">
 <tr>
-<td align="center" width="33%"><h2>83%</h2>of patients still recorded<br>at hour 72 are septic</td>
-<td align="center" width="33%"><h2>0.451 → 0.234</h2>our model's score when only the<br>first 48 hours count</td>
-<td align="center" width="33%"><h2>0.443 → 0.224</h2>the same test for the method<br>that won the challenge</td>
+<td align="center" width="33%"><h2>83%</h2>of patients still recorded at hour 72 are septic</td>
+<td align="center" width="33%"><h2>0.451 → 0.234</h2>our model's score when only the first 48 hours count</td>
+<td align="center" width="33%"><h2>0.443 → 0.224</h2>the same test for the method that won the challenge</td>
 </tr>
 </table>
 
@@ -66,10 +66,10 @@ One command looks for this shortcut in any hourly dataset, without training a mo
 git clone https://github.com/betulaltunyuva/sepsis-ai.git
 cd sepsis-ai
 pip install -e ".[check]"
-python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --label SepsisLabel --out out/
+python -m sepsisai.shortcut_check records.parquet --id patient_id --time hour --label SepsisLabel
 ```
 
-It reports whether a shortcut is likely and suggests how many hours to score. [Example report](reports/16_shortcut_check.md)
+It reports whether a shortcut is likely and suggests how many hours to score. Add `--out folder/` to save the report and figure. [Example report](reports/16_shortcut_check.md)
 
 ---
 
