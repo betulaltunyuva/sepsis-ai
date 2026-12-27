@@ -201,7 +201,8 @@ def main() -> None:
         f"3. **For more than half of septic patients the first alarm is very early** "
         f"({base['too_early_%']:.0f}%: more than 12 hours before sepsis). Some of these patients may "
         "already be seriously ill, but in the clinic \"an alarm 12+ hours early\" rarely leads to action. No simple "
-        "rule fixes this; better timing needs improvements in the model itself.",
+        "rule fixes this; better timing needs improvements in the model itself. [Report 24](24_early_alarms.md) looks at these "
+        "alarms in detail.",
         f"4. **Thresholds shift again on hospital B.** The threshold chosen on A as \"false alarms ≤ 10%\" gives "
         f"{ext_fa10['false_alarm_%']:.1f}% false alarms on B, but on-time detection falls to "
         f"{ext_fa10['timely_%']:.0f}%. The model without time features gives fewer false alarms on B "

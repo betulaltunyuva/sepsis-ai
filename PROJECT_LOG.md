@@ -28,12 +28,12 @@ This document keeps in one place what has been done so far, which decisions were
 **Data:** PhysioNet / Computing in Cardiology Challenge 2019. Two hospitals (A and B), 40,336 ICU patients, 1,552,210 hourly records, 40 variables per hour.
 
 **What the project produced:**
-- A 43-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/43`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
+- A 44-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/44`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
 - A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); live on Streamlit Community Cloud at https://sepsisai-demo.streamlit.app (`app/requirements.txt`)
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
-- 23 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
+- 24 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
 - An interactive four-tab ICU dashboard (`app/panel.py`)
-- 111 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
+- 116 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
 - One command that runs all steps in dependency order (`python -m sepsisai.pipeline`)
 - A reusable, model-free record-length shortcut check (`python -m sepsisai.shortcut_check`), tested on two more open ICU datasets
 
@@ -340,6 +340,8 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Fact and clinical check (12 December 2026):** all 27 references were checked against Crossref, PubMed and arXiv (authors, title, journal, year, volume, pages); every in-text citation resolves and every reference is cited. Every number in the paper was matched against the reports, result files or the data. Read with a clinician's eye, the paper gained: the exact clinical rules (SIRS criteria, two-component qSOFA, partial SOFA and which components the data lack), a qSOFA row in Table 2 (A → A computed by `scripts/05_baselines.py`, now also in report 02), the Sepsis-3 label criteria in more detail (suspected infection from cultures and antibiotics, SOFA rise of at least 2 points), a reference for the benefit of early treatment (Seymour et al., NEJM 2017, replacing the README's overstated "every hour increases mortality"), and a limitation on partial scores and missing treatment data. "Leak" was replaced by "shortcut" throughout, since the paper itself explains that the record-length effect is not leakage in the strict sense.
 
+**Early alarms (27 December 2026):** `scripts/44_early_alarms.py` → [reports/24_early_alarms.md](reports/24_early_alarms.md). Planned and committed before the test patients were scored (`a7d946a`). Early alarms are a real signal (3.5 times as frequent as in never-septic patients at the same ICU hour, 2.4 times in a new hospital, first 48 hours), but the signal does not grow as sepsis approaches, and 80% of them begin on the first ICU day. The planned rule (wait for a rise in risk) failed. **A trap in my own plan:** the ratio over all hours was only 1.56 and 1.09, and I first read this as "nearly random alarms". An alarm table by ICU hour showed the reason: after hour 60 the model alarms on almost everyone, so the shortcut had diluted the comparison even though the hour was held fixed. Both numbers are in the report, the second marked as added later.
+
 **Dashboard in plain language (27 December 2026):** the dashboard spoke to people who already knew the project ("raw score", "internal test set", a risk of 0.028). It now opens with one patient and a two-sentence story, shows the risk relative to the alarm line (1 = alarm), writes every model feature in words (`src/sepsisai/plain.py`), and keeps the settings and technical charts folded away. When the strongest reason for a risk is only the time in the ICU, it says so. The definitions and numbers behind it did not change; a test checks that no code name of a feature can reach the reader.
 
 **Reverse direction (27 December 2026):** `scripts/43_reverse_direction.py` → [reports/23_reverse_direction.md](reports/23_reverse_direction.md). Report 22's rule, unchanged, from hospital B to hospital A. The plan and the main comparison were committed and pushed before training (`104c1f7`). **The rule failed:** on A's first 48 hours the average of ten seeds fell from 0.043 ± 0.015 to 0.006 ± 0.032, as large a change as the gain from A to B, with the opposite sign. The recommendation to train shorter for an unseen hospital was withdrawn in report 22, README, DETAILS, the model card, the blog post and both papers. What did hold: transfer is weak in both directions (at home 0.272 and 0.171, in the other hospital 0.043 and 0.036). Lesson: a corrected p-value below 0.001 over ten seeds says that an effect is real for these patients, not that it carries over to another pair of hospitals.
@@ -448,8 +450,8 @@ src/sepsisai/
   dashboard.py               shared dashboard helpers
   plain.py                   plain-language texts of the dashboard
   stats.py                   bootstrap confidence intervals
-tests/                       111 tests
-reports/                     23 reports, figures, result files
+tests/                       116 tests
+reports/                     24 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split
 data/, models/               data and models (not in Git)
@@ -467,7 +469,7 @@ data/, models/               data and models (not in Git)
 - **Limited fairness analysis:** the dataset has no ethnicity or socioeconomic fields; only age, sex and ICU type could be studied (stage 12).
 - **Label definition:** SepsisLabel comes from a retrospective application of the Sepsis-3 criteria; the real clinical diagnosis time may differ.
 - **Limited tuning:** only a bounded search of 16 LightGBM settings with one training run each (report 19); the conclusions held, but single runs vary by up to ±0.04 in utility.
-- **Very early alarms:** for 57% of septic patients the first alarm comes more than 12 hours early; not solved.
+- **Very early alarms:** for 57% of septic patients the first alarm comes more than 12 hours early; not solved. Report 24: they mark sicker patients rather than approaching sepsis, and no rule on top of the model removes them.
 - **Not prospective:** not tested in a real ICU with clinicians.
 - **How the code was written:** much of the code was written with AI assistance (Claude Code); the design decisions, experiments and their interpretation are documented in this log and the reports.
 

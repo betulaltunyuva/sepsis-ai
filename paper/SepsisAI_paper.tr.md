@@ -214,6 +214,8 @@ Ardından modeli sabit tutup yalnızca alarm eşiğini değiştirdik ve B hastan
 
 Tam kayıtlarda utility'yi en yükseğe çıkaran eşikte LightGBM, sepsisli hastaların %82'si için ideal pencerede (başlangıçtan 12 saat önce ile 3 saat sonra arası) alarm verdi; ancak sepsis olmayan hastaların %30'u en az bir yanlış alarm aldı ve sepsisli hastaların %57'si ilk alarmını başlangıçtan 12 saatten daha önce aldı. Riskin son üç saatte ortalamasını almak, hasta-günü başına yeni alarmları %29 azalttı (0,47'den 0,33'e); utility ise neredeyse değişmedi (0,450).
 
+Ardından başlangıçtan 12 saatten daha önce gelen alarmların ne olduğunu sorduk; ileride sepsis gelişen hastaları, hiç sepsis gelişmeyen hastalarla yoğun bakımın aynı saatinde karşılaştırdık. Planladığımız karşılaştırmada, yani bütün saatlerde, iç testte 1,56 kat (GA 1,38–1,78), yeni hastanede 1,09 kat (1,07–1,13) daha sık alarmdaydılar. Bu oranları kısayol seyreltmişti: 60. saatten sonra model, iki grubun saatlerinin %95'inde ve %81'inde alarm veriyordu. Bunu gördükten sonra eklediğimiz analizde, yoğun bakımın ilk 48 saatinde oranlar 3,47 (3,01–3,99) ve 2,35 (2,11–2,64) oldu. Oranlar başlangıç yaklaştıkça büyümedi (iç test: başlangıçtan 12–24 saat önce 3,6; 48 saatten daha önce 3,3); yani erken alarmlar yaklaşan olayı değil, daha ağır hastaları işaret ediyor gibi görünüyor. Riskin hastanın kendi ortalamasına göre yükselmesini bekleyen, önceden belirlenmiş kural, aynı sayıda hastayı kaçırmasına izin verilen daha yüksek bir eşikten daha az erken ilk alarm vermedi (+1,8 puan, GA 0,7 ile 3,2, düzeltilmiş p = 0,13); başka hiçbir kural da tabloyu değiştirmedi.
+
 ### 3.8 Karar eğrileri
 
 ![Karar eğrileri](../reports/figures/decision_curve.png)
@@ -262,7 +264,7 @@ PhysioNet/CinC 2019 verisinde güçlü bir gradyan artırmalı model klinik kura
 
 ## Kod ve veri erişilebilirliği
 
-Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`43`, sırayla çalıştırılır; kayıt uzunluğu kontrolü `python -m sepsisai.shortcut_check` ile çalışır). Veri, PhysioNet'ten Open Data Commons Open Database License altında açık olarak erişilebilir [2].
+Tüm kod, testler ve raporlar proje deposunda (script'ler `01`–`44`, sırayla çalıştırılır; kayıt uzunluğu kontrolü `python -m sepsisai.shortcut_check` ile çalışır). Veri, PhysioNet'ten Open Data Commons Open Database License altında açık olarak erişilebilir [2].
 
 ## Etik beyanı
 

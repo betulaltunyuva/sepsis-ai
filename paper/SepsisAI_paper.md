@@ -214,6 +214,8 @@ We then kept the model fixed and changed only the alarm threshold, comparing thr
 
 At the utility-optimal threshold on complete records, LightGBM alarmed 82% of septic patients within the ideal window (12 hours before to 3 hours after onset), but 30% of non-septic patients received at least one false alarm and 57% of septic patients received their first alarm more than 12 hours before onset. Averaging the risk over the last three hours reduced new alarms per patient-day by 29% (0.47 to 0.33) at essentially unchanged utility (0.450).
 
+We then asked what the alarms more than 12 hours before onset are, comparing patients who later developed sepsis with never-septic patients at the same hour in the ICU. Over all hours, the comparison we had planned, they were in alarm 1.56 times as often in the internal test set (CI 1.38–1.78) and 1.09 times in the new hospital (1.07–1.13). These ratios were diluted by the shortcut: from hour 60 on the model alarmed in 95% and 81% of the hours of the two groups. On the first 48 ICU hours, an analysis added after seeing this, the ratios were 3.47 (3.01–3.99) and 2.35 (2.11–2.64). They did not grow as onset approached (internal test: 3.6 at 12–24 hours before onset, 3.3 at more than 48 hours), so the early alarms appear to mark sicker patients rather than the coming event. A pre-specified rule that waits for a rise over the patient's own average risk did not give fewer too-early first alarms than a higher threshold that was allowed to miss as many patients (+1.8 points, CI 0.7 to 3.2, adjusted p = 0.13), and no other rule changed the picture.
+
 ### 3.8 Decision curves
 
 ![Decision curves](../reports/figures/decision_curve.png)
@@ -262,7 +264,7 @@ On the PhysioNet/CinC 2019 data, a strong gradient-boosted model clearly outperf
 
 ## Code and data availability
 
-All code, tests and reports are in the project repository (scripts `01`–`43`, run in order; the record-length check is `python -m sepsisai.shortcut_check`). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
+All code, tests and reports are in the project repository (scripts `01`–`44`, run in order; the record-length check is `python -m sepsisai.shortcut_check`). The data are publicly available from PhysioNet under the Open Data Commons Open Database License [2].
 
 ## Ethics statement
 
