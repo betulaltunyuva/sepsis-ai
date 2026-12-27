@@ -33,7 +33,7 @@ This document keeps in one place what has been done so far, which decisions were
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
 - 23 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
 - An interactive four-tab ICU dashboard (`app/panel.py`)
-- 83 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
+- 111 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
 - One command that runs all steps in dependency order (`python -m sepsisai.pipeline`)
 - A reusable, model-free record-length shortcut check (`python -m sepsisai.shortcut_check`), tested on two more open ICU datasets
 
@@ -340,6 +340,8 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Fact and clinical check (12 December 2026):** all 27 references were checked against Crossref, PubMed and arXiv (authors, title, journal, year, volume, pages); every in-text citation resolves and every reference is cited. Every number in the paper was matched against the reports, result files or the data. Read with a clinician's eye, the paper gained: the exact clinical rules (SIRS criteria, two-component qSOFA, partial SOFA and which components the data lack), a qSOFA row in Table 2 (A → A computed by `scripts/05_baselines.py`, now also in report 02), the Sepsis-3 label criteria in more detail (suspected infection from cultures and antibiotics, SOFA rise of at least 2 points), a reference for the benefit of early treatment (Seymour et al., NEJM 2017, replacing the README's overstated "every hour increases mortality"), and a limitation on partial scores and missing treatment data. "Leak" was replaced by "shortcut" throughout, since the paper itself explains that the record-length effect is not leakage in the strict sense.
 
+**Dashboard in plain language (27 December 2026):** the dashboard spoke to people who already knew the project ("raw score", "internal test set", a risk of 0.028). It now opens with one patient and a two-sentence story, shows the risk relative to the alarm line (1 = alarm), writes every model feature in words (`src/sepsisai/plain.py`), and keeps the settings and technical charts folded away. When the strongest reason for a risk is only the time in the ICU, it says so. The definitions and numbers behind it did not change; a test checks that no code name of a feature can reach the reader.
+
 **Reverse direction (27 December 2026):** `scripts/43_reverse_direction.py` → [reports/23_reverse_direction.md](reports/23_reverse_direction.md). Report 22's rule, unchanged, from hospital B to hospital A. The plan and the main comparison were committed and pushed before training (`104c1f7`). **The rule failed:** on A's first 48 hours the average of ten seeds fell from 0.043 ± 0.015 to 0.006 ± 0.032, as large a change as the gain from A to B, with the opposite sign. The recommendation to train shorter for an unseen hospital was withdrawn in report 22, README, DETAILS, the model card, the blog post and both papers. What did hold: transfer is weak in both directions (at home 0.272 and 0.171, in the other hospital 0.043 and 0.036). Lesson: a corrected p-value below 0.001 over ten seeds says that an effect is real for these patients, not that it carries over to another pair of hospitals.
 
 **README around one message (26 December 2026):** the README opened with 15 findings and nine badges, and the main one was hard to spot. It now leads with the record-length shortcut: what it is, what it costs, that the challenge winner shares it, and how to check other data. The other results are a short question-and-answer table; everything removed was already in DETAILS.md.
@@ -429,7 +431,7 @@ This document keeps in one place what has been done so far, which decisions were
 **File map:**
 
 ```
-app/panel.py                 Streamlit dashboard (3 tabs)
+app/panel.py                 Streamlit dashboard (4 tabs)
 scripts/01-38                steps that run in order
 src/sepsisai/
   config.py                  paths, variable lists, seed
@@ -444,8 +446,9 @@ src/sepsisai/
   challenge_winner.py        the 2019 winning method, re-implemented
   shortcut_check.py          record-length shortcut check for any hourly dataset
   dashboard.py               shared dashboard helpers
+  plain.py                   plain-language texts of the dashboard
   stats.py                   bootstrap confidence intervals
-tests/                       83 tests
+tests/                       111 tests
 reports/                     23 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split

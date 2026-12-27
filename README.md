@@ -97,7 +97,7 @@ The other findings, on calibration, patient groups, alarm burden, tuning and sta
 
 </div>
 
-**In the browser:** open the [live demo](https://sepsisai-demo.streamlit.app). If it has been idle, it takes about a minute to wake up.
+**In the browser:** open the [live demo](https://sepsisai-demo.streamlit.app). It is written in plain language; no medical or technical background is needed. If it has been idle, it takes about a minute to wake up.
 
 **On your computer,** in the cloned folder (uses the 0.5 MB sample in [`demo/`](demo/), no dataset needed):
 
@@ -106,7 +106,7 @@ pip install -r app/requirements.txt
 streamlit run app/panel.py
 ```
 
-**Reproduce everything:** one command, `python -m sepsisai.pipeline`, runs the 43 steps with fixed seeds on a regular laptop without a GPU. Setup and the 83 tests are described in [DETAILS.md](DETAILS.md#-getting-started).
+**Reproduce everything:** one command, `python -m sepsisai.pipeline`, runs the 43 steps with fixed seeds on a regular laptop without a GPU. Setup and the 111 tests are described in [DETAILS.md](DETAILS.md#-getting-started).
 
 ---
 

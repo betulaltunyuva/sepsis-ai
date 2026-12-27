@@ -627,10 +627,12 @@ The check was run on two more open PhysioNet datasets (only stay lengths and out
 
 | Tab | Content |
 |---|---|
-| 🩺 **Patient tracking** | Replays a held-out patient hour by hour: vital signs, risk score, alarms, true sepsis onset and the SHAP reasons behind the risk at the selected hour. Switch the model, the alarm rule, the alarm threshold (one for all, or per ICU unit with equal false alarms) and the cohort, and see false alarms by ICU type; filter patients by outcome (caught on time, missed, false alarm...). |
-| 📊 **Model comparison** | Scores of all models, alarm rules and summary charts |
-| 📉 **Record-length shortcut** | The finding, interactive: slide through ICU hours to see the share of septic patients among those still recorded, then choose how many hours of each patient to score and watch every model's score (including the challenge winner) shrink |
-| ℹ️ **About** | Data, methods, findings and limitations |
+| 🩺 **Follow a patient** | Replays a held-out patient hour by hour: a two-sentence summary, vital signs, the risk relative to the alarm line, alarms, when sepsis began and the reasons (SHAP) in plain words, with a note when the main reason is only the time in the ICU. Pick patients by outcome (warned in time, missed, false alarm...). "Change how the model works" switches the hospital, the model, the alarm rule and the alarm line (one for all, or one per ICU type). |
+| 📊 **Compare methods** | Scores of all methods, alarm rules and summary charts |
+| 📉 **The hidden shortcut** | The finding, interactive: slide through ICU hours to see the share of septic patients among those still recorded, then choose how many hours of each patient to score and watch every model's score (including the challenge winner) shrink |
+| ℹ️ **About** | Sepsis, the data, the findings and the limits as short questions and answers, with a glossary |
+
+The dashboard is written for readers without a medical or technical background; the reports keep the technical terms.
 
 ### ⚡ Try it
 
@@ -762,7 +764,7 @@ ruff check .                 # code checks (style, imports, likely bugs)
 pytest tests --cov           # tests, with the share of package code they exercise (about 95%)
 ```
 
-The 83 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that training LightGBM from rows on disk gives the same model as training in memory, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 111 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that training LightGBM from rows on disk gives the same model as training in memory, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -788,7 +790,7 @@ SepsisAI/
 │   ├── shortcut_check.py    record-length shortcut check for any hourly dataset
 │   ├── pipeline.py     runs the steps in dependency order
 │   └── stats.py        bootstrap CIs
-├── tests/              83 tests
+├── tests/              111 tests
 ├── reports/            23 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper (EN + TR), PDFs, TRIPOD+AI checklist
