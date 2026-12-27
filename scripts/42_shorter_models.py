@@ -64,6 +64,46 @@ def choose(model: lgb.Booster, X: np.memmap, rows: np.ndarray, y: np.ndarray, pa
             "curve": dict(zip(map(str, lengths), auprc))}
 
 
+def compare_lengths(meta: pd.DataFrame, X: np.memmap, cols: list[str], setup: str, test: str, models: list[lgb.Booster],
+                    choices: dict, val_mask: np.ndarray, test_mask: np.ndarray) -> dict:
+    """Early stopping against the rule on one test set: utilities, AUROC and paired bootstrap differences."""
+    va_rows, te_rows = np.flatnonzero(val_mask), np.flatnonzero(test_mask)
+    va, te = meta.iloc[va_rows].reset_index(drop=True), meta.iloc[te_rows].reset_index(drop=True)
+    lengths = [c["chosen"] for c in choices.values()]
+    scores = {"full": [s41.predict_all(setup, part, models, X, r) for part, r in [("val", va_rows), (test, te_rows)]],
+              "short": [np.concatenate([np.stack([m.predict(block, num_iteration=n) for m, n in zip(models, lengths)])
+                                        for i in range(0, len(r), BATCH)
+                                        for block in [np.asarray(reopen(X)[r[i:i + BATCH]])]], axis=1)
+                        for r in (va_rows, te_rows)]}
+    sirs = [reopen(X)[r, cols.index("sirs")] for r in (va_rows, te_rows)]
+    out = {}
+    for name, h in HORIZONS.items():
+        kv = np.ones(len(va), bool) if h is None else (va["hour"] < h).to_numpy()
+        kt = np.ones(len(te), bool) if h is None else (te["hour"] < h).to_numpy()
+        v, t = va[kv].reset_index(drop=True), te[kt].reset_index(drop=True)
+        scorer, utility, alarms = UtilityScorer(t), {}, {}
+        for kind, (pv, pt) in scores.items():
+            for i, seed in enumerate(SEEDS):
+                key = f"{kind}_s{seed}"
+                utility[key], alarms[key] = s41.evaluate(v, t, pv[i][kv], pt[i][kt], scorer)
+            key = f"{kind}_ensemble"
+            utility[key], alarms[key] = s41.evaluate(v, t, pv.mean(axis=0)[kv], pt.mean(axis=0)[kt], scorer)
+        utility["sirs"], alarms["sirs"] = s41.evaluate(v, t, sirs[0][kv], sirs[1][kt], scorer, [1, 2, 3, 4])
+        boot = bootstrap_utility(scorer, alarms)
+        for kind in scores:
+            boot[f"{kind}_single"] = boot[[f"{kind}_s{seed}" for seed in SEEDS]].mean(axis=1)
+        pairs = [("short_single", "full_single"), ("short_ensemble", "full_ensemble"), ("short_ensemble", "sirs")]
+        out[name] = {
+            "utility": utility,
+            "auroc": {k: float(s41.roc_auc_score(t[LABEL], pt.mean(axis=0)[kt])) for k, (_, pt) in scores.items()},
+            "comparisons": {f"{x}_minus_{z}": compare(boot, x, z) for x, z in pairs},
+        }
+        means = {k: np.mean([utility[f"{k}_s{seed}"] for seed in SEEDS]) for k in scores}
+        print(f"{test:13s} {name:9s} full {means['full']:.3f} short {means['short']:.3f} | ensembles "
+              f"{utility['full_ensemble']:.3f} {utility['short_ensemble']:.3f} | sirs {utility['sirs']:.3f}", flush=True)
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--select-only", action="store_true", help="choose the lengths (validation data only) and stop")
@@ -95,40 +135,7 @@ def main() -> None:
              "external": ("external", hosp == "B")}
     out = {"choices": choices, "tests": {}}
     for test, (setup, mask) in tests.items():
-        va_rows, te_rows = np.flatnonzero(val[setup]), np.flatnonzero(mask)
-        va, te = meta.iloc[va_rows].reset_index(drop=True), meta.iloc[te_rows].reset_index(drop=True)
-        lengths = [c["chosen"] for c in choices[setup].values()]
-        scores = {"full": [s41.predict_all(setup, part, models[setup], X, r) for part, r in [("val", va_rows), (test, te_rows)]],
-                  "short": [np.concatenate([np.stack([m.predict(block, num_iteration=n) for m, n in zip(models[setup], lengths)])
-                                            for i in range(0, len(r), BATCH)
-                                            for block in [np.asarray(reopen(X)[r[i:i + BATCH]])]], axis=1)
-                            for r in (va_rows, te_rows)]}
-        sirs = [reopen(X)[r, cols.index("sirs")] for r in (va_rows, te_rows)]
-        out["tests"][test] = {}
-        for name, h in HORIZONS.items():
-            kv = np.ones(len(va), bool) if h is None else (va["hour"] < h).to_numpy()
-            kt = np.ones(len(te), bool) if h is None else (te["hour"] < h).to_numpy()
-            v, t = va[kv].reset_index(drop=True), te[kt].reset_index(drop=True)
-            scorer, utility, alarms = UtilityScorer(t), {}, {}
-            for kind, (pv, pt) in scores.items():
-                for i, seed in enumerate(SEEDS):
-                    key = f"{kind}_s{seed}"
-                    utility[key], alarms[key] = s41.evaluate(v, t, pv[i][kv], pt[i][kt], scorer)
-                key = f"{kind}_ensemble"
-                utility[key], alarms[key] = s41.evaluate(v, t, pv.mean(axis=0)[kv], pt.mean(axis=0)[kt], scorer)
-            utility["sirs"], alarms["sirs"] = s41.evaluate(v, t, sirs[0][kv], sirs[1][kt], scorer, [1, 2, 3, 4])
-            boot = bootstrap_utility(scorer, alarms)
-            for kind in scores:
-                boot[f"{kind}_single"] = boot[[f"{kind}_s{seed}" for seed in SEEDS]].mean(axis=1)
-            pairs = [("short_single", "full_single"), ("short_ensemble", "full_ensemble"), ("short_ensemble", "sirs")]
-            out["tests"][test][name] = {
-                "utility": utility,
-                "auroc": {k: float(s41.roc_auc_score(t[LABEL], pt.mean(axis=0)[kt])) for k, (_, pt) in scores.items()},
-                "comparisons": {f"{x}_minus_{z}": compare(boot, x, z) for x, z in pairs},
-            }
-            means = {k: np.mean([utility[f"{k}_s{seed}"] for seed in SEEDS]) for k in scores}
-            print(f"{test:13s} {name:9s} full {means['full']:.3f} short {means['short']:.3f} | ensembles "
-                  f"{utility['full_ensemble']:.3f} {utility['short_ensemble']:.3f} | sirs {utility['sirs']:.3f}", flush=True)
+        out["tests"][test] = compare_lengths(meta, X, cols, setup, test, models[setup], choices[setup], val[setup], mask)
     RESULTS_JSON.write_text(json.dumps(out, indent=1), encoding="utf-8")
     report(json.loads(RESULTS_JSON.read_text(encoding="utf-8")))
 
