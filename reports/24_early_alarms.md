@@ -97,7 +97,7 @@ Why the two columns differ: from hour 60 on the main model alarms on almost ever
 4. **The planned rule failed.** Asking for a rise over the patient's own average does not give fewer too-early first alarms than a higher threshold (+1.8 [+0.7, +3.2] points, adjusted p 0.128). In the other three comparisons it gives more, also after correction. This fits finding 2: there is no rise to wait for.
 5. **No rule changes the picture.** "3 hours in a row" does best, 1–3 points fewer than the higher threshold, but on hospital B it also misses more patients (−3.0 [−4.5, −1.5] points). Even the higher threshold only moves too-early first alarms from 57% to 54%, while patients caught on time fall from 82% to 76%.
 
-**In practice:** an alarm of this model should be read as "this patient is at higher risk", not as "sepsis will start within hours". Better timing has to come from the model, for example by predicting the time to onset, not from a rule on top of it.
+**In practice:** an alarm of this model should be read as "this patient is at higher risk", not as "sepsis will start within hours". A rule on top of the model does not improve the timing, and a small trial found only a weak timing signal in the records themselves ([report 25](25_timing_signal.md)).
 
 ## Limits
 

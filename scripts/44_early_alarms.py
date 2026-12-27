@@ -402,8 +402,8 @@ def report(out: dict) -> None:
         f"fall from {base['timely_%']:.0f}% to {high['timely_%']:.0f}%.",
         "",
         "**In practice:** an alarm of this model should be read as \"this patient is at higher risk\", not as \"sepsis will "
-        "start within hours\". Better timing has to come from the model, for example by predicting the time to onset, not from a "
-        "rule on top of it.",
+        "start within hours\". A rule on top of the model does not improve the timing, and a small trial found only a weak timing "
+        "signal in the records themselves ([report 25](25_timing_signal.md)).",
         "",
         "## Limits",
         "",

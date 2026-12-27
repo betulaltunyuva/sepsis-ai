@@ -31,13 +31,19 @@ Run:  python scripts/45_timing_signal.py [--select-only | --report-only]   (~3 m
 import argparse
 import importlib.util
 import json
+import re
 
 import lightgbm as lgb
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from sepsisai.config import FEATURES_PARQUET, LABEL, REPORTS_DIR, SEED, SPLITS_CSV
+from sepsisai.config import FEATURES_PARQUET, FIGURES_DIR, LABEL, REPORTS_DIR, SEED, SPLITS_CSV
 from sepsisai.modeling import LGBM_PARAMS, load_lgbm
+from sepsisai.stats import holm, interval_p
 
 RESULTS_JSON = REPORTS_DIR / "results" / "25_timing_signal.json"
 
@@ -145,8 +151,146 @@ def alarm_results(test: pd.DataFrame, timed: dict, threshold: float) -> dict:
     return out
 
 
+SCORES = {"timing": "Timing model", "static": "Control: admission data only", "risk": "Current risk score"}
+
+
+def figure(out: dict) -> None:
+    surface, ink, muted, orange = "#fcfcfb", "#0b0b0b", "#52514e", "#eb6834"
+    fig, axes = plt.subplots(1, 2, figsize=(11.5, 3), facecolor=surface, sharex=True, sharey=True)
+    for ax, (setup, title) in zip(axes, {"internal": "Hospitals it learned from", "external": "New hospital (A → B)"}.items()):
+        for y, key in enumerate(list(SCORES)[::-1]):
+            v, color = out[setup]["test"][key], orange if key == "timing" else ink
+            ax.plot([v["lower_95"], v["upper_95"]], [y, y], color=color, lw=2.2)
+            ax.scatter(v["value"], y, color=color, s=50, zorder=3)
+            ax.annotate(f"{v['value']:.2f}", (v["value"], y), xytext=(0, 8), textcoords="offset points", ha="center",
+                        fontsize=10, color=ink)
+        ax.axvline(0.5, color=muted, lw=1)
+        ax.set_yticks(range(3), list(SCORES.values())[::-1])
+        ax.set_ylim(-0.5, 2.6)
+        ax.set_xlim(0.48, 0.72)
+        ax.set_title(title, loc="left", fontsize=11, color=ink)
+        ax.set_xlabel("near or far from onset, same ICU hour: AUROC (0.5 = chance)", color=muted)
+        ax.set_facecolor(surface)
+        ax.grid(axis="x", color="#e6e6e3")
+        ax.set_axisbelow(True)
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout(w_pad=2)
+    fig.savefig(FIGURES_DIR / "timing_signal.png", dpi=150, facecolor=surface)
+    plt.close(fig)
+
+
 def report(out: dict) -> None:
-    """Written after the results."""
+    rows = {}
+    for setup, r in out.items():
+        for key, null in (("timing", 0.5), ("timing_minus_risk", 0), ("timing_minus_static", 0)):
+            rows[setup, key] = [r["test"][key][k] - null for k in ("value", "lower_95", "upper_95")]
+        for key, d in r["alarms"]["timed_minus_threshold"].items():
+            rows[setup, key] = [d[k] for k in ("value", "lower_95", "upper_95")]
+    p = dict(zip(rows, holm(interval_p(*zip(*rows.values())))))
+
+    def ci(v, digits=2, sign=""):
+        return f"{v['value']:{sign}.{digits}f} [{v['lower_95']:{sign}.{digits}f}, {v['upper_95']:{sign}.{digits}f}]"
+
+    def show_p(setup, key):
+        return "adjusted p " + ("<0.001" if p[setup, key] < 0.001 else f"{p[setup, key]:.2f}")
+
+    auroc = ["| Test set | Patients | " + " | ".join(SCORES.values()) + " | Timing − control | Timing − current risk |",
+             "|---|:---:|" + ":---:|" * 5]
+    bands = ["| Test set | Hours compared with \"more than 12 h before\" | Timing model | Current risk score |", "|---|---|:---:|:---:|"]
+    alarms = ["| Test set | Alarm | Caught on time | First alarm too early | False alarm | Utility |", "|---|---|:---:|:---:|:---:|:---:|"]
+    for setup, name in SETUPS.items():
+        t, a = out[setup]["test"], out[setup]["alarms"]
+        auroc.append(f"| {name} | {t['patients']} | " + " | ".join(ci(t[k]) for k in SCORES)
+                     + f" | {ci(t['timing_minus_static'], 3, '+')} | {ci(t['timing_minus_risk'], 3, '+')} |")
+        bands += [f"| {name} | {band} | {ci(v['timing'])} | {ci(v['risk'])} |" for band, v in t["bands"].items()]
+        for key, label in (("threshold", "Higher threshold"), ("timed", "Risk and timing score")):
+            r = a[key]
+            alarms.append(f"| {name} | {label} | {r['timely_%']:.1f}% | {r['too_early_%']:.1f}% | {r['false_alarm_%']:.1f}% | {r['utility']:.3f} |")
+        d = a["timed_minus_threshold"]
+        alarms.append(f"| {name} | Difference (points) | " + " | ".join(ci(d[k], 1, "+") for k in ("timely_%", "too_early_%", "false_alarm_%")) + " | |")
+    home, new = out["internal"]["test"], out["external"]["test"]
+    val = out["internal"]["validation"]["timing"]["value"]
+    met = home["timing"]["value"] >= 0.60 and home["timing"]["lower_95"] > max(home["risk"]["value"], home["static"]["value"])
+    # The sentences below must still be true if the numbers change
+    assert met and home["timing"]["value"] < 0.605 and p["internal", "timing"] < 0.001 and p["external", "timing"] < 0.001
+    assert all(p[s, k] > 0.05 for s in out for k in ("timing_minus_static", "timing_minus_risk"))
+    assert all(r["alarms"]["timed_minus_threshold"]["too_early_%"]["value"] > 0 for r in out.values())
+
+    lines = [
+        "# 25. Do the Records Say How Close Sepsis Is?",
+        "",
+        "## Question",
+        "",
+        "Report 24 showed that the alarms mark sicker patients, not approaching sepsis. Would a model that predicts the time "
+        "to onset do better? Before training one, a small trial: is there any timing signal in the records?",
+        "",
+        "## Method",
+        "",
+        "- **Only patients who will develop sepsis.** A small LightGBM model learned to tell the hours within 12 hours of onset "
+        "from earlier ones. Being sicker in general does not help it, because everyone here becomes septic. It does not see "
+        "the hours in the ICU or the measurement counts.",
+        "- **Same-hour AUROC:** a near and a far hour are only compared if they are the same hour of the ICU stay, so counting "
+        "hours cannot help. 0.5 is chance.",
+        "- **Control:** the same model with only age, sex, type of ICU and time in hospital before the ICU. These do not change, "
+        "so whatever it finds is about the kind of patient, not about time.",
+        "- **Range:** first 48 ICU hours, before onset. Patients whose label is on from the first hour are left out. "
+        f"{out['internal']['train_patients']:,} training patients (hospital A only: {out['external']['train_patients']:,}), "
+        f"{len(SEEDS)} seeds averaged.",
+        "- **Decided in advance** (commit `611e7b5`): the two main comparisons, and that a full time-to-onset model is worth "
+        "training only if the AUROC on the internal test set is at least 0.60 and its interval lies above the values of the "
+        "current risk score and the control.",
+        f"- **Statistics:** patient-level bootstrap; Holm's correction over all {len(p)} comparisons here.",
+        "",
+        "![Same-hour AUROC of the timing model, the control and the current risk score](figures/timing_signal.png)",
+        "",
+        "## Results",
+        "",
+        *auroc,
+        "",
+        "### By distance to onset",
+        "",
+        *bands,
+        "",
+        "### An alarm that also needs a high timing score",
+        "",
+        "Both alarms were allowed to lose the same 5 points of \"caught on time\" on the validation patients, as in report 24.",
+        "",
+        *alarms,
+        "",
+        "## Findings",
+        "",
+        f"1. **There is a timing signal, but it is weak.** At the same ICU hour the timing model tells near from far with an "
+        f"AUROC of {ci(home['timing'])} ({show_p('internal', 'timing')}). In a new hospital it is {ci(new['timing'])}.",
+        f"2. **Part of it is not about time.** The control, which sees nothing that changes, reaches {ci(home['static'])}. The "
+        f"timing model's lead over it is {ci(home['timing_minus_static'], 3, '+')} ({show_p('internal', 'timing_minus_static')}), "
+        "so it may be chance.",
+        f"3. **It does not improve the alarms.** Requiring a high timing score gave slightly more too-early first alarms than "
+        f"simply raising the threshold ({ci(out['internal']['alarms']['timed_minus_threshold']['too_early_%'], 1, '+')} points, "
+        f"{show_p('internal', 'too_early_%')}), not fewer. The new hospital shows the same.",
+        f"4. **The criterion for a full model was met, but only just:** {home['timing']['value']:.3f} against the required 0.60, "
+        f"and a lower limit of {home['timing']['lower_95']:.3f} against {home['static']['value']:.3f} for the control. We still "
+        "do not recommend training it. The criterion turned out to be too lenient: it did not ask for a clear lead over the "
+        "control, for the same level in a new hospital, or for better alarms, and none of these is the case.",
+        f"5. **Validation looked better than the test** ({val:.2f} against {home['timing']['value']:.2f}). The training was "
+        "stopped at the best validation score, which flatters it.",
+        "",
+        "**In practice:** with hourly vital signs and lab values from these two hospitals, \"this patient is at higher risk\" can "
+        "be said much better than \"sepsis starts within 12 hours\". Better timing probably needs other information, such as "
+        "treatments, cultures or nursing notes, rather than another model on the same columns.",
+        "",
+        "## Limits",
+        "",
+        "- One kind of model with one setting, on few patients. A sequence model or more patients might find more; the trial "
+        "gives a lower limit of the signal, not its ceiling.",
+        "- Onset times come from Sepsis-3 criteria applied afterwards. They depend on when a culture or antibiotic was ordered, "
+        "so part of what looks like unpredictable timing may be noise in the label.",
+        "- Only the first 48 ICU hours were judged. The alarm comparison uses complete records, where the timing score is applied "
+        "outside the hours it was trained on.",
+        "- The test patients have been used in earlier reports, though never for this question.",
+        "",
+    ]
+    (REPORTS_DIR / "25_timing_signal.md").write_text(re.sub(r"(?<=[\[( ])-(?=\d)", "−", "\n".join(lines)), encoding="utf-8")
+    figure(out)
 
 
 def main() -> None:

@@ -39,7 +39,7 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | ✂️ | **A promising fix failed its confirmation test** | Shorter models, chosen by a rule on the training hospital, transferred better from A to B (0.036 → 0.073) but worse from B to A (0.043 → **0.006**, 8 of 10 seeds). The recommendation was withdrawn |
 
 <details>
-<summary><b>📋 All 29 findings with their evidence</b></summary>
+<summary><b>📋 All 30 findings with their evidence</b></summary>
 
 <br>
 
@@ -74,6 +74,7 @@ the dashboard, the full pipeline, the project structure, the reports and the roa
 | 27 | **From A to B, shorter models transfer better, and hospital A's data can choose them** | One-standard-error rule on validation AUPRC, committed before testing: 10–30 trees instead of 69–284. B's first 48 h 0.036 ± 0.030 → 0.073 ± 0.009 (+0.037 [0.024, 0.050], holds after Holm); internal 0.215 → 0.169 (−0.047 [−0.063, −0.031]). Fine-tuning with 5,000 local patients is still better (0.134). Does not hold from B to A (28) |
 | 28 | **The shorter-model rule fails in the other direction; weak transfer holds in both** | Same rule, main comparison fixed before training: on A's first 48 h, models trained on B go from 0.043 ± 0.015 to 0.006 ± 0.032 (−0.037 [−0.045, −0.028], holds after Holm). At home (B) the same models score 0.272 ± 0.013 |
 | 29 | **Early alarms mark sicker patients, not approaching sepsis** | More than 12 h before onset, first 48 ICU hours, same ICU hour: in alarm 3.47 [3.01, 3.99] times as often as never-septic patients at home, 2.35 [2.11, 2.64] in a new hospital, but no more often 12–24 h before onset than over 48 h before. After hour 60 almost everyone is in alarm (shortcut). Waiting for a rise in risk did not help; no rule did much better than a higher threshold |
+| 30 | **The records hold only a weak signal of when sepsis starts** | Model trained only on patients who become septic, within 12 h of onset vs. earlier, same ICU hour: AUROC 0.60 [0.56, 0.64] at home, 0.57 [0.54, 0.60] in a new hospital; admission data alone 0.56. Adding it to the alarm did not reduce too-early alarms, so no full time-to-onset model was trained |
 
 </details>
 
@@ -681,7 +682,7 @@ pip install -e .
 > If the project lives in a synced folder (OneDrive, Dropbox), create the virtual environment outside it; otherwise thousands of library files will be synced.
 
 <details>
-<summary><b>▶️ Run the pipeline (44 steps, fixed seeds, same results every time)</b></summary>
+<summary><b>▶️ Run the pipeline (45 steps, fixed seeds, same results every time)</b></summary>
 
 <br>
 
@@ -731,6 +732,7 @@ pip install -e .
 | 42 | `python scripts/42_shorter_models.py` | Cuts the step-41 models by a rule that uses only the training hospitals → `reports/22_shorter_models.md` and its figure | 3 min |
 | 43 | `python scripts/43_reverse_direction.py` | Trains ten seeds on hospital B and tests the step-42 rule on hospital A → `reports/23_reverse_direction.md` and its figure | 12 min |
 | 44 | `python scripts/44_early_alarms.py` | Compares early alarms with never-septic patients at the same ICU hour and tests five alarm rules → `reports/24_early_alarms.md` and its figure | 3 min |
+| 45 | `python scripts/45_timing_signal.py` | Small trial: can a model tell hours near onset from earlier ones? → `reports/25_timing_signal.md` and its figure | 3 min |
 
 The steps are numbered in the order they were written, not always the order they can run in: steps 16, 23 and 24 use the results of steps 13, 14, 17, 19 and 21, and step 25 packs the demo bundle from the outputs of steps 06, 08, 13 and 32. The runner keeps that order for you:
 
@@ -766,7 +768,7 @@ ruff check .                 # code checks (style, imports, likely bugs)
 pytest tests --cov           # tests, with the share of package code they exercise (about 95%)
 ```
 
-The 116 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that training LightGBM from rows on disk gives the same model as training in memory, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
+The 120 tests check that the vectorized utility metric matches the official PhysioNet reference code exactly, that features and sequence models never use future data or other patients' data, that bootstrap intervals and calibration measures are consistent, that training LightGBM from rows on disk gives the same model as training in memory, that the sequence models' training loop learns a simple signal and is reproducible, that the shortcut check flags a synthetic dataset with the pattern and passes a clean one, that the pipeline runner keeps every step in dependency order, and that the dashboard starts without errors. They run automatically on every push with GitHub Actions; there the full-data dashboard tests are skipped, and the dashboard is tested in demo mode instead.
 
 ---
 
@@ -779,7 +781,7 @@ The 116 tests check that the vectorized utility metric matches the official Phys
 ```
 SepsisAI/
 ├── app/panel.py        Streamlit ICU dashboard
-├── scripts/            pipeline steps 01–44
+├── scripts/            pipeline steps 01–45
 ├── src/sepsisai/
 │   ├── features.py     194 causal features
 │   ├── metrics.py      utility, alarm burden
@@ -792,8 +794,8 @@ SepsisAI/
 │   ├── shortcut_check.py    record-length shortcut check for any hourly dataset
 │   ├── pipeline.py     runs the steps in dependency order
 │   └── stats.py        bootstrap CIs
-├── tests/              116 tests
-├── reports/            24 reports + figures
+├── tests/              120 tests
+├── reports/            25 reports + figures
 ├── splits/             fixed patient splits
 ├── paper/              paper (EN + TR), PDFs, TRIPOD+AI checklist
 ├── demo/               demo bundle (57 patients)
@@ -852,6 +854,7 @@ Each report is generated by its script from the saved results, so the numbers al
 | 22 | [**Shorter models**](reports/22_shorter_models.md) | Choosing the model length without the new hospital: better transfer from A to B, at a cost at home |
 | 23 | [**The reverse direction**](reports/23_reverse_direction.md) | The same rule from B to A: it fails, while weak transfer holds in both directions |
 | 24 | [**Early alarms**](reports/24_early_alarms.md) | What the alarms more than 12 hours before onset are, and whether a rule can remove them |
+| 25 | [**Timing signal**](reports/25_timing_signal.md) | A small trial: do the records say how close sepsis is? |
 | 📝 | [**Paper draft**](paper/SepsisAI_paper.md) · [Türkçe](paper/SepsisAI_paper.tr.md) · [PDF](paper/build/SepsisAI_paper.pdf) · [TRIPOD+AI checklist](paper/TRIPOD_AI_checklist.md) · [submission kit](paper/SUBMISSION.md) | All findings written up as a short research paper, with a [literature check](paper/literature_notes.md) |
 | ✍️ | [**Blog post**](docs/blog/record-length-shortcut.md) | The main finding for a general audience: the record-length shortcut, its cost, and what helps in a new hospital |
 | 🪪 | [**Model card**](MODEL_CARD.md) | One page: intended use, performance, calibration, subgroups, known failure modes |
@@ -866,7 +869,7 @@ Each report is generated by its script from the saved results, so the numbers al
 </p>
 
 - [ ] ⭐ **Adaptation with less data:** steadier threshold selection (e.g. cross-validation), more conservative fine-tuning, continual updating as local data accumulates
-- [ ] **Better alarm timing:** a timing-aware loss or a time-to-event (survival) model to reduce very early alarms; rules on top of the model do not ([report 24](reports/24_early_alarms.md))
+- [ ] **Better alarm timing:** neither rules on top of the model ([report 24](reports/24_early_alarms.md)) nor a timing model on the same data ([report 25](reports/25_timing_signal.md)) helped; probably needs other data, such as treatments, cultures or notes
 - [ ] **Earlier detection in the medical ICU:** equal per-unit thresholds balance the alarms (stage 14), but medical-ICU sepsis is still caught later; this needs model-side work
 - [x] **Per-unit thresholds in the dashboard:** one threshold or equal false alarms per ICU unit, with false alarms by unit
 - [x] **Decision-curve analysis:** net benefit on the first 48 hours, internal and on hospital B ([report 18](reports/18_decision_curve.md))
