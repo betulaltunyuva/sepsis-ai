@@ -214,6 +214,9 @@ def report(out: dict) -> None:
     lines = [
         "# 22. Shorter Models, Chosen Without the New Hospital",
         "",
+        "> **Later result:** the same rule was then tested from hospital B to hospital A and made transfer worse "
+        "([report 23](23_reverse_direction.md)). Read the findings below as true for A → B only.",
+        "",
         "## Question",
         "",
         "Report 21 found, after looking at hospital B, that hospital-A models transfer better when they are cut short. That "
@@ -247,7 +250,7 @@ def report(out: dict) -> None:
         "",
         "## Findings",
         "",
-        f"1. **Yes: hospital A's data are enough to choose models that transfer better.** The rule keeps {min(lengths)}–"
+        f"1. **From A to B, yes: hospital A's data are enough to choose models that transfer better.** The rule keeps {min(lengths)}–"
         f"{max(lengths)} trees. On hospital B's first 48 hours utility rises from {pm(full_b)} to {pm(short_b)} "
         f"({ci('external', 'first_48h', single, True)}); {better} of 10 seeds improve. The ensemble improves too "
         f"({ci('external', 'first_48h', ens, True)}). Ranking improves with it: the ensemble's AUROC there goes from "
@@ -261,16 +264,16 @@ def report(out: dict) -> None:
         f"A alone the loss is smaller and not significant ({ci('same_hospital', 'first_48h', single, False)}), which does not "
         "show that there is none.",
         "4. **It does not replace local data.** Fine-tuning with 5,000 hospital-B patients reached 0.134 (report 11, measured on "
-        f"half of B), well above {np.mean(short_b):.3f}. The rule is a free first step for a hospital with no data yet.",
+        f"half of B), well above {np.mean(short_b):.3f}.",
         "",
-        "**In practice:** keep early stopping for a model used where it was trained; prefer the shorter model when it has to "
-        "work in a hospital it has not seen. The project's main model is unchanged.",
+        "**In practice:** this report first recommended the shorter model for a hospital it has not seen. That recommendation is "
+        "withdrawn, because the rule failed in the other direction (report 23). The project's main model is unchanged.",
         "",
         "## Limits",
         "",
         "- The rule never used hospital B, but the idea did: it came from report 21, which had seen B's results. A confirmation "
         "needs a third hospital.",
-        "- One direction only (A → B). Whether shorter models also transfer better from B to A was not tested.",
+        "- One direction only (A → B). The other direction gave the opposite result (report 23).",
         "- One standard error is a convention, and the lengths it gives (10–30 trees) depend on the size of the validation set.",
         "",
     ]

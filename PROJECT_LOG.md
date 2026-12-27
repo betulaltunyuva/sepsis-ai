@@ -28,12 +28,12 @@ This document keeps in one place what has been done so far, which decisions were
 **Data:** PhysioNet / Computing in Cardiology Challenge 2019. Two hospitals (A and B), 40,336 ICU patients, 1,552,210 hourly records, 40 variables per hour.
 
 **What the project produced:**
-- A 42-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/42`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
+- A 43-step analysis pipeline that runs in order and reproduces the same results (`scripts/01` to `scripts/43`; steps 16, 23 and 24 make the README figures, step 25 makes the dashboard's demo bundle)
 - A **demo mode** for the dashboard: without the full data and models it runs on a 57-patient bundle in `demo/` (0.5 MB); live on Streamlit Community Cloud at https://sepsisai-demo.streamlit.app (`app/requirements.txt`)
 - 6 models: clinical rules, logistic regression, two LightGBM models, GRU, causal Transformer
-- 22 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
+- 23 reports (`reports/`) and a paper in English and Turkish with print-ready PDFs and a TRIPOD+AI checklist (`paper/`)
 - An interactive four-tab ICU dashboard (`app/panel.py`)
-- 82 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
+- 83 automated tests (`tests/`, about 95% of the package code), run with code checks on every push
 - One command that runs all steps in dependency order (`python -m sepsisai.pipeline`)
 - A reusable, model-free record-length shortcut check (`python -m sepsisai.shortcut_check`), tested on two more open ICU datasets
 
@@ -340,9 +340,11 @@ This document keeps in one place what has been done so far, which decisions were
 
 **Fact and clinical check (12 December 2026):** all 27 references were checked against Crossref, PubMed and arXiv (authors, title, journal, year, volume, pages); every in-text citation resolves and every reference is cited. Every number in the paper was matched against the reports, result files or the data. Read with a clinician's eye, the paper gained: the exact clinical rules (SIRS criteria, two-component qSOFA, partial SOFA and which components the data lack), a qSOFA row in Table 2 (A → A computed by `scripts/05_baselines.py`, now also in report 02), the Sepsis-3 label criteria in more detail (suspected infection from cultures and antibiotics, SOFA rise of at least 2 points), a reference for the benefit of early treatment (Seymour et al., NEJM 2017, replacing the README's overstated "every hour increases mortality"), and a limitation on partial scores and missing treatment data. "Leak" was replaced by "shortcut" throughout, since the paper itself explains that the record-length effect is not leakage in the strict sense.
 
+**Reverse direction (27 December 2026):** `scripts/43_reverse_direction.py` → [reports/23_reverse_direction.md](reports/23_reverse_direction.md). Report 22's rule, unchanged, from hospital B to hospital A. The plan and the main comparison were committed and pushed before training (`104c1f7`). **The rule failed:** on A's first 48 hours the average of ten seeds fell from 0.043 ± 0.015 to 0.006 ± 0.032, as large a change as the gain from A to B, with the opposite sign. The recommendation to train shorter for an unseen hospital was withdrawn in report 22, README, DETAILS, the model card, the blog post and both papers. What did hold: transfer is weak in both directions (at home 0.272 and 0.171, in the other hospital 0.043 and 0.036). Lesson: a corrected p-value below 0.001 over ten seeds says that an effect is real for these patients, not that it carries over to another pair of hospitals.
+
 **README around one message (26 December 2026):** the README opened with 15 findings and nine badges, and the main one was hard to spot. It now leads with the record-length shortcut: what it is, what it costs, that the challenge winner shares it, and how to check other data. The other results are a short question-and-answer table; everything removed was already in DETAILS.md.
 
-**Shorter models for transfer (25 December 2026):** `scripts/42_shorter_models.py` → [reports/22_shorter_models.md](reports/22_shorter_models.md). Report 21 showed after the fact that short hospital-A models transfer better; the question here was whether hospital A alone could have told us. One rule, the one-standard-error rule on validation AUPRC, was committed together with the range it chose before the test sets were scored (`52203de`). It keeps 10–30 trees instead of 69–284. On hospital B's first 48 hours utility goes from 0.036 ± 0.030 to 0.073 ± 0.009 (9 of 10 seeds better, all above SIRS); on the training hospitals' own patients it falls from 0.215 to 0.169. So the right length depends on where the model will be used. The main model is kept. Still open: the idea came from hospital B, so a third hospital has to confirm it.
+**Shorter models for transfer (25 December 2026):** `scripts/42_shorter_models.py` → [reports/22_shorter_models.md](reports/22_shorter_models.md). Report 21 showed after the fact that short hospital-A models transfer better; the question here was whether hospital A alone could have told us. One rule, the one-standard-error rule on validation AUPRC, was committed together with the range it chose before the test sets were scored (`52203de`). It keeps 10–30 trees instead of 69–284. On hospital B's first 48 hours utility goes from 0.036 ± 0.030 to 0.073 ± 0.009 (9 of 10 seeds better, all above SIRS); on the training hospitals' own patients it falls from 0.215 to 0.169. So the right length seemed to depend on where the model will be used (the entry of 27 December shows that this did not hold from B to A). The main model is kept. Still open: the idea came from hospital B, so a third hospital has to confirm it.
 
 **Seed ensemble (25 December 2026):** `scripts/41_seed_ensemble.py` → [reports/21_seed_ensemble.md](reports/21_seed_ensemble.md). Ten LightGBM models per setup, seeds fixed in advance. (1) The main model (seed 42) has the highest internal score of the ten: 0.451 against 0.439 ± 0.008; now stated wherever the score is summarized. (2) The ensemble beats the average single model by about 0.02 on the first 48 hours, internally and on hospital B. (3) On B the spread between seeds comes mostly from where early stopping halts: cut at 50 trees all ten models score 0.077–0.093, at 200 trees 0.008–0.024, while hospital A's score barely changes. Seen after the fact, so it is an explanation and a next step, not a new setting. "No better than SIRS on B" was softened, because the ensemble is slightly better there (0.054 vs. 0.023). The main model is kept. **Correction:** report 19, the paper and this log blamed 32-bit input for the retrained model stopping at 48 instead of 120 trees. That was a guess and it was wrong; the features were always 32-bit. Tested one at a time, the cause is that the search built its histogram bins without the training seed. **A bug caught on the way:** LightGBM ignores `seed` while binning data read in batches, without a warning. The first 20 models were trained that way and discarded; the test passed because its data were small enough for every row to be used. The fix passes the derived seed by name, the test now samples rows and fails on the old code, and seed 42 reproduces the main model exactly.
 
@@ -443,8 +445,8 @@ src/sepsisai/
   shortcut_check.py          record-length shortcut check for any hourly dataset
   dashboard.py               shared dashboard helpers
   stats.py                   bootstrap confidence intervals
-tests/                       82 tests
-reports/                     22 reports, figures, result files
+tests/                       83 tests
+reports/                     23 reports, figures, result files
 paper/                       paper draft (English and Turkish)
 splits/                      patient-level splits, hospital-B adaptation split
 data/, models/               data and models (not in Git)
@@ -493,8 +495,7 @@ In order of priority. Items marked ⭐ add the most value.
 - [x] **Hyperparameter search for LightGBM:** a bounded search of 16 settings (report 19); the Transformer was not tuned.
 - [x] **Calibration:** done in stage 12; well calibrated on its own hospital, fixed with Platt scaling and ~1,000–5,000 patients on a new one.
 - [x] **Seed ensemble:** ten seeds averaged (report 21); about +0.02 over the average single model on the first 48 hours.
-- [x] **Shorter models for transfer:** the length chosen on hospital A only (report 22); better on B, worse at home.
-- [ ] **Confirm shorter models on a third hospital** (needs MIMIC-IV or eICU access).
+- [x] **Shorter models for transfer:** better from A to B (report 22), worse from B to A (report 23); not recommended.
 - [ ] **True GRU-D:** the original GRU-D architecture, which "decays" missing values toward the mean over time.
 
 ### C. Deeper evaluation
