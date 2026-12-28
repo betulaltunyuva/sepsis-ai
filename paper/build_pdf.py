@@ -126,6 +126,7 @@ def build(name: str, browser: str) -> Path:
     # abstract: the paragraphs between the Abstract heading and the next heading
     html = re.sub(r"(<h2>(?:Abstract|Özet)</h2>)(.*?)(?=<h2>)", r'\1<div class="abstract">\2</div>', html, flags=re.S)
     html = re.sub(r"(<h2>(?:References|Kaynaklar)</h2>\s*)<ol>", r'\1<ol class="refs">', html)
+    html = re.sub(r"<h2>(?=(?:Appendix|Ek) A)", '<h2 style="break-before: page">', html)  # appendix on a new page
     title = re.search(r"<h1>(.*?)</h1>", html).group(1)
     page = (f'<!DOCTYPE html><html lang="{v["lang"]}"><head><meta charset="utf-8"><title>{title}</title>'
             f"<style>{CSS}</style></head><body class=\"{v.get('body', '')}\">{html}</body></html>")
