@@ -23,12 +23,12 @@ SepsisAI found this by asking its own model why it raised each alarm, then measu
 <table align="center">
 <tr>
 <td align="center" width="33%"><h2>83%</h2>of patients still recorded at hour 72 are septic</td>
-<td align="center" width="33%"><h2>0.451 → 0.234</h2>our model's score when only the first 48 hours count</td>
+<td align="center" width="33%"><h2>0.439 → 0.215</h2>our model's score when only the first 48 hours count</td>
 <td align="center" width="33%"><h2>0.443 → 0.224</h2>the same test for the method that won the challenge</td>
 </tr>
 </table>
 
-<sub>Scores are the challenge's normalized utility: 1 means perfectly timed alarms, 0 means never raising one.</sub>
+<sub>Scores are the challenge's normalized utility: 1 means perfectly timed alarms, 0 means never raising one. They are averages over repeated training runs: ten for our model, three for the winning method.</sub>
 
 > [!WARNING]
 > This is an educational and research project. It must not be used for clinical decision-making.
@@ -44,7 +44,7 @@ SepsisAI found this by asking its own model why it raised each alarm, then measu
   </tr>
   <tr>
     <td align="center"><b>The shortcut</b><br><sub>The longer a patient stays in the records,<br>the more likely the patient is septic.</sub></td>
-    <td align="center"><b>Its cost</b><br><sub>Scoring only the first 48 hours, where the shortcut<br>cannot act, halves the score.</sub></td>
+    <td align="center"><b>Its cost</b><br><sub>Scoring only the first 48 hours, where the shortcut<br>cannot act, halves the score.<br>(One training run, our main model.)</sub></td>
   </tr>
 </table>
 
@@ -77,8 +77,8 @@ It reports whether a shortcut is likely and suggests how many hours to score. Ad
 
 | Question | Answer | Report |
 |---|---|:---:|
-| Does the model beat the clinical rule? | Yes, in the hospitals it was trained on: **0.234** vs. 0.008 for SIRS on the first 48 hours | [9](reports/09_shortcut_impact.md) |
-| Does it work in a new hospital? | Poorly: **0.012** on the first 48 hours, no better than SIRS (0.023). Over ten training runs, 0.036 ± 0.030 from hospital A to B and 0.043 ± 0.015 from B to A | [9](reports/09_shortcut_impact.md), [23](reports/23_reverse_direction.md) |
+| Does the model beat the clinical rule? | Yes, in the hospitals it was trained on: **0.215 ± 0.012** over ten training runs vs. 0.008 for SIRS on the first 48 hours | [9](reports/09_shortcut_impact.md), [21](reports/21_seed_ensemble.md) |
+| Does it work in a new hospital? | Poorly: **0.036 ± 0.030** on the first 48 hours from hospital A to B, close to SIRS (0.023), and 0.043 ± 0.015 from B to A (ten training runs each) | [9](reports/09_shortcut_impact.md), [23](reports/23_reverse_direction.md) |
 | Does removing the shortcut fix that? | No. Four variants stayed at the level of the clinical rule | [10](reports/10_shortcut_free_training.md) |
 | What does fix it? | Fine-tuning with about **5,000 local patients** (0.023 → 0.134). A new alarm threshold alone does nothing | [11](reports/11_hospital_adaptation.md) |
 | And with no local data? | We found no reliable fix. Training shorter helped from A to B (0.036 → 0.073) but **hurt** from B to A (0.043 → 0.006) | [22](reports/22_shorter_models.md), [23](reports/23_reverse_direction.md) |
@@ -127,7 +127,7 @@ streamlit run app/panel.py
 ## ⚠️ Limitations
 
 - **Two hospitals only.** Fine-tuning was tested on hospital B alone, and a result that holds in one direction can fail in the other.
-- **A lucky main model.** Its training seed was fixed in advance, but it gave the highest score of ten seeds (0.451; mean 0.439 ± 0.008). Do not read single-run differences of a few hundredths as real.
+- **A lucky main model.** The figures, the demo and most reports use one model. Its training seed was fixed in advance, but it gave the highest score of ten seeds: 0.451 → 0.234 on the first 48 hours, against an average of 0.439 → 0.215. Do not read single-run differences of a few hundredths as real.
 - **Early alarms.** 57% of septic patients get their first alarm more than 12 hours before onset.
 - **Labels and patient groups.** `SepsisLabel` applies the Sepsis-3 criteria in retrospect, not at the bedside. Only age, sex and ICU type could be checked for fairness.
 - **Not tested in a live ICU.**

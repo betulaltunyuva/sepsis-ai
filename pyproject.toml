@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sepsisai"
-version = "0.1.0"
+version = "1.0.0"
 description = "Early prediction of sepsis in the ICU on PhysioNet/CinC 2019 data: causal features, LightGBM, deep sequence models, SHAP and hospital adaptation"
 readme = "README.md"
 license = "MIT"
